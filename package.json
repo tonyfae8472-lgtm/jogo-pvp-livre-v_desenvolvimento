@@ -1,0 +1,29 @@
+{
+  "name": "pvp-livre",
+  "version": "1.0.0",
+  "description": "foco em pvp rapido",
+  "keywords": [
+    "pvp",
+    "jogo",
+    "game"
+  ],
+  "homepage": "https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento#readme",
+  "bugs": {
+    "url": "https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento.git"
+  },
+  "license": "ISC",
+  "author": "tony faé",
+  "type": "module",
+  "main": "api/server.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "node api/server.js",
+    "test": "node --check api/server.js && node --check database/db.js"
+  }
+}

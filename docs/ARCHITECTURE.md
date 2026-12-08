@@ -1,0 +1,111 @@
+# ARCHITECTURE — PvP Livre
+
+## 1. Visão Arquitetural
+O **PvP Livre** é organizado de forma modular em cliente HTML5/CSS3/JS vanilla (executável tanto diretamente via `file://` quanto via servidor HTTP) combinado a uma camada opcional de API REST e persistência JSON local em Node.js nativo (`package.json` com `"type": "module"`, zero dependências externas).
+
+```text
+curso-js.prisma/
+├── index.html              # Estrutura DOM das telas, HUD, controles móveis e scripts em ordem
+├── package.json            # Metadados e script "start": "node api/server.js"
+├── css/
+│   └── style.css           # Estilos globais, palco responsivo, HUD, controles virtuais e menus
+├── scripts/                # Módulos do motor do jogo (escopo compartilhado ordenado)
+│   ├── config.js           # Constantes de física, utilitários, presets e save local (C)
+│   ├── resgate.js          # SHA-256 puro, códigos de resgate, selo ✔️ e presets
+│   ├── audio.js            # Web Audio API (SFX procedurais e som ambiente)
+│   ├── canvas-layout.js    # Palco, rotação 90° em retrato, buffers offscreen e cacheGlow
+│   ├── clima.js            # 7 climas, camadas estáticas de cenário e chuva/nuvens/raios
+│   ├── efeitos.js          # Partículas, sangue persistente (cSangue) e ragdoll Verlet/gore
+│   ├── personagens.js      # Skins, IK 2D, armas/escudos procedurais e skin minecraft_azul
+│   ├── estado.js           # Estado global, entidades, previews, telas e HUD
+│   ├── combate.js          # Regras de ataque/bloqueio integradas ao equipamento (PvpAPI) e IA
+│   ├── rede.js             # Multiplayer 1v1 via PieSocket WebSocket
+│   ├── loop.js             # startGame, encerrarPartida, pós-processamento, física 60 Hz e loop
+│   ├── controles.js        # Toque, editor drag-and-drop, teclado/mouse e pausa
+│   ├── ui-config.js        # Construção dinâmica de configurações, ajuda e navegação
+│   └── main.js             # Ponto de entrada (iniciar) e listeners de ciclo de vida
+├── api/
+│   ├── server.js           # Servidor HTTP estático + roteador /api/*
+│   ├── rotas-usuarios.js   # Handlers REST de usuários e inventário (armas/escudos)
+│   └── cliente.js          # window.PvpAPI (sync REST com fallback automático em localStorage)
+├── database/
+│   ├── db.js               # Leitura/escrita atômica em JSON e regras de inventário
+│   ├── usuarios.json       # Usuários cadastrados (nome, skin, moedas, inventário, stats)
+│   └── catalogo.json       # Catálogo oficial de armas e escudos
+└── docs/                   # Documentação do projeto
+```
+
+## 2. Fluxo de Inicialização (`Boot`)
+1. `index.html` carrega `css/style.css` no `<head>` e, ao final do `<body>`, carrega `api/cliente.js` seguido pelos 14 módulos de `scripts/` em ordem de dependência.
+2. `scripts/config.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()`.
+3. Quando o DOM está pronto, `scripts/main.js` executa `iniciar()`:
+   - Escolhe o clima inicial (`escolherClima`) e direção da luz (`luzDir`).
+   - Inicializa palco e buffers (`aplicarLayout` → `redimensionar` → `atualizarEscala` → `criarCamadas`).
+   - Gera efeitos climáticos (`gerarGotas`, `gerarNuvens`, `gerarPocas`, `gerarAmbientes`).
+   - Monta abas de configurações (`construirConfig`) e ajuda (`atualizarAjuda`).
+   - Carrega catálogo de armas/escudos via `PvpAPI.carregarCatalogo()`.
+   - Se `C.nome` já existe, sincroniza o perfil via `PvpAPI.registrarUsuario()` e abre `#screen-main`; caso contrário, abre `#screen-name` para cadastro.
+   - Inicia `requestAnimationFrame(loopPrincipal)`.
+
+## 3. Loop Principal e Sincronização de Tempo (`scripts/loop.js`)
+
+```mermaid
+flowchart TD
+    A["requestAnimationFrame(loopPrincipal)"] --> B["Calcular dt (limitado a 250ms)"]
+    B --> C{"acumulador >= PASSO (16.67ms)?"}
+    C -- Sim --> D["passoJogo(): clima, partículas, ragdoll, fisica() a 60Hz"]
+    D --> C
+    C -- Não --> E{"Atingiu intervalo de C.video.fps?"}
+    E -- Não --> A
+    E -- Sim --> F["render() + renderPreviews()"]
+    F --> G["Atualizar custoMs e autoQualidade()"]
+    G --> H["Atualizar contador FPS"]
+    H --> A
+```
+
+- **Física determinística**: `passoJogo()` executa em incrementos fixos de `PASSO = 1000 / 60` ms (máximo 6 sub-passos por quadro).
+- **Renderização desacoplada**: limitada por `C.video.fps` e monitorada por `custoMs` para ajuste automático no preset `auto`.
+
+## 4. Persistência Híbrida (`api/` + `database/`)
+
+```mermaid
+flowchart LR
+    UI["Menus / Combate (scripts/*.js)"] --> API["window.PvpAPI (api/cliente.js)"]
+    API --> LS["localStorage (pvp_livre_db_v1)"]
+    API -- "Se http(s):// e server.js ativo" --> REST["api/server.js -> api/rotas-usuarios.js"]
+    REST --> DB["database/db.js"]
+    DB --> JSON1["database/usuarios.json"]
+    DB --> JSON2["database/catalogo.json"]
+```
+
+- **Zero atrito**: abrir `index.html` diretamente continua funcionando 100% usando `localStorage`.
+- **Persistência real em arquivo**: iniciar com `npm start` (`node api/server.js`) grava cadastros, armas/escudos adquiridos e estatísticas diretamente em `database/usuarios.json`.
+
+## 5. Máquina de Estados das Telas
+
+```mermaid
+stateDiagram-v2
+    [*] --> screen_name: Sem nick salvo
+    [*] --> screen_main: Nick salvo
+    screen_name --> screen_main: Salvar nick (registra em PvpAPI)
+    screen_main --> screen_modes: JOGAR
+    screen_main --> screen_skins: SUA APARÊNCIA
+    screen_main --> screen_config: CONFIGURAÇÕES
+    screen_main --> screen_ajuda: COMO JOGAR
+    screen_main --> screen_codigo: RESGATE DE CÓDIGO
+
+    screen_modes --> screen_bot_difficulty: JOGAR COM O ROBÔ
+    screen_modes --> screen_online_lobby: JOGAR ONLINE
+    screen_bot_difficulty --> game: Selecionar dificuldade
+    screen_online_lobby --> screen_host_wait: CRIAR SALA (Host)
+    screen_online_lobby --> screen_client_input: ENTRAR COM CÓDIGO
+    screen_host_wait --> game: Mensagem ready recebida
+    screen_client_input --> game: Mensagem confirm_host recebida
+    screen_host_wait --> screen_error: Erro/Fechamento WS
+    screen_client_input --> screen_error: Erro/Fechamento WS
+    game --> screen_pause: Pausar / ESC
+    screen_pause --> game: Continuar
+    screen_pause --> screen_config: Configurações
+    screen_pause --> screen_main: Sair da partida
+    game --> screen_main: Fim da partida (registra em PvpAPI)
+```

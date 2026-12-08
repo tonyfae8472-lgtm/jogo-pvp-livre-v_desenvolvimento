@@ -1,0 +1,77 @@
+{
+  "versao": 1,
+  "armas": [
+    {
+      "id": "espada_ferro",
+      "nome": "Espada de Ferro",
+      "descricao": "Lâmina padrão equilibrada para duelos rápidos.",
+      "dano": 8,
+      "alcance": 155,
+      "preco": 0,
+      "raridade": "comum",
+      "inicial": true
+    },
+    {
+      "id": "espada_aco_real",
+      "nome": "Espada de Aço Real",
+      "descricao": "Forjada para maior alcance e golpes mais pesados.",
+      "dano": 10,
+      "alcance": 162,
+      "preco": 100,
+      "raridade": "raro",
+      "inicial": false
+    },
+    {
+      "id": "lamina_cibernetica",
+      "nome": "Lâmina Cibernética",
+      "descricao": "Fio energizado de alta precisão com corte ampliado.",
+      "dano": 12,
+      "alcance": 170,
+      "preco": 250,
+      "raridade": "epico",
+      "inicial": false
+    },
+    {
+      "id": "lamina_arcana",
+      "nome": "Lâmina Arcana",
+      "descricao": "Espada rúnica imbuída em energia sombria.",
+      "dano": 11,
+      "alcance": 168,
+      "preco": 200,
+      "raridade": "epico",
+      "inicial": false
+    }
+  ],
+  "escudos": [
+    {
+      "id": "escudo_madeira",
+      "nome": "Escudo de Carvalho",
+      "descricao": "Escudo inicial que bloqueia 100% do dano frontal.",
+      "danoAtaque": 2,
+      "reducaoDano": 1.0,
+      "preco": 0,
+      "raridade": "comum",
+      "inicial": true
+    },
+    {
+      "id": "escudo_aco",
+      "nome": "Escudo de Aço Reforçado",
+      "descricao": "Mais pesado, devolve impacto maior ao golpear com o escudo.",
+      "danoAtaque": 3,
+      "reducaoDano": 1.0,
+      "preco": 120,
+      "raridade": "raro",
+      "inicial": false
+    },
+    {
+      "id": "egide_cibernetica",
+      "nome": "Égide Cibernética",
+      "descricao": "Campo defensivo reforçado com borda ofensiva.",
+      "danoAtaque": 4,
+      "reducaoDano": 1.0,
+      "preco": 280,
+      "raridade": "epico",
+      "inicial": false
+    }
+  ]
+}
