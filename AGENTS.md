@@ -38,7 +38,7 @@ Este documento orienta agentes de IA e desenvolvedores ao inspecionar ou modific
 - Mantenha codificação **UTF-8 sem BOM** em todos os arquivos devido aos caracteres acentuados e emojis da UI (`⚔️`, `🛡️`, `◀`, `▶`, `▲`, `🔄`, `❚❚`, `✔️`).
 
 ## 4. Checklist de Verificação Pós-Edição
-1. Validar sintaxe JavaScript de todos os arquivos em `scripts/`, `api/` e `database/` com `node --check`.
+1. Executar `npm test` para verificar sintaxe, arquivos estáticos e endpoints básicos.
 2. Testar `node api/server.js` e validar endpoints `/api/health`, `/api/catalogo` e `/api/usuarios`.
 3. Abrir `index.html` no navegador (via `http://localhost:3000` e/ou direto) e confirmar ausência de erros no console.
 4. Testar:

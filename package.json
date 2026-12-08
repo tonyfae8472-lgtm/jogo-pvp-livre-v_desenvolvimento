@@ -24,6 +24,6 @@
   },
   "scripts": {
     "start": "node api/server.js",
-    "test": "node --check api/server.js && node --check database/db.js"
+    "test": "node --test"
   }
 }

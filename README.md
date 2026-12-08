@@ -48,6 +48,16 @@ Abra `index.html` diretamente no navegador ou utilize qualquer servidor estátic
 
 > **Nota**: o modo **Jogar Online** requer acesso à internet para conectar ao WebSocket público do PieSocket (`wss://free.blr2.piesocket.com`). O modo **Jogar com o Robô** funciona 100% offline.
 
+### Testes
+Execute os testes automatizados, sem instalar dependências:
+```bash
+npm test
+```
+Os testes verificam a sintaxe JavaScript, o carregamento dos arquivos estáticos e os endpoints básicos da API local.
+
+### GitHub Pages
+O jogo estático pode ser publicado a partir da raiz do repositório. O GitHub Pages não executa `api/server.js` nem grava em `database/`; o jogo publicado funciona offline e guarda configurações no `localStorage`. A integração com a API permanece desativada no motor estável.
+
 ## Modos de Jogo e Regras
 - **Jogar com o Robô**: enfrente a IA em 4 dificuldades (`Fácil`, `Médio`, `Difícil`, `Impossível`).
 - **Jogar Online**: um jogador cria a sala e compartilha o código de 4 caracteres; o outro entra com esse código.
