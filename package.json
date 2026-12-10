@@ -24,6 +24,10 @@
   },
   "scripts": {
     "start": "node api/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:generate": "npx prisma generate",
+    "db:push": "npx prisma db push",
+    "db:pull": "npx prisma db pull",
+    "db:studio": "npx prisma studio"
   }
 }

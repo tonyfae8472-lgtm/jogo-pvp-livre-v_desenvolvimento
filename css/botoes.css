@@ -1,0 +1,17 @@
+button{padding:calc(var(--ui)*.72) calc(var(--ui)*1.4);font-size:calc(var(--ui)*1.02);
+    margin:calc(var(--ui)*.22);cursor:pointer;
+    background:linear-gradient(180deg,rgba(38,46,58,.95),rgba(16,21,28,.95));
+    color:#e9eef4;border:1px solid rgba(255,255,255,.22);border-radius:10px;
+    transition:transform .08s,box-shadow .18s,border-color .18s,background .18s;
+    min-width:calc(var(--ui)*16);font-weight:600;letter-spacing:.02em;
+    box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+@media (hover:hover){
+    button:hover{border-color:rgba(255,205,105,.85);
+        background:linear-gradient(180deg,rgba(58,48,26,.95),rgba(28,22,12,.95));
+        box-shadow:0 8px 26px rgba(0,0,0,.5),0 0 22px rgba(255,190,80,.22)}
+}
+button:active{transform:translateY(1px);border-color:rgba(255,205,105,.85)}
+button:focus-visible{outline:2px solid #ffcf74;outline-offset:3px}
+.btn-destaque{border-color:rgba(255,205,105,.55);
+    background:linear-gradient(180deg,rgba(72,58,28,.95),rgba(30,24,13,.95))}
+.grupo-btn{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}

@@ -1,0 +1,37 @@
+/* ---------- loja: cards de espada ---------- */
+.item-canvas {
+    display: block;
+    width: calc(var(--ui) * 7.2);
+    height: calc(var(--ui) * 7.2);
+}
+
+.item-espada .item-canvas {
+    background: radial-gradient(ellipse at 50% 55%, rgba(210, 232, 255, 0.14), rgba(0, 0, 0, 0) 68%);
+}
+
+.item-espada[data-loja-id="cyber"] .item-canvas {
+    background: radial-gradient(ellipse at 50% 55%, rgba(77, 255, 224, 0.16), rgba(0, 0, 0, 0) 68%);
+}
+
+.item-espada[data-loja-id="mago"] .item-canvas {
+    background: radial-gradient(ellipse at 50% 55%, rgba(199, 125, 255, 0.18), rgba(0, 0, 0, 0) 68%);
+}
+
+.item-espada[data-loja-id="solar"] .item-canvas {
+    background: radial-gradient(ellipse at 50% 55%, rgba(255, 190, 70, 0.22), rgba(0, 0, 0, 0) 68%);
+}
+
+.item-espada[data-loja-id="minecraft_azul"] {
+    border-color: rgba(65, 131, 215, 0.4);
+    background: linear-gradient(180deg, rgba(20, 42, 74, 0.95), rgba(10, 18, 35, 0.95));
+}
+
+.item-espada[data-loja-id="minecraft_azul"] .item-canvas {
+    background: radial-gradient(ellipse at 50% 55%, rgba(0, 162, 255, 0.2), rgba(0, 0, 0, 0) 68%);
+}
+
+@media (hover: hover) {
+    .item-espada:hover .item-canvas {
+        filter: drop-shadow(0 0 6px rgba(255, 230, 170, 0.45));
+    }
+}

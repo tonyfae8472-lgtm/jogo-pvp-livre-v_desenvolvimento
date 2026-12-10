@@ -1,0 +1,227 @@
+/* ---------- botão fixo de missões no canto superior direito ---------- */
+.btn-missoes {
+    position: absolute;
+    top: calc(var(--ui) * 0.8);
+    right: calc(var(--ui) * 0.9);
+    z-index: 150;
+    min-width: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ui) * 0.4);
+    padding: calc(var(--ui) * 0.42) calc(var(--ui) * 0.85);
+    font-size: calc(var(--ui) * 0.92);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #f6e3b0;
+    background: linear-gradient(180deg, rgba(38, 30, 14, 0.92), rgba(16, 12, 6, 0.92));
+    border: 1px solid rgba(255, 205, 105, 0.6);
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 190, 80, 0.18);
+}
+
+.missoes-icone {
+    font-size: 1.05em;
+    line-height: 1;
+}
+
+.missoes-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.45em;
+    height: 1.45em;
+    padding: 0 0.3em;
+    border-radius: 999px;
+    font-size: 0.78em;
+    font-weight: 800;
+    color: #161006;
+    background: linear-gradient(180deg, #8effc4, #2ed573);
+    box-shadow: 0 0 10px rgba(46, 213, 115, 0.65);
+}
+
+/* ---------- modal/painel de missões ---------- */
+.painel-missoes {
+    position: absolute;
+    inset: 0;
+    z-index: 180;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: calc(var(--ui) * 1.1);
+    background: rgba(3, 6, 11, 0.82);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.missoes-caixa {
+    width: min(680px, 96%);
+    max-height: 86%;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, rgba(16, 22, 32, 0.98), rgba(8, 12, 18, 0.98));
+    border: 1px solid rgba(255, 205, 105, 0.45);
+    border-radius: 14px;
+    padding: calc(var(--ui) * 0.9);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+    overflow: hidden;
+}
+
+.missoes-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: calc(var(--ui) * 0.35);
+}
+
+.missoes-topo h2 {
+    margin: 0;
+    text-align: left;
+    font-size: calc(var(--ui) * 1.25);
+}
+
+.btn-fechar-missoes {
+    min-width: 0;
+    margin: 0;
+    width: calc(var(--ui) * 2.1);
+    height: calc(var(--ui) * 2.1);
+    padding: 0;
+    border-radius: 50%;
+    font-size: calc(var(--ui) * 0.95);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.missoes-sub {
+    text-align: left;
+    max-width: 100%;
+    font-size: calc(var(--ui) * 0.85);
+    margin-bottom: calc(var(--ui) * 0.65);
+}
+
+.missoes-lista {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ui) * 0.55);
+    overflow-y: auto;
+    padding-right: 4px;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
+.missao-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--ui) * 0.7);
+    padding: calc(var(--ui) * 0.65) calc(var(--ui) * 0.8);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.missao-card.pronta {
+    border-color: rgba(120, 235, 160, 0.65);
+    background: rgba(30, 120, 66, 0.16);
+}
+
+.missao-card.resgatada {
+    opacity: 0.68;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.missao-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.missao-titulo {
+    font-size: calc(var(--ui) * 0.95);
+    font-weight: 700;
+    color: #f6e3b0;
+    margin-bottom: 2px;
+}
+
+.missao-desc {
+    font-size: calc(var(--ui) * 0.8);
+    color: #aab4c0;
+    margin-bottom: calc(var(--ui) * 0.35);
+    line-height: 1.35;
+}
+
+.missao-barra-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.missao-barra {
+    flex: 1 1 auto;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+
+.missao-barra-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ffcf5c, #5fe08a);
+    transition: width 0.25s ease;
+}
+
+.missao-prog {
+    font-size: calc(var(--ui) * 0.76);
+    font-weight: 700;
+    color: #c8d2dd;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.missao-acoes {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.missao-recompensa {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32em;
+    font-size: calc(var(--ui) * 0.85);
+    font-weight: 800;
+    color: #ffe08a;
+}
+
+.btn-resgatar-missao {
+    min-width: calc(var(--ui) * 7.2);
+    margin: 0;
+    padding: calc(var(--ui) * 0.35) calc(var(--ui) * 0.7);
+    font-size: calc(var(--ui) * 0.78);
+    border-radius: 8px;
+}
+
+.btn-resgatar-missao.disponivel {
+    color: #161006;
+    border-color: #8effc4;
+    background: linear-gradient(180deg, #9affc0, #2eb864);
+}
+
+.btn-resgatar-missao:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+@media (max-height: 420px) {
+    .btn-missoes {
+        font-size: calc(var(--ui) * 0.85);
+    }
+    .missoes-rotulo {
+        display: none;
+    }
+}

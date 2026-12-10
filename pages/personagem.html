@@ -1,0 +1,40 @@
+    <div id="screen-loja" class="screen hidden">
+        <h1>LOJA</h1>
+        <p>Combine livremente personagem, espada e escudo. Vença partidas para ganhar LâminaCoins.</p>
+        <div id="loja-abas" class="loja-abas" role="tablist" aria-label="Categorias da loja">
+            <button class="loja-aba on" data-loja-aba="personagem" role="tab">PERSONAGEM</button>
+            <button class="loja-aba" data-loja-aba="espada" role="tab">ESPADA</button>
+            <button class="loja-aba" data-loja-aba="escudo" role="tab">ESCUDO</button>
+        </div>
+        <div id="loja-paineis" class="loja-paineis">
+            <div id="loja-painel-personagem" class="loja-painel" role="tabpanel">
+                <div class="skin-grid">
+                    <button class="btn-skin loja-item" data-skin="guerreiro" data-loja-cat="personagem" data-loja-id="guerreiro">
+                        <canvas id="prev-guerreiro" width="380" height="320"></canvas>
+                        <span class="skin-nome">Guerreiro de Armadura</span>
+                        <span class="skin-tag">Aço polido e manto de guerra</span>
+                        <span class="loja-estado"></span>
+                    </button>
+                    <button class="btn-skin loja-item" data-skin="cyber" data-loja-cat="personagem" data-loja-id="cyber">
+                        <canvas id="prev-cyber" width="380" height="320"></canvas>
+                        <span class="skin-nome">Robô Cibernético</span>
+                        <span class="skin-tag">Liga escura e núcleo luminoso</span>
+                        <span class="loja-estado"></span>
+                    </button>
+                    <button class="btn-skin loja-item" data-skin="mago" data-loja-cat="personagem" data-loja-id="mago">
+                        <canvas id="prev-mago" width="380" height="320"></canvas>
+                        <span class="skin-nome">Mago Sombrio</span>
+                        <span class="skin-tag">Vestes pesadas e olhar aceso</span>
+                        <span class="loja-estado"></span>
+                    </button>
+                    <button class="btn-skin loja-item hidden" data-skin="minecraft_azul" data-loja-cat="personagem" data-loja-id="minecraft_azul">
+                        <canvas id="prev-minecraft_azul" width="380" height="320"></canvas>
+                        <span class="skin-nome">Minecraft Azul</span>
+                        <span class="skin-tag">Exclusiva de operador</span>
+                        <span class="loja-estado"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <button class="btn-back">VOLTAR</button>
+    </div>

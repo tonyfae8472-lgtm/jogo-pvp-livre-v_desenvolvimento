@@ -1,0 +1,104 @@
+/* ---------- loja: abas e painéis ---------- */
+.loja-abas {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: calc(var(--ui) * 0.7);
+}
+
+.loja-aba {
+    min-width: calc(var(--ui) * 8);
+    padding: calc(var(--ui) * 0.5) calc(var(--ui) * 1.1);
+    font-size: calc(var(--ui) * 0.92);
+    opacity: 0.6;
+}
+
+.loja-aba.on {
+    opacity: 1;
+    border-color: rgba(255, 205, 105, 0.9);
+    background: linear-gradient(180deg, rgba(58, 48, 26, 0.95), rgba(28, 22, 12, 0.95));
+}
+
+.loja-paineis {
+    width: min(760px, 98%);
+}
+
+/* ---------- seleção de personagem / itens da loja ---------- */
+.skin-grid{display:flex;gap:calc(var(--ui)*.7);flex-wrap:wrap;justify-content:center;margin-bottom:6px}
+.btn-skin,
+.loja-item{min-width:0;width:calc(var(--ui)*11.5);padding:calc(var(--ui)*.5) calc(var(--ui)*.4) calc(var(--ui)*.7);
+    display:flex;flex-direction:column;align-items:center;gap:3px}
+.btn-skin.sel,
+.loja-item.sel{border-color:rgba(255,205,105,.9);
+    background:linear-gradient(180deg,rgba(58,48,26,.95),rgba(28,22,12,.95))}
+.btn-skin canvas{width:calc(var(--ui)*8.6);height:calc(var(--ui)*7.2);display:block;
+    background:radial-gradient(ellipse at 50% 88%,rgba(255,255,255,.1),rgba(0,0,0,0) 65%)}
+.skin-nome{font-size:calc(var(--ui)*.88);font-weight:700}
+.skin-tag{font-size:calc(var(--ui)*.7);color:#9aa5b1;font-weight:500}
+
+/* estado do item: equipado, preço, bloqueado */
+.loja-estado {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+    margin-top: calc(var(--ui) * 0.3);
+    padding: calc(var(--ui) * 0.2) calc(var(--ui) * 0.7);
+    min-height: 1.8em;
+    border-radius: 999px;
+    font-size: calc(var(--ui) * 0.78);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: #c8d2dd;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.loja-item.sel .loja-estado {
+    color: #9affc0;
+    border-color: rgba(120, 235, 160, 0.65);
+    background: rgba(30, 120, 66, 0.35);
+}
+
+.loja-item.a-venda .loja-estado {
+    color: #ffe08a;
+    border-color: rgba(255, 205, 105, 0.55);
+    background: rgba(90, 66, 20, 0.45);
+}
+
+.loja-item.sem-saldo .loja-estado {
+    color: #c9a6a0;
+    border-color: rgba(255, 120, 100, 0.35);
+    background: rgba(80, 24, 18, 0.35);
+}
+
+.loja-item.confirmar {
+    border-color: #ffcf74;
+    box-shadow: 0 0 22px rgba(255, 190, 80, 0.45);
+}
+
+.loja-item.confirmar .loja-estado {
+    color: #1b1206;
+    background: linear-gradient(180deg, #ffe08a, #e0a020);
+    border-color: #ffcf74;
+}
+
+.loja-item.bloqueado canvas {
+    filter: grayscale(0.7) brightness(0.65);
+}
+
+/* ---------- SKIN MINECRAFT AZUL (card) ---------- */
+.btn-skin[data-skin="minecraft_azul"]{
+    border-color:rgba(65,131,215,.4);
+    background:linear-gradient(180deg,rgba(20,42,74,.95),rgba(10,18,35,.95));
+}
+.btn-skin[data-skin="minecraft_azul"].sel{
+    border-color:#52b3ff;box-shadow:0 0 18px rgba(33,140,255,.5);
+    background:linear-gradient(180deg,rgba(31,62,105,.95),rgba(13,26,48,.95));
+}
+.btn-skin[data-skin="minecraft_azul"] canvas{
+    background:radial-gradient(ellipse at 50% 88%,rgba(0,132,255,.18),rgba(0,0,0,0) 65%);
+    transition:filter .3s ease;
+}
+.btn-skin[data-skin="minecraft_azul"]:hover canvas{filter:drop-shadow(0 0 8px rgba(0,162,255,.6))}

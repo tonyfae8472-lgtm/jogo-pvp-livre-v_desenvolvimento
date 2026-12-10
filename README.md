@@ -8,29 +8,40 @@ Jogo de duelo 2D em tempo real para navegador, compatível com **PC** (teclado e
 
 ```text
 curso-js.prisma/
-├── index.html              # Estrutura HTML (canvas, HUD, botões mobile e telas de menu)
-├── package.json            # Metadados do projeto e script de inicialização da API local
+├── index.html              # Redirecionamento inicial para pages/jogo.html
+├── package.json            # Metadados do projeto, scripts Prisma e API local
+├── .env                    # URLs de conexão PostgreSQL/Supabase (não versionado)
+├── .env.example            # Modelo das variáveis de ambiente
+├── .gitignore              # Arquivos ignorados pelo Git (.env, node_modules, logs)
 ├── README.md               # Guia principal do projeto
 ├── AGENTS.md               # Orientações e contratos para agentes e contribuidores
+├── pages/                  # Página do jogo e fragmentos HTML modulares
+│   ├── jogo.html           # Página principal que monta os fragmentos e scripts
+│   └── *.html              # HUD, menus, lojas, configurações, missões e moedas
 ├── css/
 │   └── style.css           # Estilos visuais, responsividade e editor de layout touch
 ├── scripts/
-│   ├── script.js           # Motor estável atualmente carregado pelo navegador
-│   └── *.js                # Refatoração modular em espera; ainda não carregada
+│   ├── script.js           # Motor estável atualmente carregado por pages/jogo.html
+│   ├── supabase-client.js  # Cliente front-end Supabase (window.PvpNuvem)
+│   └── *.js                # Catálogos e refatoração modular em espera
+├── prisma/
+│   └── schema.prisma       # Modelos Prisma ORM mapeados para o PostgreSQL do Supabase
 ├── api/                    # Servidor HTTP local + cliente ponte navegador <-> banco
 │   ├── server.js           # Servidor Node.js nativo (arquivos estáticos + /api/*)
 │   ├── rotas-usuarios.js   # Rotas REST de usuários, catálogo e inventário
 │   └── cliente.js          # Cliente browser (PvpAPI) com fallback offline em localStorage
-├── database/               # Persistência de usuários e itens adquiridos
+├── database/               # Persistência local JSON e esquema SQL do Supabase
 │   ├── db.js               # Camada de acesso a dados em arquivos JSON
 │   ├── usuarios.json       # Dados dos usuários cadastrados (nome, skin, moedas, inventário)
-│   └── catalogo.json       # Catálogo de armas e escudos disponíveis/adquiríveis
+│   ├── catalogo.json       # Catálogo de armas e escudos disponíveis/adquiríveis
+│   └── supabase-schema.sql # Script SQL completo para tabelas, RLS, triggers e Storage
 └── docs/                   # Documentação detalhada
     ├── PRD.md              # Requisitos e escopo do produto
     ├── DESIGN.md           # Sistema visual, HUD, renderização procedural e áudio
     ├── ARCHITECTURE.md     # Arquitetura técnica, módulos e fluxo de estado
-    ├── API.md              # Endpoints REST, protocolo WebSocket e contratos
-    └── DATABASE.md         # Modelo de dados de usuários e inventário (armas e escudos)
+    ├── API.md              # Endpoints REST, protocolo WebSocket, Supabase e contratos
+    ├── DATABASE.md         # Modelo de dados (JSON local, Supabase e Prisma ORM)
+    └── RULES.md            # Regras de jogo e moderação
 ```
 
 ## Como Executar
@@ -43,8 +54,18 @@ npm start
 ```
 Acesse `http://localhost:3000`. O motor estável funciona no navegador; a integração do jogo com o banco da API está em espera até a refatoração modular ser concluída.
 
-### 2. Modo estático / offline
-Abra `index.html` diretamente no navegador ou utilize qualquer servidor estático (`npx serve`, Live Server, `python -m http.server`). As configurações do motor são salvas no `localStorage`.
+### 2. Modo estático / servidor local
+Como `pages/jogo.html` carrega os fragmentos HTML via `fetch()`, utilize um servidor HTTP local (`npm start`, `npx serve`, Live Server ou `python -m http.server`) e acesse `http://localhost:3000` (que redireciona para `pages/jogo.html`). As configurações do motor são salvas no `localStorage`.
+
+### 3. Prisma ORM (Supabase PostgreSQL)
+1. Preencha `[YOUR-PASSWORD]` em `.env` (`DATABASE_URL` e `DIRECT_URL`).
+2. Instale `prisma` e `@prisma/client` e gere o cliente:
+```bash
+npm install -D prisma
+npm install @prisma/client
+npm run db:generate
+```
+3. Para sincronizar/inspecionar com o Supabase: `npm run db:pull` ou `npm run db:studio`.
 
 > **Nota**: o modo **Jogar Online** requer acesso à internet para conectar ao WebSocket público do PieSocket (`wss://free.blr2.piesocket.com`). O modo **Jogar com o Robô** funciona 100% offline.
 

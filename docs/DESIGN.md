@@ -1,7 +1,7 @@
 # DESIGN — PvP Livre
 
 ## 1. Identidade Visual e Paleta
-Definida em [css/style.css](file:///c:/Users/faeto/OneDrive/Arquivos%20de%20Microsoft%20Copilot%20Chat/Documentos/progama%C3%A7%C3%A3o/projetos%20wab/curso-js.prisma/css/style.css), a interface adota estética **dark fantasy atmosférica** com alto contraste:
+Definida em [css/style.css](../css/style.css), a interface adota estética **dark fantasy atmosférica** com alto contraste:
 - **Fundo base**: `#05070a`.
 - **Superfícies de menu (`.screen`)**: gradiente radial escuro translúcido (`rgba(6,10,16,.62)` a `rgba(3,5,9,.92)`) com `backdrop-filter: blur(7px) saturate(.75)`.
 - **Tipografia**: `'Segoe UI', Tahoma, Geneva, Verdana, sans-serif`, com monospace (`ui-monospace, Menlo, Consolas, monospace`) para FPS e chave PIX.

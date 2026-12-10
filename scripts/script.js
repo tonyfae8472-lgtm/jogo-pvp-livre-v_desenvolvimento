@@ -17,7 +17,28 @@ const PASSO = 1000/60;          /* a física roda sempre a 60 passos por segundo
 /* ---------- utilitários ---------- */
 /* ---- SKIN EXCLUSIVA DE OPERADOR (liberada pelo código em "RESGATE DE CÓDIGO") ---- */
 const SKIN_SO_ADM = 'minecraft_azul';
-const skinLiberada = s => s !== SKIN_SO_ADM || C.operador === true;
+
+/* ---- LOJA: personagens à venda (espadas e escudos ficam em espada.js / escudo.js) ---- */
+const LOJA_PERSONAGENS = {
+    guerreiro:      { nome:'Guerreiro de Armadura', preco:0 },
+    cyber:          { nome:'Robô Cibernético',      preco:40 },
+    mago:           { nome:'Mago Sombrio',          preco:60 },
+    minecraft_azul: { nome:'Minecraft Azul',        preco:0, soOperador:true }
+};
+function itemLoja(cat,id){
+    if(cat==='personagem') return LOJA_PERSONAGENS[id]||null;
+    if(cat==='espada') return (typeof ESPADAS!=='undefined'&&ESPADAS[id])||null;
+    if(cat==='escudo') return (typeof ESCUDOS!=='undefined'&&ESCUDOS[id])||null;
+    return null;
+}
+function itemLiberado(cat,id){
+    const it=itemLoja(cat,id);
+    if(!it) return false;
+    if(it.soOperador) return C.operador===true;
+    if(it.preco===0) return true;
+    return !!(window.LaminaCoin&&LaminaCoin.possui(cat,id));
+}
+const skinLiberada = s => (s !== SKIN_SO_ADM || C.operador === true) && itemLiberado('personagem', s);
 const TAU = Math.PI * 2;
 const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
 const lerp  = (a,b,t)=> a+(b-a)*t;
@@ -152,11 +173,22 @@ const CODIGOS_RESGATE=[
 function normalizarCodigo(s){ return String(s||'').toUpperCase().replace(/\s+/g,''); }
 function nomeComSelo(){ return (C.nome||'')+((C.operador&&C.seloAtivo)?' '+SELO:''); }
 function seloEnvio(){ return (C.operador&&C.seloAtivo&&C.seloToken)?C.seloToken:''; }
+function renderizarNomeComSelo(el,nome,ativo){
+    if(!el) return;
+    el.textContent=nome||'';
+    if(ativo){
+        el.appendChild(document.createTextNode(' '));
+        const s=document.createElement('span');
+        s.className='selo-op ativo';
+        s.title='Operador';
+        el.appendChild(s);
+    }
+}
 function aplicarSeloRival(nome,sel){
     nome=String(nome||'').replace(/\u2714\uFE0F?/g,'').trim().slice(0,16);
-    return (sel&&sel===SELO_TOKEN) ? nome+' '+SELO : nome;
+    return { nome, ativo: !!(sel&&sel===SELO_TOKEN) };
 }
-function atualizarNomes(){ const el=document.getElementById('name-p1'); if(el) el.textContent=C.nome?nomeComSelo():'Você'; }
+function atualizarNomes(){ renderizarNomeComSelo(document.getElementById('name-p1'), C.nome||'Você', C.operador&&C.seloAtivo); }
 
 function aplicarPreset(nome){
     const p=PRESETS[nome]; if(!p) return;
@@ -1254,6 +1286,26 @@ function desenharEscudo(c,S,k){
     c.fillStyle=gr; c.fillRect(-w/2,-h/2,w,h); c.restore();
 }
 
+/* ---- espada e escudo equipados (loja): o visual vem do catálogo, o dano não muda ---- */
+function idEspadaDe(e){
+    const id=e.espada||e.skin;
+    return (typeof ESPADAS!=='undefined'&&ESPADAS[id]) ? id : 'guerreiro';
+}
+function idEscudoDe(e){
+    const id=e.escudo||e.skin;
+    return (typeof ESCUDOS!=='undefined'&&ESCUDOS[id]) ? id : 'guerreiro';
+}
+function desenharEspadaDe(c,e,S,k,brilho){
+    if(typeof ESPADAS==='undefined'){ desenharEspada(c,S,k); return; }
+    const info=ESPADAS[idEspadaDe(e)];
+    if(info.pixel) mcEspada(c,k*130/32,info.paleta,brilho);
+    else desenharEspada(c,info.paleta,k);
+}
+function desenharEscudoDe(c,e,S,k){
+    if(typeof ESCUDOS==='undefined'){ desenharEscudo(c,S,k); return; }
+    desenharEscudo(c,ESCUDOS[idEscudoDe(e)].paleta,k);
+}
+
 function cabeca(c,S,e,h){
     const hx=0, hy=-h*.895, r=h*.108;
     membro(c,0,-h*.79,hx,hy+r*.7,h*.038,h*.034,S.pele,1);
@@ -1494,7 +1546,7 @@ function desenharMinecraft(c,e,S,h){
 
     // item guardado nas costas
     c.save(); c.translate(-h*.1,-h*.6); c.rotate(usaEscudo?-2.35:2.5); c.globalAlpha=.85;
-    if(usaEscudo) mcEspada(c,p*.9,S,false); else { c.scale(.72,.72); desenharEscudo(c,S,h/130*.85); }
+    if(usaEscudo) desenharEspadaDe(c,e,S,h/130*.9,false); else { c.scale(.72,.72); desenharEscudoDe(c,e,S,h/130*.85); }
     c.restore();
 
     // corpo e cabeça
@@ -1518,8 +1570,8 @@ function desenharMinecraft(c,e,S,h){
     }
 
     c.save(); c.translate(maoX,maoY); c.rotate(ang+1.55);
-    if(usaEscudo){ c.rotate(-ang-1.2); desenharEscudo(c,S,h/130); }
-    else mcEspada(c,p,S,true);
+    if(usaEscudo){ c.rotate(-ang-1.2); desenharEscudoDe(c,e,S,h/130); }
+    else desenharEspadaDe(c,e,S,h/130,true);
     c.restore();
 
     if(e.atacando && !usaEscudo){
@@ -1591,7 +1643,7 @@ function desenharCorpo(c,e){
     membro(c,cotT.x,cotT.y,maoTrasX,maoTrasY,h*.036,h*.028,S.metalEsc,.6);
 
     c.save(); c.translate(-h*.1,-h*.6); c.rotate(usaEscudo?-2.35:2.5); c.globalAlpha=.85;
-    if(usaEscudo) desenharEspada(c,S,h/130*.9); else { c.scale(.72,.72); desenharEscudo(c,S,h/130*.85); }
+    if(usaEscudo) desenharEspadaDe(c,e,S,h/130*.9,false); else { c.scale(.72,.72); desenharEscudoDe(c,e,S,h/130*.85); }
     c.restore();
 
     tronco(c,S,e,h);
@@ -1626,8 +1678,8 @@ function desenharCorpo(c,e){
     }
 
     c.save(); c.translate(maoX,maoY); c.rotate(ang+1.55);
-    if(usaEscudo){ c.rotate(-ang-1.2); desenharEscudo(c,S,h/130); }
-    else desenharEspada(c,S,h/130);
+    if(usaEscudo){ c.rotate(-ang-1.2); desenharEscudoDe(c,e,S,h/130); }
+    else desenharEspadaDe(c,e,S,h/130,true);
     c.restore();
 
     if(e.atacando && !usaEscudo){
@@ -1760,7 +1812,9 @@ let shake=0, fim=null, introT=0, modoEdicao=false, telaAtual='screen-main';
 let entradaAtual = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 'toque' : 'teclado';
 
 let jogador  = initEntidade({x:300, y:Y_CHAO-130, vx:0,vy:0,width:85,height:130,hp:100,noChao:true,
-    slotAtivo:1,atacando:false,cooldownAtaque:0,direcao:1, skin:C.skin||"guerreiro"});
+    slotAtivo:1,atacando:false,cooldownAtaque:0,direcao:1, skin:C.skin||"guerreiro",
+    espada:(window.LaminaCoin&&LaminaCoin.equipado('espada'))||'guerreiro',
+    escudo:(window.LaminaCoin&&LaminaCoin.equipado('escudo'))||'guerreiro'});
 let oponente = initEntidade({x:1535,y:Y_CHAO-130, vx:0,vy:0,width:85,height:130,hp:100,noChao:true,
     slotAtivo:1,atacando:false,cooldownAtaque:0,direcao:-1,skin:"cyber"});
 let inputs={left:false,right:false,jump:false};
@@ -1802,6 +1856,8 @@ function showScreen(id){
         ctr.classList.toggle('hidden',!usarToque());
     }
     $('fps').classList.toggle('hidden',!C.video.mostrarFps);
+    if(window.LaminaCoin) LaminaCoin.mostrar(id==='screen-main'||id==='screen-loja');
+    if(window.Missoes) Missoes.mostrar(id==='screen-main'||id==='screen-loja');
 }
 let toastT=null;
 function toast(msg){
@@ -1937,11 +1993,12 @@ function conectarServidorOnline(hostMode){
 
 function setupSocketEvents(){
     if(!socket) return;
+    equiparJogador();
     socket.onopen=()=>{
         if(!isHost){
             handshakeInterval=setInterval(()=>{
                 if(socket&&socket.readyState===WebSocket.OPEN)
-                    socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,selo:seloEnvio()}));
+                    socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio()}));
             },500);
         }
     };
@@ -1950,21 +2007,21 @@ function setupSocketEvents(){
             const p=JSON.parse(ev.data);
             if(p.tipo==="ready"&&isHost){
                 if(handshakeInterval) clearInterval(handshakeInterval);
-                let nome=p.rivalName||"Inimigo";
-                nome=aplicarSeloRival(nome,p.selo);
-                $('name-p2').textContent=nome;
+                const rival=aplicarSeloRival(p.rivalName||"Inimigo",p.selo);
+                renderizarNomeComSelo($('name-p2'),rival.nome,rival.ativo);
                 atualizarNomes();
                 oponente.skin=p.rivalSkin||"cyber";
-                socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,selo:seloEnvio()}));
+                aplicarItensRival(p);
+                socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio()}));
                 startGame();
             }
             if(p.tipo==="confirm_host"&&!isHost){
                 if(handshakeInterval) clearInterval(handshakeInterval);
-                let nome=p.rivalName||"Host";
-                nome=aplicarSeloRival(nome,p.selo);
-                $('name-p2').textContent=nome;
+                const rival=aplicarSeloRival(p.rivalName||"Host",p.selo);
+                renderizarNomeComSelo($('name-p2'),rival.nome,rival.ativo);
                 atualizarNomes();
                 oponente.skin=p.rivalSkin||"cyber";
+                aplicarItensRival(p);
                 startGame();
             }
             if(p.tipo==="sync"){
@@ -2020,6 +2077,7 @@ function startGame(){
     jogador.slotAtivo=1; jogador.atacando=false; jogador.cooldownAtaque=0;
     oponente.atacando=false; oponente.cooldownAtaque=0;
     jogador.skin=C.skin||"guerreiro";
+    jogador.espada=jogador.espada||'guerreiro'; jogador.escudo=jogador.escudo||'guerreiro';
     jogador.morto=false; oponente.morto=false; rag=null; manchas=[]; limparSangue(); lente=[]; jorros=[]; jogador.feridas=[]; oponente.feridas=[]; ultimoGolpe={dir:1,dano:8};
 
     if(CL.chuva>0&&C.video.chuva) ambienteIniciar(CL.chuva);
@@ -2028,7 +2086,21 @@ function startGame(){
 }
 
 function encerrarPartida(venceu){
-    fim={venceu,t:0};
+    fim={venceu,t:0,moedas:0};
+    if(venceu&&window.LaminaCoin){
+        const ganho=LaminaCoin.calcularRecompensa(gameMode,botDifficulty,jogador.hp);
+        fim.moedas=LaminaCoin.ganhar(ganho);
+    }
+    if(window.Missoes){
+        Missoes.registrarPartida({
+            venceu,
+            modo: gameMode,
+            dificuldade: botDifficulty,
+            skin: jogador.skin,
+            espada: jogador.espada,
+            escudo: jogador.escudo
+        });
+    }
     pararPartida(); fecharSocket();
     if(C.video.tremor) shake=Math.max(shake,18);
     const alvo = venceu?oponente:jogador;
@@ -2054,6 +2126,11 @@ function desenharFim(c){
     if(fim.venceu){ g.addColorStop(0,'#fff3c4'); g.addColorStop(.55,'#ffcf5c'); g.addColorStop(1,'#c07a10'); }
     else{ g.addColorStop(0,'#ffd7d0'); g.addColorStop(.55,'#ff6b5e'); g.addColorStop(1,'#7d1a10'); }
     c.fillStyle=g; c.fillText(txt,0,0);
+    if(fim.venceu&&fim.moedas>0){
+        c.font="800 40px 'Segoe UI',sans-serif"; c.lineWidth=8; c.strokeStyle='rgba(0,0,0,.75)';
+        const txtMoeda='+'+fim.moedas+' LâminaCoins';
+        c.strokeText(txtMoeda,0,124); c.fillStyle='#ffd45c'; c.fillText(txtMoeda,0,124);
+    }
     c.font="600 30px 'Segoe UI',sans-serif"; c.fillStyle='rgba(220,230,240,.8)';
     c.fillText(usarToque()?"toque para voltar ao menu":"clique para voltar ao menu",0,66);
     c.restore();
@@ -2236,9 +2313,10 @@ function render(){
 }
 
 function renderPreviews(){
-    if(telaAtual!=='screen-skins') return;
+    if(telaAtual!=='screen-loja'||abaLoja!=='personagem') return;
     previews.forEach(e=>{
         if(!e.cx) return;
+        e.espada=jogador.espada; e.escudo=jogador.escudo;
         e.fase+=.03; e.mov=0;
         e.espera--;
         if(e.espera<=0){ e.espera=rnd(110,260); e.atacando=true; e.cooldownAtaque=9; e.trail=[]; }
@@ -2561,7 +2639,7 @@ const OPC=[
  {a:'jogo',t:'sec',r:'Perfil'},
  {a:'jogo',t:'acao',r:'Mudar o nick',b:'ALTERAR',s:()=>{
      $('username-input').value=(C.nome||'').replace(/✔️/g,'').trim(); showScreen('screen-name'); }},
- {a:'jogo',t:'acao',r:'Trocar de aparência',b:'ESCOLHER',s:()=>showScreen('screen-skins')},
+ {a:'jogo',t:'acao',r:'Loja (personagem, espada e escudo)',b:'ABRIR',s:()=>abrirLoja()},
  {a:'jogo',op:1,t:'liga',r:'Selo de operador ✔️ no nome',g:()=>C.seloAtivo,s:v=>{C.seloAtivo=v;atualizarNomes();}},
  {a:'jogo',t:'sel',r:'Dificuldade do robô',g:()=>C.dificuldade,
    o:[['fácil','Fácil'],['médio','Médio'],['difícil','Difícil'],['impossível','Impossível']],
@@ -2577,6 +2655,8 @@ const OPC=[
  {a:'jogo',t:'sec',r:'Dados'},
  {a:'jogo',t:'acao',r:'Apagar tudo e recomeçar',b:'RESTAURAR',s:()=>{
      try{ localStorage.removeItem(CHAVE_SALVA); }catch(e){}
+     if(window.LaminaCoin) LaminaCoin.resetar();
+     if(window.Missoes) Missoes.resetar();
      toast('Tudo restaurado. Recarregando...');
      setTimeout(()=>location.reload(),900); }}
 ];
@@ -2599,8 +2679,8 @@ const ehCelular = (window.matchMedia && matchMedia('(any-pointer: coarse)').matc
                || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const elsSoCelular=[], elsSoOperador=[];
 function atualizarOperador(){
-    const card=document.querySelector('.btn-skin[data-skin="'+SKIN_SO_ADM+'"]');
-    if(card) card.classList.toggle('hidden',!C.operador);
+    document.querySelectorAll('.loja-item[data-loja-id="'+SKIN_SO_ADM+'"]').forEach(card=>card.classList.toggle('hidden',!C.operador));
+    if(!C.operador) desequiparItensOperador();
     elsSoOperador.forEach(el=>el.classList.toggle('hidden',!C.operador));
 }
 
@@ -2733,7 +2813,7 @@ $('codigo-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.prevent
 $('btn-codigo-voltar').addEventListener('click',()=>showScreen('screen-main'));
 
 $('btn-goto-modes').addEventListener('click',()=>{ initAudio(); showScreen('screen-modes'); });
-$('btn-goto-skins').addEventListener('click',()=>{ marcarSkin(); showScreen('screen-skins'); });
+$('btn-goto-loja').addEventListener('click',()=>abrirLoja());
 $('btn-goto-config').addEventListener('click',()=>{ voltandoParaPausa=false; sincronizarUI(); showScreen('screen-config'); });
 $('btn-goto-ajuda').addEventListener('click',()=>{ atualizarAjuda(); showScreen('screen-ajuda'); });
 $('btn-mode-bot').addEventListener('click',()=> showScreen('screen-bot-difficulty'));
@@ -2756,23 +2836,135 @@ document.querySelectorAll('.btn-back').forEach(b=>b.addEventListener('click',()=
 }));
 document.querySelectorAll('.btn-cancel-online').forEach(b=>b.addEventListener('click',cancelarOnline));
 
-function marcarSkin(){
-    document.querySelectorAll('.btn-skin').forEach(b=>b.classList.toggle('sel',b.dataset.skin===C.skin));
+/* ==================================================================
+   LOJA (personagem, espada e escudo combinam livremente)
+   ================================================================== */
+let abaLoja='personagem', compraPendente=null, compraT=null;
+
+function equipadoLoja(cat){
+    if(cat==='personagem') return C.skin||'guerreiro';
+    return (window.LaminaCoin&&LaminaCoin.equipado(cat))||'guerreiro';
 }
-document.querySelectorAll('.btn-skin').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-        if(!skinLiberada(btn.dataset.skin)){ toast("🔒 Resgate o código de operador para usar essa aparência."); return; }
-        C.skin=btn.dataset.skin; jogador.skin=C.skin; salvar(); marcarSkin();
-        toast("Aparência selecionada.");
-        showScreen('screen-main');
+function equiparJogador(){
+    jogador.skin=C.skin||'guerreiro';
+    const esp=equipadoLoja('espada'), esc=equipadoLoja('escudo');
+    jogador.espada=itemLiberado('espada',esp)?esp:'guerreiro';
+    jogador.escudo=itemLiberado('escudo',esc)?esc:'guerreiro';
+}
+function equiparLoja(cat,id){
+    if(cat==='personagem'){
+        if(!skinLiberada(id)) return;
+        C.skin=id; salvar();
+    } else if(window.LaminaCoin){
+        LaminaCoin.equipar(cat,id);
+    }
+    equiparJogador();
+}
+function desequiparItensOperador(){
+    ['espada','escudo'].forEach(cat=>{
+        if(equipadoLoja(cat)===SKIN_SO_ADM&&window.LaminaCoin) LaminaCoin.equipar(cat,'guerreiro');
     });
+    equiparJogador();
+}
+function aplicarItensRival(p){
+    oponente.espada=(typeof espadaExiste==='function'&&espadaExiste(p.rivalEspada))?p.rivalEspada:oponente.skin;
+    oponente.escudo=(typeof escudoExiste==='function'&&escudoExiste(p.rivalEscudo))?p.rivalEscudo:oponente.skin;
+}
+
+function textoEstadoLoja(el,cat,id,it){
+    el.textContent='';
+    const card=el.parentElement;
+    card.classList.remove('sel','a-venda','sem-saldo','confirmar','bloqueado');
+    if(it.soOperador&&!C.operador){ card.classList.add('bloqueado'); el.textContent='🔒 OPERADOR'; return; }
+    if(itemLiberado(cat,id)){
+        if(equipadoLoja(cat)===id){ card.classList.add('sel'); el.textContent='✔️ EQUIPADO'; }
+        else el.textContent='EQUIPAR';
+        return;
+    }
+    card.classList.add('bloqueado');
+    if(compraPendente===cat+':'+id){ card.classList.add('confirmar'); el.textContent='CONFIRMAR COMPRA'; return; }
+    const saldo=window.LaminaCoin?LaminaCoin.saldo():0;
+    card.classList.add(saldo>=it.preco?'a-venda':'sem-saldo');
+    const moeda=document.createElement('span'); moeda.className='lamina-coin pequena'; moeda.setAttribute('aria-hidden','true');
+    el.appendChild(moeda);
+    el.appendChild(document.createTextNode(' '+it.preco));
+}
+function atualizarLoja(){
+    document.querySelectorAll('.loja-item').forEach(card=>{
+        const cat=card.dataset.lojaCat, id=card.dataset.lojaId, it=itemLoja(cat,id);
+        const el=card.querySelector('.loja-estado');
+        if(!it||!el) return;
+        textoEstadoLoja(el,cat,id,it);
+        card.setAttribute('aria-label',it.nome+' — '+el.textContent.trim());
+    });
+    if(window.LaminaCoin) LaminaCoin.atualizarVisores();
+}
+/* mantém o nome antigo usado pelo resgate de código */
+function marcarSkin(){ atualizarLoja(); }
+
+/* miniaturas de espada/escudo: desenhadas só ao abrir a aba (fora do loop de render) */
+function desenharMiniaturasLoja(cat){
+    document.querySelectorAll('.loja-item[data-loja-cat="'+cat+'"]').forEach(card=>{
+        const cv=card.querySelector('canvas'); if(!cv) return;
+        const c=cv.getContext('2d'), id=card.dataset.lojaId, falso={skin:'guerreiro',espada:id,escudo:id};
+        c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height);
+        c.save(); c.translate(cv.width/2,cv.height/2);
+        if(cat==='espada'){ c.translate(0,18); c.rotate(.62); desenharEspadaDe(c,falso,SKINS.guerreiro,1.2,true); }
+        else desenharEscudoDe(c,falso,SKINS.guerreiro,2.2);
+        c.restore();
+    });
+}
+function trocarAbaLoja(id){
+    abaLoja=id; compraPendente=null; clearTimeout(compraT);
+    document.querySelectorAll('.loja-aba').forEach(b=>{
+        const on=b.dataset.lojaAba===id;
+        b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false');
+    });
+    document.querySelectorAll('.loja-painel').forEach(p=>p.classList.toggle('hidden',p.id!=='loja-painel-'+id));
+    if(id!=='personagem') desenharMiniaturasLoja(id);
+    atualizarLoja();
+}
+function abrirLoja(){
+    atualizarOperador();
+    showScreen('screen-loja');
+    trocarAbaLoja(abaLoja);
+}
+function clicarItemLoja(cat,id){
+    const it=itemLoja(cat,id); if(!it) return;
+    if(it.soOperador&&!C.operador){ toast('🔒 Resgate o código de operador para usar esse item.'); return; }
+    if(itemLiberado(cat,id)){
+        compraPendente=null; clearTimeout(compraT);
+        equiparLoja(cat,id); somClique(); toast(it.nome+' equipado.'); atualizarLoja();
+        return;
+    }
+    const chave=cat+':'+id;
+    if(compraPendente!==chave){
+        compraPendente=chave; clearTimeout(compraT);
+        compraT=setTimeout(()=>{ compraPendente=null; atualizarLoja(); },3500);
+        toast('Toque de novo para comprar por '+it.preco+' LâminaCoins.');
+        atualizarLoja();
+        return;
+    }
+    compraPendente=null; clearTimeout(compraT);
+    const r=window.LaminaCoin?LaminaCoin.comprar(cat,id,it.preco):{ok:false,falta:it.preco};
+    if(!r.ok){
+        toast('Faltam '+(r.falta||it.preco)+' LâminaCoins. Vença partidas para ganhar mais!');
+        atualizarLoja();
+        return;
+    }
+    equiparLoja(cat,id); somClique(); toast('Você comprou '+it.nome+'!'); atualizarLoja();
+}
+document.querySelectorAll('.loja-aba').forEach(b=>b.addEventListener('click',()=>{ somClique(); trocarAbaLoja(b.dataset.lojaAba); }));
+document.querySelectorAll('.loja-item').forEach(card=>{
+    card.addEventListener('click',()=>clicarItemLoja(card.dataset.lojaCat,card.dataset.lojaId));
 });
 document.querySelectorAll('.btn-bot-choose').forEach(btn=>{
     btn.addEventListener('click',()=>{
         botDifficulty=btn.dataset.diff; C.dificuldade=botDifficulty; salvar();
         gameMode="bot"; isHost=true; encerrarConexao();
-        jogador.skin=C.skin||"guerreiro";
+        equiparJogador();
         oponente.skin = botDifficulty==="fácil"?"cyber":(botDifficulty==="médio"?"mago":"guerreiro");
+        oponente.espada=oponente.skin; oponente.escudo=oponente.skin;
         atualizarNomes();
         $('name-p2').textContent='ROBÔ ('+botDifficulty.toUpperCase()+')';
         startGame();
@@ -2792,8 +2984,9 @@ function iniciar(){
     aplicarEstiloBotoes();
     construirConfig();
     atualizarAjuda();
+    atualizarOperador();
+    equiparJogador();
     marcarSkin();
-    jogador.skin=C.skin||'guerreiro';
 
     if(C.nome){
         $('username-input').value=C.nome.replace(/✔️/g,"").trim();
