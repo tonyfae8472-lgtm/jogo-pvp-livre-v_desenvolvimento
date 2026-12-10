@@ -1,8 +1,9 @@
 # API & Contratos de Dados — PvP Livre
 
-O **PvP Livre** possui duas camadas de comunicação bem definidas:
+O **PvP Livre** possui três camadas de comunicação:
 1. **API REST Local (`api/`)**: servidor Node.js nativo (`api/server.js`) que expõe endpoints `/api/*` para persistir usuários e inventário (armas e escudos) em `database/usuarios.json`, além de um cliente navegador (`api/cliente.js` → `window.PvpAPI`) com fallback automático para `localStorage`.
-2. **Protocolo Multiplayer Online (`scripts/rede.js`)**: comunicação 1v1 em tempo real via WebSocket utilizando o serviço PieSocket.
+2. **Cliente Supabase (`scripts/supabase-client.js` → `window.PvpNuvem`)**: integração front-end com Auth, PostgreSQL (`perfis`, `amizades`, `mensagens`, `punicoes`), Realtime e Storage (`avatares`), complementada pelo **Prisma ORM** (`prisma/schema.prisma`) para acesso/migrações ao Postgres via `.env`.
+3. **Protocolo Multiplayer Online (`scripts/rede.js` / `scripts/script.js`)**: comunicação 1v1 em tempo real via WebSocket utilizando o serviço PieSocket.
 
 ---
 

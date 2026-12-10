@@ -1,13 +1,19 @@
 # DATABASE — PvP Livre
 
 ## 1. Visão Geral
-A pasta `database/` centraliza a persistência dos **usuários cadastrados** (incluindo o nome escolhido no primeiro acesso) e do **inventário de itens adquiridos no jogo** (como **armas** e **escudos**), além do catálogo oficial de equipamentos disponíveis.
+O projeto conta com duas frentes de persistência:
+1. **Persistência local (`database/`)**: arquivos JSON (`usuarios.json`, `catalogo.json`) e camada `db.js` usados pelo servidor HTTP local (`api/server.js`).
+2. **Persistência em nuvem (`Supabase PostgreSQL` + `Prisma ORM`)**: definida em `database/supabase-schema.sql` e mapeada em `prisma/schema.prisma` com conexão configurada em `.env` (`DATABASE_URL` via transaction pooler na porta `6543` com `pgbouncer=true` e `DIRECT_URL` via session pooler na porta `5432`).
 
 ```text
 database/
-├── db.js            # Camada de acesso a dados (ESM Node.js, leitura/escrita em JSON)
-├── usuarios.json    # Registro dos jogadores cadastrados, moedas, estatísticas e inventário
-└── catalogo.json    # Catálogo base de armas e escudos do jogo
+├── db.js               # Camada de acesso a dados local (ESM Node.js, leitura/escrita em JSON)
+├── usuarios.json       # Registro local dos jogadores, moedas, estatísticas e inventário
+├── catalogo.json       # Catálogo base de armas e escudos do jogo
+└── supabase-schema.sql # Script SQL completo para Supabase (tabelas, RLS, triggers e Storage)
+
+prisma/
+└── schema.prisma       # Modelos Prisma ORM (Perfil, Amizade, Mensagem, Punicao, Dispositivo, Ranking)
 ```
 
 ---
@@ -92,5 +98,24 @@ Define os itens disponíveis no jogo divididos por categoria (`armas` e `escudos
 
 ---
 
-## 5. Persistência Complementar no Navegador (`localStorage`)
-Quando o jogo é aberto diretamente via `file://` ou em hospedagem puramente estática (sem `node api/server.js`), o cliente `api/cliente.js` espelha os mesmos registros na chave `pvp_livre_db_v1` do `localStorage`, mantendo as preferências de vídeo/áudio/controles na chave `pvp_livre_v3`.
+## 5. Esquema Supabase & Prisma ORM (`prisma/schema.prisma` + `database/supabase-schema.sql`)
+
+### 5.1. Modelos e Tabelas
+| Tabela (`public`) | Modelo Prisma | Finalidade |
+| :--- | :--- | :--- |
+| `perfis` | `Perfil` | Progresso em nuvem, idade/trava `< 16`, itens, configurações e `pontuacao` gerada (`least(...)`). |
+| `amizades` | `Amizade` | Solicitações e amizades aceitas entre usuários. |
+| `mensagens` | `Mensagem` | Mensagens de texto simples (até 300 chars, sem links) e convites de partida (Realtime). |
+| `punicoes` | `Punicao` | Banimentos, suspensões com expiração e expulsões por `user_id`, `ip` ou `device_id`. |
+| `dispositivos` | `Dispositivo` | Vínculo entre `user_id`, `ip` e `device_id` para moderação. |
+| `recompensas_ranking` | `RecompensaRanking` | Premiação em moedas para Top 1, 2 e 3. |
+| `entregas_ranking` | `EntregaRanking` | Histórico de recompensas entregues ao Top 3. |
+
+### 5.2. Configuração de Conexão (`.env`)
+- `DATABASE_URL`: Transaction-mode pooler (`aws-1-us-east-2.pooler.supabase.com:6543/postgres?pgbouncer=true`).
+- `DIRECT_URL`: Session-mode pooler (`aws-1-us-east-2.pooler.supabase.com:5432/postgres`), usado pelo Prisma para introspecção e migrações.
+
+---
+
+## 6. Persistência Complementar no Navegador (`localStorage`)
+Quando o jogo é aberto sem servidor ou antes da migração completa para nuvem, o cliente `api/cliente.js` espelha os registros na chave `pvp_livre_db_v1` do `localStorage`, mantendo as preferências de vídeo/áudio/controles na chave `pvp_livre_v3`. No cliente Supabase (`scripts/supabase-client.js`), apenas o identificador de dispositivo (`pvp_device_id`) é salvo localmente.

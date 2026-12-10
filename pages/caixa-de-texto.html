@@ -1,0 +1,24 @@
+    <div id="screen-name" class="screen hidden">
+        <h1>PVP LIVRE</h1>
+        <p>Escolha o nome que vai aparecer para os outros jogadores:</p>
+        <input type="text" id="username-input" placeholder="Nick" maxlength="16" value="Jogador">
+        <button id="btn-save-name" class="btn-destaque">CONFIRMAR</button>
+    </div>
+
+    <div id="screen-codigo" class="screen hidden">
+        <h1>RESGATE DE CÓDIGO</h1>
+        <p>Digite um código para liberar novidades.<br>Para remover um código, escreva &lt;off no final dele.</p>
+        <input type="text" id="codigo-input" placeholder="CÓDIGO" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button id="btn-resgatar" class="btn-destaque">RESGATAR</button>
+        <p id="codigo-msg" style="min-height:2.6em;text-align:center;max-width:90%"></p>
+        <button id="btn-codigo-voltar">VOLTAR</button>
+    </div>
+
+    <div id="screen-client-input" class="screen hidden">
+        <h1>ENTRAR NA PARTIDA</h1>
+        <p>Digite o código de 4 caracteres gerado por quem criou a sala:</p>
+        <input type="text" id="room-code-input" maxlength="4" placeholder="0000"
+               style="width:calc(var(--ui)*9);font-size:calc(var(--ui)*1.7)">
+        <button id="btn-connect-now" class="btn-destaque">CONECTAR</button>
+        <button class="btn-cancel-online">VOLTAR</button>
+    </div>

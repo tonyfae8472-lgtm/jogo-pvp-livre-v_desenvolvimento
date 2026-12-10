@@ -1,7 +1,7 @@
 /**
  * @file api/server.js
  * @description Servidor HTTP local (Node.js nativo, sem dependências externas) do PvP Livre.
- * Serve os arquivos estáticos do jogo (index.html, css/, scripts/, api/) e expõe a API REST
+ * Serve os arquivos estáticos do jogo (index.html, pages/, css/, scripts/, api/) e expõe a API REST
  * em /api/* conectada ao banco em arquivos JSON da pasta database/.
  *
  * Uso:

@@ -1,29 +1,34 @@
 # ARCHITECTURE — PvP Livre
 
 ## 1. Visão Arquitetural
-O **PvP Livre** é organizado de forma modular em cliente HTML5/CSS3/JS vanilla (executável tanto diretamente via `file://` quanto via servidor HTTP) combinado a uma camada opcional de API REST e persistência JSON local em Node.js nativo (`package.json` com `"type": "module"`, zero dependências externas).
+O **PvP Livre** combina um cliente HTML5/CSS3/JS vanilla (com entrada em `index.html` redirecionando para `pages/jogo.html`, onde os fragmentos HTML de `pages/*.html` são montados dinamicamente) a uma camada local de API REST e persistência JSON em Node.js nativo (`package.json` com `"type": "module"`), além da estrutura preparada para nuvem com **Supabase** e **Prisma ORM**.
 
 ```text
 curso-js.prisma/
-├── index.html              # Estrutura DOM das telas, HUD, controles móveis e scripts em ordem
-├── package.json            # Metadados e script "start": "node api/server.js"
+├── index.html              # Redirecionamento inicial para pages/jogo.html
+├── package.json            # Metadados, scripts da API local e comandos Prisma
+├── .env / .env.example     # Strings de conexão PostgreSQL/Supabase (DATABASE_URL e DIRECT_URL)
+├── .gitignore              # Regras de exclusão do Git (.env, node_modules, logs)
+├── pages/                  # Página principal e fragmentos HTML modulares
+│   ├── jogo.html           # Monta fragmentos HTML e carrega css/style.css + scripts em ordem
+│   ├── hud.html            # HUD de HP, nomes e slots de equipamento
+│   ├── controles-mobile.html # Botões virtuais de toque
+│   ├── botoes.html         # Menus principais e telas de modo/lobby
+│   ├── configuracoes.html  # Painel de configurações
+│   ├── personagem.html     # Seleção de aparência/skins
+│   ├── espada.html / escudo.html # Painéis da loja
+│   ├── moeda.html / missoes.html # Moedas e missões
+│   ├── caixa-de-texto.html # Cadastro inicial / resgate
+│   └── telas-info.html     # Como jogar, pausa e erros
 ├── css/
 │   └── style.css           # Estilos globais, palco responsivo, HUD, controles virtuais e menus
-├── scripts/                # Módulos do motor do jogo (escopo compartilhado ordenado)
-│   ├── config.js           # Constantes de física, utilitários, presets e save local (C)
-│   ├── resgate.js          # SHA-256 puro, códigos de resgate, selo ✔️ e presets
-│   ├── audio.js            # Web Audio API (SFX procedurais e som ambiente)
-│   ├── canvas-layout.js    # Palco, rotação 90° em retrato, buffers offscreen e cacheGlow
-│   ├── clima.js            # 7 climas, camadas estáticas de cenário e chuva/nuvens/raios
-│   ├── efeitos.js          # Partículas, sangue persistente (cSangue) e ragdoll Verlet/gore
-│   ├── personagens.js      # Skins, IK 2D, armas/escudos procedurais e skin minecraft_azul
-│   ├── estado.js           # Estado global, entidades, previews, telas e HUD
-│   ├── combate.js          # Regras de ataque/bloqueio integradas ao equipamento (PvpAPI) e IA
-│   ├── rede.js             # Multiplayer 1v1 via PieSocket WebSocket
-│   ├── loop.js             # startGame, encerrarPartida, pós-processamento, física 60 Hz e loop
-│   ├── controles.js        # Toque, editor drag-and-drop, teclado/mouse e pausa
-│   ├── ui-config.js        # Construção dinâmica de configurações, ajuda e navegação
-│   └── main.js             # Ponto de entrada (iniciar) e listeners de ciclo de vida
+├── scripts/                # Módulos do motor do jogo e cliente Supabase
+│   ├── script.js           # Motor estável carregado por pages/jogo.html
+│   ├── supabase-client.js  # Cliente Supabase (window.PvpNuvem) para Auth, Ranking, Amigos e Chat
+│   ├── moeda.js / missoes.js / espada.js / escudo.js # Catálogos e UI auxiliares carregados no boot
+│   └── ...                 # Refatoração modular em espera (config, resgate, audio, rede, etc.)
+├── prisma/
+│   └── schema.prisma       # Schema Prisma ORM mapeado para as tabelas do Supabase
 ├── api/
 │   ├── server.js           # Servidor HTTP estático + roteador /api/*
 │   ├── rotas-usuarios.js   # Handlers REST de usuários e inventário (armas/escudos)
@@ -31,12 +36,14 @@ curso-js.prisma/
 ├── database/
 │   ├── db.js               # Leitura/escrita atômica em JSON e regras de inventário
 │   ├── usuarios.json       # Usuários cadastrados (nome, skin, moedas, inventário, stats)
-│   └── catalogo.json       # Catálogo oficial de armas e escudos
+│   ├── catalogo.json       # Catálogo oficial de armas e escudos
+│   └── supabase-schema.sql # DDL completo do Supabase (tabelas, triggers, RLS, Storage e Realtime)
 └── docs/                   # Documentação do projeto
 ```
 
 ## 2. Fluxo de Inicialização (`Boot`)
-1. `index.html` carrega `css/style.css` no `<head>` e, ao final do `<body>`, carrega `api/cliente.js` seguido pelos 14 módulos de `scripts/` em ordem de dependência.
+1. `index.html` redireciona imediatamente para `pages/jogo.html`.
+2. `pages/jogo.html` carrega `../css/style.css` no `<head>`, busca e injeta os 11 fragmentos HTML de `pages/` via `fetch()` e carrega os scripts clássicos em ordem (`moeda.js`, `missoes.js`, `espada.js`, `escudo.js` e `script.js`).
 2. `scripts/config.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()`.
 3. Quando o DOM está pronto, `scripts/main.js` executa `iniciar()`:
    - Escolhe o clima inicial (`escolherClima`) e direção da luz (`luzDir`).
@@ -78,8 +85,8 @@ flowchart LR
     DB --> JSON2["database/catalogo.json"]
 ```
 
-- **Zero atrito**: abrir `index.html` diretamente continua funcionando 100% usando `localStorage`.
-- **Persistência real em arquivo**: iniciar com `npm start` (`node api/server.js`) grava cadastros, armas/escudos adquiridos e estatísticas diretamente em `database/usuarios.json`.
+- **Servidor local recomendado**: como `pages/jogo.html` utiliza `fetch()` para montar os fragmentos HTML de `pages/`, inicie com `npm start` (`node api/server.js`) ou outro servidor HTTP para abrir o jogo sem restrições de CORS em `file://`.
+- **Persistência real em arquivo e nuvem**: `api/server.js` grava em `database/usuarios.json`; o esquema em `database/supabase-schema.sql` e `prisma/schema.prisma` prepara a migração completa para PostgreSQL no Supabase.
 
 ## 5. Máquina de Estados das Telas
 

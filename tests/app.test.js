@@ -46,9 +46,13 @@ test('todos os arquivos JavaScript passam a verificação de sintaxe', async () 
 });
 
 test('servidor entrega a página e o motor estável por caminhos relativos', async () => {
-    const pagina = await fetch(`${baseUrl}/`);
+    const entrada = await fetch(`${baseUrl}/`);
+    assert.equal(entrada.status, 200);
+    assert.match(await entrada.text(), /pages\/jogo\.html/);
+
+    const pagina = await fetch(`${baseUrl}/pages/jogo.html`);
     assert.equal(pagina.status, 200);
-    assert.match(await pagina.text(), /src="scripts\/script\.js"/);
+    assert.match(await pagina.text(), /\.\.\/scripts\/script\.js/);
 
     const motor = await fetch(`${baseUrl}/scripts/script.js`);
     assert.equal(motor.status, 200);

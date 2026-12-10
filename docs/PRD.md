@@ -4,7 +4,7 @@
 **PvP Livre** é um jogo de duelo 2D em tempo real executado diretamente no navegador, projetado para funcionar de forma unificada em **computadores** (teclado e mouse) e **dispositivos móveis** (controles por toque e rotação automática para modo paisagem). Toda a experiência visual e sonora é gerada proceduralmente em código, contando também com uma camada local de **API** (`api/`) e **banco de dados JSON** (`database/`) para registrar jogadores e itens adquiridos (armas e escudos).
 
 ## 2. Objetivos e Proposta de Valor
-- **Acesso imediato**: abrir via servidor local (`npm start` / `node api/server.js`) ou diretamente no navegador (`index.html`).
+- **Acesso imediato**: abrir via servidor local (`npm start` / `node api/server.js`) acessando `index.html` (que redireciona para `pages/jogo.html`).
 - **Paridade multiplataforma**: mesma física, mesmas regras de combate e mesmo protocolo de rede entre celular e PC.
 - **Progressão e inventário extensível**: cadastro de jogadores por nome em `database/usuarios.json` com inventário inicial de armas e escudos e catálogo preparado para novas aquisições.
 - **Personalização avançada**: ajustes detalhados de gráficos, controles (remapeamento de teclas e editor visual de botões touch), áudio e taxa de rede.
