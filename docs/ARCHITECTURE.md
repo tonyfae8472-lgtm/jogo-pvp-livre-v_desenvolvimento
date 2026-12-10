@@ -1,12 +1,15 @@
 # ARCHITECTURE — PvP Livre
 
 ## 1. Visão Arquitetural
-O **PvP Livre** combina um cliente HTML5/CSS3/JS vanilla (com entrada em `index.html` redirecionando para `pages/jogo.html`, onde os fragmentos HTML de `pages/*.html` são montados dinamicamente) a uma camada local de API REST e persistência JSON em Node.js nativo (`package.json` com `"type": "module"`), além da estrutura preparada para nuvem com **Supabase** e **Prisma ORM**.
+O **PvP Livre** combina um cliente HTML5/CSS3/JS vanilla (com splash screen PWA em `index.html`, `manifest.webmanifest`, `sw.js` e `pages/jogo.html`, onde os fragmentos HTML de `pages/*.html` são montados dinamicamente) a uma camada local de servidor/API REST (`api/server.js`) e integração preparada para **Firebase Auth** (`scripts/firebase-auth.js`), **Supabase** (`scripts/supabase-client.js`) e **Prisma ORM** (`prisma/schema.prisma`).
 
 ```text
 curso-js.prisma/
-├── index.html              # Redirecionamento inicial para pages/jogo.html
-├── package.json            # Metadados, scripts da API local e comandos Prisma
+├── index.html              # Splash screen + PWA install prompt (redireciona para pages/jogo.html)
+├── manifest.webmanifest    # Manifesto PWA (standalone, ícones)
+├── sw.js                   # Service Worker (cache offline do app shell)
+├── icons/                  # Ícones PNG e SVG do PWA
+├── package.json            # Metadados, build de bundle, API local e comandos Prisma
 ├── .env / .env.example     # Strings de conexão PostgreSQL/Supabase (DATABASE_URL e DIRECT_URL)
 ├── .gitignore              # Regras de exclusão do Git (.env, node_modules, logs)
 ├── pages/                  # Página principal e fragmentos HTML modulares
@@ -21,21 +24,23 @@ curso-js.prisma/
 │   ├── caixa-de-texto.html # Cadastro inicial / resgate
 │   └── telas-info.html     # Como jogar, pausa e erros
 ├── css/
-│   └── style.css           # Estilos globais, palco responsivo, HUD, controles virtuais e menus
-├── scripts/                # Módulos do motor do jogo e cliente Supabase
+│   ├── style.css           # Ponto de entrada dos 13 arquivos CSS modulares
+│   └── *.css               # Estilos por tela e componente
+├── scripts/
 │   ├── script.js           # Motor estável carregado por pages/jogo.html
-│   ├── supabase-client.js  # Cliente Supabase (window.PvpNuvem) para Auth, Ranking, Amigos e Chat
 │   ├── moeda.js / missoes.js / espada.js / escudo.js # Catálogos e UI auxiliares carregados no boot
-│   └── ...                 # Refatoração modular em espera (config, resgate, audio, rede, etc.)
+│   ├── firebase-auth.js    # Autenticação Firebase (E-mail/Senha e Login Social)
+│   ├── supabase-client.js  # Cliente Supabase (window.PvpNuvem) para Ranking, Amigos, Chat e Storage
+│   └── build-bundle.mjs    # Gera dist/bundle.min.css e dist/bundle.min.js
+├── dist/                   # Bundles finais de CSS e JS para distribuição
 ├── prisma/
 │   └── schema.prisma       # Schema Prisma ORM mapeado para as tabelas do Supabase
 ├── api/
 │   ├── server.js           # Servidor HTTP estático + roteador /api/*
-│   ├── rotas-usuarios.js   # Handlers REST de usuários e inventário (armas/escudos)
-│   └── cliente.js          # window.PvpAPI (sync REST com fallback automático em localStorage)
+│   └── rotas-usuarios.js   # Handlers REST de usuários e inventário (armas/escudos)
 ├── database/
 │   ├── db.js               # Leitura/escrita atômica em JSON e regras de inventário
-│   ├── usuarios.json       # Usuários cadastrados (nome, skin, moedas, inventário, stats)
+│   ├── usuarios.json       # Usuários locais
 │   ├── catalogo.json       # Catálogo oficial de armas e escudos
 │   └── supabase-schema.sql # DDL completo do Supabase (tabelas, triggers, RLS, Storage e Realtime)
 └── docs/                   # Documentação do projeto

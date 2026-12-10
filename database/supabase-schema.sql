@@ -9,7 +9,8 @@ create extension if not exists pgcrypto;
 -- 1. PERFIS (progresso 100% em nuvem)
 -- ---------------------------------------------------------------------
 create table if not exists public.perfis (
-  id                   uuid primary key references auth.users(id) on delete cascade,
+  id                   uuid primary key default gen_random_uuid(),
+  firebase_uid         text unique,
   identificador        text not null,
   nome                 text not null,
   avatar_url           text,

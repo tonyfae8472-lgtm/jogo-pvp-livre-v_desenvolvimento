@@ -103,7 +103,7 @@ Define os itens disponíveis no jogo divididos por categoria (`armas` e `escudos
 ### 5.1. Modelos e Tabelas
 | Tabela (`public`) | Modelo Prisma | Finalidade |
 | :--- | :--- | :--- |
-| `perfis` | `Perfil` | Progresso em nuvem, idade/trava `< 16`, itens, configurações e `pontuacao` gerada (`least(...)`). |
+| `perfis` | `Perfil` | Progresso em nuvem, `firebase_uid` (opcional para vínculo com Firebase Auth), idade/trava `< 16`, itens, configurações e `pontuacao` gerada (`least(...)`). |
 | `amizades` | `Amizade` | Solicitações e amizades aceitas entre usuários. |
 | `mensagens` | `Mensagem` | Mensagens de texto simples (até 300 chars, sem links) e convites de partida (Realtime). |
 | `punicoes` | `Punicao` | Banimentos, suspensões com expiração e expulsões por `user_id`, `ip` ou `device_id`. |
