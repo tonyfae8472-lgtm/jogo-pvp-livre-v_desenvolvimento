@@ -24,6 +24,7 @@
   },
   "scripts": {
     "start": "node api/server.js",
+    "build": "node scripts/build-bundle.mjs",
     "test": "node --test",
     "db:generate": "npx prisma generate",
     "db:push": "npx prisma db push",

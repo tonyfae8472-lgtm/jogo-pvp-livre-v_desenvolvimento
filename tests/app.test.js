@@ -60,6 +60,18 @@ test('servidor entrega a página e o motor estável por caminhos relativos', asy
 
     const estilo = await fetch(`${baseUrl}/css/style.css`);
     assert.equal(estilo.status, 200);
+
+    const manifest = await fetch(`${baseUrl}/manifest.webmanifest`);
+    assert.equal(manifest.status, 200);
+    assert.match(manifest.headers.get('content-type'), /manifest\+json/);
+    const manifestJson = await manifest.json();
+    assert.equal(manifestJson.display, 'standalone');
+
+    const sw = await fetch(`${baseUrl}/sw.js`);
+    assert.equal(sw.status, 200);
+
+    const icone = await fetch(`${baseUrl}/icons/icon-192.png`);
+    assert.equal(icone.status, 200);
 });
 
 test('API local responde saúde e catálogo padrão', async () => {

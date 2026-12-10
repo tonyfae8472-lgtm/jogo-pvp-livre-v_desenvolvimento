@@ -8,10 +8,12 @@ Jogo de duelo 2D em tempo real para navegador, compatível com **PC** (teclado e
 
 ```text
 curso-js.prisma/
-├── index.html              # Redirecionamento inicial para pages/jogo.html
-├── package.json            # Metadados do projeto, scripts Prisma e API local
-├── .env                    # URLs de conexão PostgreSQL/Supabase (não versionado)
-├── .env.example            # Modelo das variáveis de ambiente
+├── index.html              # Splash screen + entrada PWA (redireciona para pages/jogo.html)
+├── manifest.webmanifest    # Manifesto Web App instalável (PWA)
+├── sw.js                   # Service Worker para cache offline do shell
+├── icons/                  # Ícones do PWA (icon.svg, icon-192.png, icon-512.png)
+├── package.json            # Metadados do projeto, build de bundle, scripts Prisma e API local
+├── .env / .env.example     # URLs de conexão PostgreSQL/Supabase
 ├── .gitignore              # Arquivos ignorados pelo Git (.env, node_modules, logs)
 ├── README.md               # Guia principal do projeto
 ├── AGENTS.md               # Orientações e contratos para agentes e contribuidores
@@ -19,27 +21,32 @@ curso-js.prisma/
 │   ├── jogo.html           # Página principal que monta os fragmentos e scripts
 │   └── *.html              # HUD, menus, lojas, configurações, missões e moedas
 ├── css/
-│   └── style.css           # Estilos visuais, responsividade e editor de layout touch
+│   ├── style.css           # Importador central dos 13 módulos CSS
+│   └── *.css               # Estilos modulares por tela e componente
 ├── scripts/
-│   ├── script.js           # Motor estável atualmente carregado por pages/jogo.html
+│   ├── script.js           # Motor estável carregado por pages/jogo.html
+│   ├── moeda.js / missoes.js / espada.js / escudo.js # Módulos carregados no boot
+│   ├── firebase-auth.js    # Autenticação Firebase (E-mail/Senha + Login Social)
 │   ├── supabase-client.js  # Cliente front-end Supabase (window.PvpNuvem)
-│   └── *.js                # Catálogos e refatoração modular em espera
+│   └── build-bundle.mjs    # Gerador do bundle final CSS/JS em dist/
+├── dist/                   # Bundles finais gerados por `npm run build`
+│   ├── bundle.min.css      # CSS consolidado e minificado
+│   └── bundle.min.js       # JS consolidado em ordem de execução
 ├── prisma/
 │   └── schema.prisma       # Modelos Prisma ORM mapeados para o PostgreSQL do Supabase
-├── api/                    # Servidor HTTP local + cliente ponte navegador <-> banco
+├── api/                    # Servidor HTTP local para desenvolvimento e catálogo
 │   ├── server.js           # Servidor Node.js nativo (arquivos estáticos + /api/*)
-│   ├── rotas-usuarios.js   # Rotas REST de usuários, catálogo e inventário
-│   └── cliente.js          # Cliente browser (PvpAPI) com fallback offline em localStorage
+│   └── rotas-usuarios.js   # Rotas REST de usuários, catálogo e inventário
 ├── database/               # Persistência local JSON e esquema SQL do Supabase
 │   ├── db.js               # Camada de acesso a dados em arquivos JSON
-│   ├── usuarios.json       # Dados dos usuários cadastrados (nome, skin, moedas, inventário)
+│   ├── usuarios.json       # Dados dos usuários locais
 │   ├── catalogo.json       # Catálogo de armas e escudos disponíveis/adquiríveis
 │   └── supabase-schema.sql # Script SQL completo para tabelas, RLS, triggers e Storage
 └── docs/                   # Documentação detalhada
     ├── PRD.md              # Requisitos e escopo do produto
     ├── DESIGN.md           # Sistema visual, HUD, renderização procedural e áudio
-    ├── ARCHITECTURE.md     # Arquitetura técnica, módulos e fluxo de estado
-    ├── API.md              # Endpoints REST, protocolo WebSocket, Supabase e contratos
+    ├── ARCHITECTURE.md     # Arquitetura técnica, PWA, autenticação e fluxo de estado
+    ├── API.md              # Endpoints REST, protocolo WebSocket, Firebase e Supabase
     ├── DATABASE.md         # Modelo de dados (JSON local, Supabase e Prisma ORM)
     └── RULES.md            # Regras de jogo e moderação
 ```
@@ -57,7 +64,13 @@ Acesse `http://localhost:3000`. O motor estável funciona no navegador; a integr
 ### 2. Modo estático / servidor local
 Como `pages/jogo.html` carrega os fragmentos HTML via `fetch()`, utilize um servidor HTTP local (`npm start`, `npx serve`, Live Server ou `python -m http.server`) e acesse `http://localhost:3000` (que redireciona para `pages/jogo.html`). As configurações do motor são salvas no `localStorage`.
 
-### 3. Prisma ORM (Supabase PostgreSQL)
+### 3. Build do Bundle Final (CSS e JS)
+Para gerar os arquivos consolidados em `dist/bundle.min.css` e `dist/bundle.min.js`:
+```bash
+npm run build
+```
+
+### 4. Prisma ORM (Supabase PostgreSQL)
 1. Preencha `[YOUR-PASSWORD]` em `.env` (`DATABASE_URL` e `DIRECT_URL`).
 2. Instale `prisma` e `@prisma/client` e gere o cliente:
 ```bash

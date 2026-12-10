@@ -9,8 +9,9 @@ datasource db {
 }
 
 model Perfil {
-  id                  String   @id @db.Uuid
-  identificador       String
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firebaseUid         String?  @unique @map("firebase_uid")
+  identificador       String   @unique
   nome                String
   avatarUrl           String?  @map("avatar_url")
   idade               Int?

@@ -5,20 +5,23 @@ Este documento orienta agentes de IA e desenvolvedores ao inspecionar ou modific
 ## 1. Stack e Estrutura
 - **Stack**: HTML5 + CSS3 + JavaScript vanilla (ES6+) no cliente e Node.js nativo (ESM, `"type": "module"` em `package.json`, zero dependências externas) no servidor local (`api/` + `database/`).
 - **Arquivos e pastas principais**:
-  - `index.html`: página de entrada na raiz que redireciona para `pages/jogo.html`.
+  - `index.html`: splash screen + entrada PWA que redireciona para `pages/jogo.html` (com botão de instalação quando disponível).
+  - `manifest.webmanifest`, `sw.js`, `icons/`: suporte a Web App instalável (PWA).
   - `pages/`: página principal do jogo (`pages/jogo.html`) e fragmentos HTML modulares (`hud.html`, `controles-mobile.html`, `caixa-de-texto.html`, `botoes.html`, `personagem.html`, `espada.html`, `escudo.html`, `configuracoes.html`, `telas-info.html`, `moeda.html`, `missoes.html`).
-  - `css/style.css`: regras de layout, `#game-container`, variáveis CSS (`--ui`, `--jx`, `--jy`, `--jw`, `--jh`), `.screen`, HUD, `.mobile-btn`, `#toast` e cards de skin.
-  - `scripts/script.js`: motor atualmente carregado por `pages/jogo.html` (junto com `moeda.js`, `missoes.js`, `espada.js` e `escudo.js`). Os demais módulos em `scripts/*.js` são uma refatoração em espera e não devem ser incluídos individualmente até sua migração estar completa.
-  - `scripts/supabase-client.js`: cliente front-end Supabase (`window.PvpNuvem`) preparado para autenticação, ranking, amizades, chat em tempo real e nuvem.
+  - `css/style.css`: ponto de entrada dos 13 módulos CSS (`base.css`, `botoes.css`, `hud.css`, etc.).
+  - `scripts/script.js`: motor estável carregado por `pages/jogo.html` (junto com `moeda.js`, `missoes.js`, `espada.js` e `escudo.js`).
+  - `scripts/build-bundle.mjs` (`npm run build`): gera `dist/bundle.min.css` e `dist/bundle.min.js` para produção.
+  - `scripts/firebase-auth.js`: cliente Firebase Authentication (`window.PvpFirebaseAuth`) para login com e-mail/senha e login social (Google/GitHub).
+  - `scripts/supabase-client.js`: cliente front-end Supabase (`window.PvpNuvem`) preparado para ranking, amizades, chat em tempo real, nuvem e Storage.
   - `prisma/`: esquema do Prisma ORM (`schema.prisma`) conectado ao PostgreSQL do Supabase via `DATABASE_URL` e `DIRECT_URL` em `.env`.
-  - `api/`: servidor HTTP/REST (`server.js`, `rotas-usuarios.js`) e ponte de cliente no navegador (`cliente.js` → `window.PvpAPI`).
+  - `api/`: servidor HTTP/REST (`server.js`, `rotas-usuarios.js`) para desenvolvimento local e catálogo.
   - `database/`: persistência local em JSON (`db.js`, `usuarios.json`, `catalogo.json`) e script SQL do Supabase (`supabase-schema.sql`).
 
 ## 2. Regras Críticas de Consistência
 
 ### 2.1. Ordem de Carregamento e Contratos entre HTML, CSS e JS
 - O jogo atualmente usa o script clássico `scripts/script.js` ao final do `<body>` para funcionar tanto via `file://` quanto via HTTP. Não carregue junto os módulos da refatoração em espera: eles usam `import`/`export` e possuem contratos ainda não compatíveis com o motor estável.
-- Ao renomear IDs ou classes em `pages/*.html`, verifique `css/style.css` e `scripts/*.js` (especialmente `estado.js`, `controles.js` e `ui-config.js`):
+- Ao renomear IDs ou classes em `pages/*.html`, verifique `css/*.css` e `scripts/script.js`:
   - `.hidden`, `.btn-skin[data-skin="..."]`, `.sel`, `.mobile-btn`, `.press`, `.editando`, `#hp-p1`, `#hp-p2`, `#name-p1`, `#name-p2`, `#p1-s1`, `#p1-s2`, `#p2-s1`, `#p2-s2`, `#cfg-abas`, `#cfg-corpo`, `.btn-back`, `.btn-cancel-online`.
 - O motor `scripts/script.js` manipula o layout e as variáveis CSS de `#game-container`.
 

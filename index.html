@@ -4,37 +4,254 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05070a">
-<meta http-equiv="refresh" content="0; url=pages/jogo.html">
-<title>PvP Livre — Carregando...</title>
+<meta name="description" content="PvP Livre — Jogo de duelo 2D em tempo real para navegador e celular.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PvP Livre">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>PvP Livre</title>
+<noscript><meta http-equiv="refresh" content="0; url=pages/jogo.html"></noscript>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
         width: 100%; height: 100%;
-        background: #05070a;
+        background: radial-gradient(circle at 50% 40%, #141e30 0%, #090d14 55%, #05070a 100%);
         color: #f6e3b0;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        display: flex; flex-direction: column;
-        justify-content: center; align-items: center;
-        gap: 18px; text-align: center;
+        overflow: hidden;
+        user-select: none;
+        -webkit-user-select: none;
     }
-    .spinner {
-        width: 48px; height: 48px;
-        border: 4px solid rgba(255, 207, 116, 0.2);
-        border-top-color: #ffcf74;
+    .splash {
+        position: relative;
+        width: 100%; height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        gap: 18px;
+        opacity: 1;
+        transition: opacity 0.35s ease;
+    }
+    .splash.saindo { opacity: 0; }
+
+    .emblema-wrap {
+        position: relative;
+        width: 120px; height: 120px;
+        display: flex; align-items: center; justify-content: center;
+        animation: flutuar 2.4s ease-in-out infinite;
+    }
+    .emblema-halo {
+        position: absolute; inset: -10px;
         border-radius: 50%;
-        animation: girar 0.8s linear infinite;
+        background: radial-gradient(circle, rgba(255, 207, 116, 0.28) 0%, rgba(255, 207, 116, 0) 70%);
+        animation: pulsar 2s ease-in-out infinite;
     }
-    @keyframes girar { to { transform: rotate(360deg); } }
-    p { color: #aab4c0; font-size: 0.95rem; }
-    a { color: #ffcf74; text-decoration: none; }
+    .emblema {
+        width: 108px; height: 108px;
+        border-radius: 26px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 207, 116, 0.22);
+        position: relative; z-index: 1;
+    }
+
+    h1 {
+        font-size: clamp(2rem, 6vw, 3.2rem);
+        letter-spacing: 0.16em;
+        font-weight: 800;
+        color: #f6e3b0;
+        text-shadow: 0 4px 18px rgba(255, 207, 116, 0.25), 0 2px 6px #000;
+    }
+    .subtitulo {
+        font-size: 0.95rem;
+        color: #9aa7b8;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-top: -10px;
+    }
+
+    .barra-caixa {
+        width: min(320px, 80vw);
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 207, 116, 0.25);
+        overflow: hidden;
+        margin-top: 6px;
+    }
+    .barra-progresso {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #c88d2c, #ffcf74, #fff0c2);
+        box-shadow: 0 0 12px rgba(255, 207, 116, 0.6);
+        transition: width 0.25s ease;
+    }
+
+    .status {
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        min-height: 1.3em;
+    }
+
+    .acoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        margin-top: 6px;
+    }
+    .btn {
+        border: 1px solid rgba(255, 207, 116, 0.45);
+        background: linear-gradient(180deg, rgba(42, 34, 20, 0.9), rgba(20, 16, 10, 0.95));
+        color: #f6e3b0;
+        padding: 11px 22px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover {
+        transform: translateY(-1px);
+        border-color: #ffcf74;
+        box-shadow: 0 0 16px rgba(255, 207, 116, 0.25);
+    }
+    .btn-secundario {
+        background: rgba(15, 23, 42, 0.75);
+        border-color: rgba(126, 194, 255, 0.4);
+        color: #cfe8ff;
+    }
+    .oculto { display: none !important; }
+
+    .dica-ios {
+        max-width: 340px;
+        font-size: 0.82rem;
+        color: #93a3b8;
+        line-height: 1.4;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 10px 14px;
+    }
+
+    @keyframes flutuar {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+    }
+    @keyframes pulsar {
+        0%, 100% { opacity: 0.55; transform: scale(0.95); }
+        50% { opacity: 1; transform: scale(1.06); }
+    }
 </style>
 </head>
 <body>
-    <div class="spinner" aria-hidden="true"></div>
-    <h1>PVP LIVRE</h1>
-    <p>Carregando arena... <a href="pages/jogo.html">Clique aqui</a> se não redirecionar.</p>
-    <script> 
-        window.location.replace('pages/jogo.html');
+    <main class="splash" id="splash">
+        <div class="emblema-wrap" aria-hidden="true">
+            <div class="emblema-halo"></div>
+            <img class="emblema" src="icons/icon.svg" alt="Emblema PvP Livre">
+        </div>
+
+        <h1>PVP LIVRE</h1>
+        <p class="subtitulo">Arena de Duelo 2D</p>
+
+        <div class="barra-caixa" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barra-caixa">
+            <div class="barra-progresso" id="barra"></div>
+        </div>
+
+        <p class="status" id="status">Preparando arena...</p>
+
+        <div class="acoes">
+            <button type="button" class="btn btn-secundario oculto" id="btn-instalar">📲 Instalar App</button>
+            <a href="pages/jogo.html" class="btn" id="btn-entrar">Entrar na Arena</a>
+        </div>
+
+        <p class="dica-ios oculto" id="dica-ios">
+            No iPhone/iPad: toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong> para baixar o jogo.
+        </p>
+    </main>
+
+    <script>
+        (function () {
+            const DESTINO = 'pages/jogo.html';
+            const splash = document.getElementById('splash');
+            const barra = document.getElementById('barra');
+            const barraCaixa = document.getElementById('barra-caixa');
+            const statusEl = document.getElementById('status');
+            const btnInstalar = document.getElementById('btn-instalar');
+            const btnEntrar = document.getElementById('btn-entrar');
+            const dicaIos = document.getElementById('dica-ios');
+
+            let promptInstalacao = null;
+            let redirecionou = false;
+            let pausarAuto = false;
+
+            function atualizarProgresso(pct, texto) {
+                barra.style.width = pct + '%';
+                barraCaixa.setAttribute('aria-valuenow', String(pct));
+                if (texto) statusEl.textContent = texto;
+            }
+
+            function entrarNoJogo() {
+                if (redirecionou) return;
+                redirecionou = true;
+                splash.classList.add('saindo');
+                setTimeout(() => window.location.replace(DESTINO), 260);
+            }
+
+            btnEntrar.addEventListener('click', (e) => {
+                e.preventDefault();
+                entrarNoJogo();
+            });
+
+            // Registra o Service Worker para habilitar o modo Web App instalável (PWA)
+            if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+            }
+
+            // Captura evento de instalação (Android Chrome / Edge / Desktop)
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                promptInstalacao = e;
+                pausarAuto = true;
+                btnInstalar.classList.remove('oculto');
+                atualizarProgresso(100, 'Pronto! Você pode instalar o app ou entrar agora.');
+            });
+
+            btnInstalar.addEventListener('click', async () => {
+                if (!promptInstalacao) return;
+                promptInstalacao.prompt();
+                await promptInstalacao.userChoice.catch(() => {});
+                promptInstalacao = null;
+                btnInstalar.classList.add('oculto');
+                entrarNoJogo();
+            });
+
+            // Dica para iOS Safari fora do modo standalone
+            const ehIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            const emStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+            if (ehIos && !emStandalone) {
+                dicaIos.classList.remove('oculto');
+            }
+
+            // Animação da splash screen
+            atualizarProgresso(30, 'Preparando arena...');
+            setTimeout(() => {
+                if (!pausarAuto) atualizarProgresso(70, 'Carregando recursos...');
+            }, 450);
+            setTimeout(() => {
+                if (!pausarAuto) {
+                    atualizarProgresso(100, 'Entrando na arena...');
+                    setTimeout(entrarNoJogo, 350);
+                }
+            }, 1100);
+        })();
     </script>
 </body>
 </html>
