@@ -8,14 +8,14 @@
 (function () {
   'use strict';
 
-  // Substitua pelos dados do seu projeto no Firebase Console
   var FIREBASE_CONFIG = {
-    apiKey: 'SUA_FIREBASE_API_KEY',
-    authDomain: 'SEU_PROJETO.firebaseapp.com',
-    projectId: 'SEU_PROJETO',
-    storageBucket: 'SEU_PROJETO.appspot.com',
-    messagingSenderId: 'SEU_MESSAGING_SENDER_ID',
-    appId: 'SEU_APP_ID'
+    apiKey: 'AIzaSyDbQtBqNRcKLBr0S9UCHDuhl-lDXVa3vb0',
+    authDomain: 'pvp-livre.firebaseapp.com',
+    projectId: 'pvp-livre',
+    storageBucket: 'pvp-livre.firebasestorage.app',
+    messagingSenderId: '1030694692205',
+    appId: '1:1030694692205:web:7e492394113cf130a1a664',
+    measurementId: 'G-8XEZ5MRPSL'
   };
 
   if (!window.firebase || !window.firebase.auth) {
@@ -26,6 +26,11 @@
   var app = window.firebase.apps && window.firebase.apps.length
     ? window.firebase.app()
     : window.firebase.initializeApp(FIREBASE_CONFIG);
+
+  var analytics = null;
+  if (typeof window.firebase.analytics === 'function') {
+    try { analytics = window.firebase.analytics(app); } catch (e) {}
+  }
 
   var auth = window.firebase.auth(app);
   auth.languageCode = 'pt';
@@ -140,6 +145,7 @@
 
   window.PvpFirebaseAuth = {
     auth: auth,
+    analytics: analytics,
     get usuario() { return usuarioAtual; },
     entrarComEmail: entrarComEmail,
     cadastrarComEmail: cadastrarComEmail,
