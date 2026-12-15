@@ -1,65 +1,83 @@
 # ARCHITECTURE — PvP Livre
 
 ## 1. Visão Arquitetural
-O **PvP Livre** combina um cliente HTML5/CSS3/JS vanilla (com splash screen PWA em `index.html`, `manifest.webmanifest`, `sw.js` e `pages/jogo.html`, onde os fragmentos HTML de `pages/*.html` são montados dinamicamente) a uma camada local de servidor/API REST (`api/server.js`) e integração preparada para **Firebase Auth** (`scripts/firebase-auth.js`), **Supabase** (`scripts/supabase-client.js`) e **Prisma ORM** (`prisma/schema.prisma`).
+O **PvP Livre** é dividido em dois pacotes independentes (`frontend/` e `backend/`), cada um com seu próprio `package.json`, `node_modules/`, `.env`, `.gitignore` e suíte de testes:
+
+- **`frontend/`**: cliente web estático e PWA (HTML5/CSS3/JS vanilla) com splash screen em `index.html`, `manifest.webmanifest`, `sw.js`, página `pages/jogo.html` (montando os 12 fragmentos HTML de `pages/*.html`), clientes **Firebase Auth** (`scripts/firebase-auth.js`) e **Supabase** (`scripts/supabase-client.js`) e servidor local opcional (`scripts/dev-server.mjs`).
+- **`backend/`**: API REST em **Node.js + Express** organizada em arquitetura de camadas dentro de `backend/src/` (`routes/`, `controllers/`, `services/`, `middlewares/`, `lib/`), conectada **100% ao Supabase** via **Prisma ORM** (`backend/prisma/`) e **`@supabase/supabase-js`** (`backend/src/lib/supabase.js`), protegida com **express-rate-limit**, **JWT** (`jsonwebtoken`) e **bcrypt**.
 
 ```text
 curso-js.prisma/
-├── index.html              # Splash screen + PWA install prompt (redireciona para pages/jogo.html)
-├── manifest.webmanifest    # Manifesto PWA (standalone, ícones)
-├── sw.js                   # Service Worker (cache offline do app shell)
-├── icons/                  # Ícones PNG e SVG do PWA
-├── package.json            # Metadados, build de bundle, API local e comandos Prisma
-├── .env / .env.example     # Strings de conexão PostgreSQL/Supabase (DATABASE_URL e DIRECT_URL)
-├── .gitignore              # Regras de exclusão do Git (.env, node_modules, logs)
-├── pages/                  # Página principal e fragmentos HTML modulares
-│   ├── jogo.html           # Monta fragmentos HTML e carrega css/style.css + scripts em ordem
-│   ├── hud.html            # HUD de HP, nomes e slots de equipamento
-│   ├── controles-mobile.html # Botões virtuais de toque
-│   ├── botoes.html         # Menus principais e telas de modo/lobby
-│   ├── configuracoes.html  # Painel de configurações
-│   ├── personagem.html     # Seleção de aparência/skins
-│   ├── espada.html / escudo.html # Painéis da loja
-│   ├── moeda.html / missoes.html # Moedas e missões
-│   ├── caixa-de-texto.html # Cadastro inicial / resgate
-│   └── telas-info.html     # Como jogar, pausa e erros
-├── css/
-│   ├── style.css           # Ponto de entrada dos 13 arquivos CSS modulares
-│   └── *.css               # Estilos por tela e componente
-├── scripts/
-│   ├── script.js           # Motor estável carregado por pages/jogo.html
-│   ├── moeda.js / missoes.js / espada.js / escudo.js # Catálogos e UI auxiliares carregados no boot
-│   ├── firebase-auth.js    # Autenticação Firebase (E-mail/Senha e Login Social)
-│   ├── supabase-client.js  # Cliente Supabase (window.PvpNuvem) para Ranking, Amigos, Chat e Storage
-│   └── build-bundle.mjs    # Gera dist/bundle.min.css e dist/bundle.min.js
-├── dist/                   # Bundles finais de CSS e JS para distribuição
-├── prisma/
-│   └── schema.prisma       # Schema Prisma ORM mapeado para as tabelas do Supabase
-├── api/
-│   ├── server.js           # Servidor HTTP estático + roteador /api/*
-│   └── rotas-usuarios.js   # Handlers REST de usuários e inventário (armas/escudos)
-├── database/
-│   ├── db.js               # Leitura/escrita atômica em JSON e regras de inventário
-│   ├── usuarios.json       # Usuários locais
-│   ├── catalogo.json       # Catálogo oficial de armas e escudos
-│   └── supabase-schema.sql # DDL completo do Supabase (tabelas, triggers, RLS, Storage e Realtime)
-└── docs/                   # Documentação do projeto
+├── backend/
+│   ├── package.json              # Express, express-rate-limit, jsonwebtoken, bcrypt, cors, dotenv, @supabase/supabase-js, Prisma
+│   ├── node_modules/             # Dependências exclusivas do backend
+│   ├── .env / .env.example       # PORT, JWT_SECRET, RATE_LIMIT_*, SUPABASE_*, DATABASE_URL, DIRECT_URL
+│   ├── .gitignore                # Exclui node_modules/, .env*, prisma/generated/, logs
+│   ├── prisma/
+│   │   ├── schema.prisma         # Modelos Prisma ORM mapeados para o PostgreSQL do Supabase
+│   │   ├── seed.js               # Seed idempotente (catálogo, recompensas e usuário inicial)
+│   │   └── migrations/           # Migrations SQL aplicadas no Supabase
+│   ├── database/
+│   │   └── supabase-schema.sql   # DDL completo de referência para o Supabase
+│   ├── tests/
+│   │   └── api.test.js           # Testes automatizados da API (sintaxe, rate limit, JWT/bcrypt, Supabase/Prisma)
+│   └── src/
+│       ├── server.js             # Ponto de entrada HTTP Express
+│       ├── app.js                # Configuração CORS, JSON, limitadorGeral, /api/*, static de frontend/ e erros
+│       ├── middlewares/
+│       │   ├── rateLimit.middleware.js # limitadorGeral (/api) e limitadorAuth (/api/auth)
+│       │   └── auth.middleware.js      # exigirAuth e authOpcional (Bearer JWT)
+│       ├── routes/               # Roteadores Express por domínio (health, auth, catalogo, usuarios, perfis, ranking, amizades, mensagens, punicoes)
+│       ├── controllers/          # Camada HTTP fina (lê req, delega ao service, envia JSON)
+│       ├── services/             # Regras de negócio e consultas ao Supabase (Prisma e supabase-js)
+│       └── lib/                  # env.js, prisma.js, supabase.js, jwt.js, senha.js, erros.js, validacao.js
+├── frontend/
+│   ├── package.json              # dotenv + scripts start/dev/build/test
+│   ├── node_modules/             # Dependências exclusivas do frontend
+│   ├── .env / .env.example       # PORT, API_BASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY
+│   ├── .gitignore                # Exclui node_modules/, .env*, dist/, logs
+│   ├── index.html                # Splash screen + PWA install prompt
+│   ├── manifest.webmanifest      # Manifesto PWA
+│   ├── sw.js                     # Service Worker (cache offline)
+│   ├── icons/                    # Ícones PNG e SVG do PWA
+│   ├── pages/                    # jogo.html e 12 fragmentos HTML modulares
+│   ├── css/                      # style.css e módulos CSS
+│   ├── scripts/                  # script.js (motor estável), firebase-auth.js, supabase-client.js, dev-server.mjs, build-bundle.mjs
+│   ├── dist/                     # Bundles gerados por `npm run build`
+│   └── tests/
+│       └── frontend.test.js      # Testes automatizados do frontend
+├── docs/                         # Documentação técnica
+├── package.json                  # Orquestrador raiz (sem dependências/node_modules na raiz)
+├── .gitignore
+├── README.md
+└── AGENTS.md
 ```
 
-## 2. Fluxo de Inicialização (`Boot`)
-1. `index.html` redireciona imediatamente para `pages/jogo.html`.
-2. `pages/jogo.html` carrega `../css/style.css` no `<head>`, busca e injeta os 11 fragmentos HTML de `pages/` via `fetch()` e carrega os scripts clássicos em ordem (`moeda.js`, `missoes.js`, `espada.js`, `escudo.js` e `script.js`).
-2. `scripts/config.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()`.
-3. Quando o DOM está pronto, `scripts/main.js` executa `iniciar()`:
-   - Escolhe o clima inicial (`escolherClima`) e direção da luz (`luzDir`).
-   - Inicializa palco e buffers (`aplicarLayout` → `redimensionar` → `atualizarEscala` → `criarCamadas`).
-   - Gera efeitos climáticos (`gerarGotas`, `gerarNuvens`, `gerarPocas`, `gerarAmbientes`).
-   - Monta abas de configurações (`construirConfig`) e ajuda (`atualizarAjuda`).
-   - Carrega catálogo de armas/escudos via `PvpAPI.carregarCatalogo()`.
-   - Se `C.nome` já existe, sincroniza o perfil via `PvpAPI.registrarUsuario()` e abre `#screen-main`; caso contrário, abre `#screen-name` para cadastro.
-   - Inicia `requestAnimationFrame(loopPrincipal)`.
+## 2. Arquitetura em Camadas do Backend (`backend/src/`)
 
-## 3. Loop Principal e Sincronização de Tempo (`scripts/loop.js`)
+```mermaid
+flowchart LR
+    C["Cliente / Frontend"] --> M1["CORS + JSON + limitadorGeral"]
+    M1 --> R["routes/*.routes.js"]
+    R --> M2["middlewares (auth / limitadorAuth)"]
+    M2 --> CT["controllers/*.controller.js"]
+    CT --> SV["services/*.service.js"]
+    SV --> LIB["lib/ (prisma, supabase, jwt, senha, validacao, erros)"]
+    LIB --> SUPA["Supabase (PostgreSQL / RPC)"]
+```
+
+- **Routes**: definem os endpoints Express e conectam middlewares específicos (`limitadorAuth`, `exigirAuth`).
+- **Middlewares**: aplicam proteção contra abuso (`express-rate-limit`) e validação de tokens JWT (`Bearer`).
+- **Controllers**: camada HTTP enxuta com `asyncHandler`, responsável apenas por extrair parâmetros e retornar respostas JSON.
+- **Services**: encapsulam regras de negócio, validações e chamadas ao Supabase via Prisma ORM ou `@supabase/supabase-js`.
+- **Lib**: centraliza ambiente (`backend/.env`), cliente Prisma (`prisma.js`), cliente `@supabase/supabase-js` (`supabase.js`), JWT, hashing `bcrypt`, erros (`ErroApi`, `tratarErros`) e sanitização.
+
+## 3. Fluxo de Inicialização do Frontend (`Boot`)
+1. `frontend/index.html` redireciona para `frontend/pages/jogo.html` após a splash screen (ou permite instalar como PWA).
+2. `frontend/pages/jogo.html` carrega `../css/style.css` no `<head>`, injeta os 12 fragmentos HTML de `pages/` via `fetch()`, carrega opcionalmente as CDNs do Firebase e Supabase (sem bloquear offline) e executa os scripts clássicos em ordem (`firebase-auth.js`, `supabase-client.js`, `moeda.js`, `missoes.js`, `espada.js`, `escudo.js` e `script.js`).
+3. `script.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()` e inicia o loop de física fixa a 60 Hz (`PASSO = 1000 / 60`).
+
+## 4. Loop Principal e Sincronização de Tempo (`frontend/scripts/script.js`)
 
 ```mermaid
 flowchart TD
@@ -75,33 +93,15 @@ flowchart TD
     H --> A
 ```
 
-- **Física determinística**: `passoJogo()` executa em incrementos fixos de `PASSO = 1000 / 60` ms (máximo 6 sub-passos por quadro).
-- **Renderização desacoplada**: limitada por `C.video.fps` e monitorada por `custoMs` para ajuste automático no preset `auto`.
-
-## 4. Persistência Híbrida (`api/` + `database/`)
-
-```mermaid
-flowchart LR
-    UI["Menus / Combate (scripts/*.js)"] --> API["window.PvpAPI (api/cliente.js)"]
-    API --> LS["localStorage (pvp_livre_db_v1)"]
-    API -- "Se http(s):// e server.js ativo" --> REST["api/server.js -> api/rotas-usuarios.js"]
-    REST --> DB["database/db.js"]
-    DB --> JSON1["database/usuarios.json"]
-    DB --> JSON2["database/catalogo.json"]
-```
-
-- **Servidor local recomendado**: como `pages/jogo.html` utiliza `fetch()` para montar os fragmentos HTML de `pages/`, inicie com `npm start` (`node api/server.js`) ou outro servidor HTTP para abrir o jogo sem restrições de CORS em `file://`.
-- **Persistência real em arquivo e nuvem**: `api/server.js` grava em `database/usuarios.json`; o esquema em `database/supabase-schema.sql` e `prisma/schema.prisma` prepara a migração completa para PostgreSQL no Supabase.
-
 ## 5. Máquina de Estados das Telas
 
 ```mermaid
 stateDiagram-v2
     [*] --> screen_name: Sem nick salvo
     [*] --> screen_main: Nick salvo
-    screen_name --> screen_main: Salvar nick (registra em PvpAPI)
+    screen_name --> screen_main: Salvar nick
     screen_main --> screen_modes: JOGAR
-    screen_main --> screen_skins: SUA APARÊNCIA
+    screen_main --> screen_loja: LOJA
     screen_main --> screen_config: CONFIGURAÇÕES
     screen_main --> screen_ajuda: COMO JOGAR
     screen_main --> screen_codigo: RESGATE DE CÓDIGO
@@ -119,5 +119,5 @@ stateDiagram-v2
     screen_pause --> game: Continuar
     screen_pause --> screen_config: Configurações
     screen_pause --> screen_main: Sair da partida
-    game --> screen_main: Fim da partida (registra em PvpAPI)
+    game --> screen_main: Fim da partida
 ```

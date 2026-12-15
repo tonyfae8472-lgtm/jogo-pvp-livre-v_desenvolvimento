@@ -2,102 +2,109 @@
 
 Jogo de duelo 2D em tempo real para navegador, compatível com **PC** (teclado e mouse) e **celular** (controles por toque com rotação automática para modo paisagem). Todos os gráficos, animações de personagens, climas, partículas e efeitos sonoros são gerados diretamente em código via HTML5 Canvas 2D e Web Audio API.
 
-- **Repositório oficial**: git remote add origin [https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento.git](git remote add origin https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento.git)
+- **Repositório oficial**: `https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento.git`
 
 ## Estrutura do Projeto
 
+O repositório separa **frontend** e **backend** como pacotes independentes (sem `node_modules` na raiz), cada um com seu `package.json`, `node_modules/`, `.env`, `.gitignore` e suíte de testes:
+
 ```text
 curso-js.prisma/
-├── index.html              # Splash screen + entrada PWA (redireciona para pages/jogo.html)
-├── manifest.webmanifest    # Manifesto Web App instalável (PWA)
-├── sw.js                   # Service Worker para cache offline do shell
-├── icons/                  # Ícones do PWA (icon.svg, icon-192.png, icon-512.png)
-├── package.json            # Metadados do projeto, build de bundle, scripts Prisma e API local
-├── .env / .env.example     # URLs de conexão PostgreSQL/Supabase
-├── .gitignore              # Arquivos ignorados pelo Git (.env, node_modules, logs)
-├── README.md               # Guia principal do projeto
-├── AGENTS.md               # Orientações e contratos para agentes e contribuidores
-├── pages/                  # Página do jogo e fragmentos HTML modulares
-│   ├── jogo.html           # Página principal que monta os fragmentos e scripts
-│   └── *.html              # HUD, menus, lojas, configurações, missões e moedas
-├── css/
-│   ├── style.css           # Importador central dos 13 módulos CSS
-│   └── *.css               # Estilos modulares por tela e componente
-├── scripts/
-│   ├── script.js           # Motor estável carregado por pages/jogo.html
-│   ├── moeda.js / missoes.js / espada.js / escudo.js # Módulos carregados no boot
-│   ├── firebase-auth.js    # Autenticação Firebase (E-mail/Senha + Login Social)
-│   ├── supabase-client.js  # Cliente front-end Supabase (window.PvpNuvem)
-│   └── build-bundle.mjs    # Gerador do bundle final CSS/JS em dist/
-├── dist/                   # Bundles finais gerados por `npm run build`
-│   ├── bundle.min.css      # CSS consolidado e minificado
-│   └── bundle.min.js       # JS consolidado em ordem de execução
-├── prisma/
-│   └── schema.prisma       # Modelos Prisma ORM mapeados para o PostgreSQL do Supabase
-├── api/                    # Servidor HTTP local para desenvolvimento e catálogo
-│   ├── server.js           # Servidor Node.js nativo (arquivos estáticos + /api/*)
-│   └── rotas-usuarios.js   # Rotas REST de usuários, catálogo e inventário
-├── database/               # Persistência local JSON e esquema SQL do Supabase
-│   ├── db.js               # Camada de acesso a dados em arquivos JSON
-│   ├── usuarios.json       # Dados dos usuários locais
-│   ├── catalogo.json       # Catálogo de armas e escudos disponíveis/adquiríveis
-│   └── supabase-schema.sql # Script SQL completo para tabelas, RLS, triggers e Storage
-└── docs/                   # Documentação detalhada
-    ├── PRD.md              # Requisitos e escopo do produto
-    ├── DESIGN.md           # Sistema visual, HUD, renderização procedural e áudio
-    ├── ARCHITECTURE.md     # Arquitetura técnica, PWA, autenticação e fluxo de estado
-    ├── API.md              # Endpoints REST, protocolo WebSocket, Firebase e Supabase
-    ├── DATABASE.md         # Modelo de dados (JSON local, Supabase e Prisma ORM)
-    └── RULES.md            # Regras de jogo e moderação
+├── backend/                     # API Node.js + Express em camadas (conectada ao Supabase)
+│   ├── package.json             # express, express-rate-limit, jsonwebtoken, bcrypt, cors, dotenv, @supabase/supabase-js, prisma
+│   ├── node_modules/            # Dependências isoladas do backend (ignorado pelo git)
+│   ├── .env / .env.example      # PORT, JWT_SECRET, RATE_LIMIT_*, SUPABASE_*, DATABASE_URL, DIRECT_URL
+│   ├── .gitignore               # Ignora node_modules/, .env*, prisma/generated/, logs
+│   ├── src/
+│   │   ├── server.js            # Inicialização HTTP Express
+│   │   ├── app.js               # CORS, express.json, limitadorGeral, rotas /api/*, static de frontend/ e erros
+│   │   ├── middlewares/         # rateLimit.middleware.js (rate limit), auth.middleware.js (JWT)
+│   │   ├── routes/              # Roteadores Express (health, auth, catalogo, usuarios, perfis, ranking, amizades, mensagens, punicoes)
+│   │   ├── controllers/         # Camada HTTP fina
+│   │   ├── services/            # Regras de negócio conectadas 100% ao Supabase
+│   │   └── lib/                 # env.js, prisma.js, supabase.js, jwt.js, senha.js (bcrypt), erros.js, validacao.js
+│   ├── database/                # Esquema SQL de referência (supabase-schema.sql) — sem arquivos JSON locais
+│   ├── prisma/                  # Schema Prisma ORM, migrations/ e seed.js para PostgreSQL do Supabase
+│   └── tests/
+│       └── api.test.js          # Testes automatizados do backend
+├── frontend/                    # Cliente web estático e PWA
+│   ├── package.json             # dotenv + scripts start/dev/build/test
+│   ├── node_modules/            # Dependências isoladas do frontend (ignorado pelo git)
+│   ├── .env / .env.example      # PORT, API_BASE_URL, SUPABASE_URL, SUPABASE_ANON_KEY
+│   ├── .gitignore               # Ignora node_modules/, .env*, dist/, logs
+│   ├── index.html               # Splash screen + entrada PWA
+│   ├── manifest.webmanifest     # Manifesto Web App instalável (PWA)
+│   ├── sw.js                    # Service Worker para cache offline
+│   ├── icons/                   # Ícones do PWA
+│   ├── pages/                   # jogo.html e 12 fragmentos HTML modulares
+│   ├── css/                     # style.css e módulos CSS
+│   ├── scripts/                 # script.js, firebase-auth.js, supabase-client.js, dev-server.mjs, build-bundle.mjs
+│   ├── dist/                    # Bundles gerados por `npm run build`
+│   └── tests/
+│       └── frontend.test.js     # Testes automatizados do frontend
+├── docs/                        # Documentação técnica (ARCHITECTURE.md, API.md, DATABASE.md, PRD.md, DESIGN.md, RULES.md)
+├── package.json                 # Orquestrador raiz (sem node_modules na raiz)
+├── .gitignore                   # Regras globais do Git
+├── README.md                    # Guia principal
+└── AGENTS.md                    # Guia de contexto e manutenção
 ```
 
 ## Como Executar
 
-### 1. Servidor local (página e API REST)
-Requer apenas Node.js instalado (sem `npm install`, zero dependências externas):
+### 1. Instalar dependências em cada pasta
+```bash
+cd backend && npm install
+cd ../frontend && npm install
+```
+
+### 2. Configurar variáveis de ambiente
+- Copie `backend/.env.example` para `backend/.env` e preencha `JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DATABASE_URL` e `DIRECT_URL`.
+- Copie `frontend/.env.example` para `frontend/.env` e ajuste `PORT` / `API_BASE_URL` se necessário.
+
+### 3. Subir o Backend (API Express + Supabase + Frontend integrado)
 ```bash
 npm start
-# ou: node api/server.js
+# ou dentro de backend/:
+cd backend && npm run dev
 ```
-Acesse `http://localhost:3000`. O motor estável funciona no navegador; a integração do jogo com o banco da API está em espera até a refatoração modular ser concluída.
+Acesse `http://localhost:3000`. O Express serve a API REST em `/api/*` e os arquivos estáticos de `frontend/` na raiz `/`.
 
-### 2. Modo estático / servidor local
-Como `pages/jogo.html` carrega os fragmentos HTML via `fetch()`, utilize um servidor HTTP local (`npm start`, `npx serve`, Live Server ou `python -m http.server`) e acesse `http://localhost:3000` (que redireciona para `pages/jogo.html`). As configurações do motor são salvas no `localStorage`.
+### 4. Subir apenas o Frontend (servidor estático isolado)
+```bash
+npm run dev:front
+# ou dentro de frontend/:
+cd frontend && npm start
+```
+Acesse `http://localhost:5173`.
 
-### 3. Build do Bundle Final (CSS e JS)
-Para gerar os arquivos consolidados em `dist/bundle.min.css` e `dist/bundle.min.js`:
+### 5. Build do Bundle Final (`frontend/dist/`)
 ```bash
 npm run build
 ```
 
-### 4. Prisma ORM (Supabase PostgreSQL)
-1. Preencha `[YOUR-PASSWORD]` em `.env` (`DATABASE_URL` e `DIRECT_URL`).
-2. Instale `prisma` e `@prisma/client` e gere o cliente:
+### 6. Prisma ORM: Migrations e Seed no Supabase (dentro de `backend/`)
 ```bash
-npm install -D prisma
-npm install @prisma/client
 npm run db:generate
+npm run db:migrate
+npm run db:seed
 ```
-3. Para sincronizar/inspecionar com o Supabase: `npm run db:pull` ou `npm run db:studio`.
 
 > **Nota**: o modo **Jogar Online** requer acesso à internet para conectar ao WebSocket público do PieSocket (`wss://free.blr2.piesocket.com`). O modo **Jogar com o Robô** funciona 100% offline.
 
-### Testes
-Execute os testes automatizados, sem instalar dependências:
+## Testes
+Execute todas as suítes ou rode separadamente por pasta:
 ```bash
-npm test
+npm test          # roda backend e frontend
+npm run test:back # ou: cd backend && npm test
+npm run test:front # ou: cd frontend && npm test
 ```
-Os testes verificam a sintaxe JavaScript, o carregamento dos arquivos estáticos e os endpoints básicos da API local.
-
-### GitHub Pages
-O jogo estático pode ser publicado a partir da raiz do repositório. O GitHub Pages não executa `api/server.js` nem grava em `database/`; o jogo publicado funciona offline e guarda configurações no `localStorage`. A integração com a API permanece desativada no motor estável.
 
 ## Modos de Jogo e Regras
 - **Jogar com o Robô**: enfrente a IA em 4 dificuldades (`Fácil`, `Médio`, `Difícil`, `Impossível`).
 - **Jogar Online**: um jogador cria a sala e compartilha o código de 4 caracteres; o outro entra com esse código.
 - **Combate**:
-  - **Espada (`⚔️`)**: dano base `8`.
-  - **Escudo (`🛡️`)**: dano base `2` ao atacar e bloqueio conforme as regras do motor.
+  - **Espada (`⚔️`)**: dano base `8` (`espada_ferro`, alcance `155`).
+  - **Escudo (`🛡️`)**: dano base `2` ao atacar (`escudo_madeira`) e bloqueio `100%`.
   - Cada duelista inicia com `100` de HP.
 
 ## Controles Padrão
@@ -116,4 +123,3 @@ O jogo estático pode ser publicado a partir da raiz do repositório. O GitHub P
 - **▲**: pular
 - **🔄**: alternar espada / escudo
 - **Atacar**: tocar em qualquer ponto da arena (ou ativar o botão dedicado `⚔️` nas configurações)
-- Em **Configurações → Controles**, é possível ajustar tamanho, opacidade e arrastar os botões pela tela.

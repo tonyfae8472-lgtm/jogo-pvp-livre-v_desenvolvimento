@@ -1,63 +1,64 @@
 # API & Contratos de Dados — PvP Livre
 
-O **PvP Livre** possui quatro camadas de comunicação:
-1. **API REST Local (`api/`)**: servidor Node.js nativo (`api/server.js`) que expõe endpoints `/api/*` para persistir usuários e inventário (armas e escudos) em `database/usuarios.json`.
-2. **Autenticação Firebase (`scripts/firebase-auth.js` → `window.PvpFirebaseAuth`)**: login com e-mail/senha, recuperação de senha e login social (Google e GitHub) via SDK compat do Firebase.
-3. **Cliente Supabase (`scripts/supabase-client.js` → `window.PvpNuvem`)**: integração front-end com PostgreSQL (`perfis`, `amizades`, `mensagens`, `punicoes`), Realtime e Storage (`avatares`), complementada pelo **Prisma ORM** (`prisma/schema.prisma`) para acesso/migrações ao Postgres via `.env`.
-4. **Protocolo Multiplayer Online (`scripts/script.js`)**: comunicação 1v1 em tempo real via WebSocket utilizando o serviço PieSocket.
+O **PvP Livre** possui quatro frentes de comunicação:
+1. **API REST Express (`backend/src/`)**: servidor Node.js + Express conectado **100% ao Supabase PostgreSQL** via **Prisma ORM** e **`@supabase/supabase-js`**, protegido por **express-rate-limit**, **JWT** e **bcrypt**.
+2. **Autenticação Firebase (`frontend/scripts/firebase-auth.js` → `window.PvpFirebaseAuth`)**: login com e-mail/senha, recuperação de senha e login social (Google e GitHub).
+3. **Cliente Supabase Direto (`frontend/scripts/supabase-client.js` → `window.PvpNuvem`)**: integração front-end com PostgreSQL, Realtime e Storage (`avatares`), complementada pelo **Prisma ORM** (`backend/prisma/schema.prisma`).
+4. **Protocolo Multiplayer Online (`frontend/scripts/script.js`)**: comunicação 1v1 em tempo real via WebSocket utilizando PieSocket.
 
 ---
 
-## 1. API REST Local (`api/server.js` e `api/rotas-usuarios.js`)
+## 1. API REST Express (`backend/src/server.js`)
 
-Inicialização padrão: `npm start` ou `node api/server.js` (porta padrão `3000`, configurável por `PORT`).
+Inicialização padrão: `npm --prefix backend start` (ou `npm start` na raiz; porta configurável em `backend/.env`, padrão `3000`).
 
-### 1.1. Endpoints Disponíveis
+### 1.1. Segurança e Rate Limit
+- **Rate Limit Geral (`limitadorGeral`)**: aplicado a todo o prefixo `/api/*` (padrão `120` requisições por janela de `15 min`, configurável via `RATE_LIMIT_WINDOW_MS` e `RATE_LIMIT_MAX` em `backend/.env`). Expõe headers padrão `RateLimit-*`.
+- **Rate Limit de Autenticação (`limitadorAuth`)**: aplicado a `POST /api/auth/registrar` e `POST /api/auth/login` (padrão `20` tentativas por janela, via `AUTH_RATE_LIMIT_MAX`).
+- **Hashing de Senhas**: `bcrypt` (10 rounds) em `backend/src/lib/senha.js`; o campo `senhaHash` nunca é retornado pelas respostas da API.
+- **Tokens JWT**: assinados com `JWT_SECRET` (`backend/.env`) e validados pelo middleware `exigirAuth` (`Authorization: Bearer <token>`).
+- **Supabase RLS**: rotas de `perfis`, `ranking`, `amizades`, `mensagens` e `punicoes` aceitam `Authorization: Bearer <supabase_access_token>` opcional para respeitar políticas RLS do Postgres no contexto do usuário autenticado.
 
-| Método | Rota | Descrição | Resposta |
+### 1.2. Endpoints de Saúde, Autenticação e Catálogo Local
+
+| Método | Rota | Segurança | Descrição |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Verifica disponibilidade da API | `200 { ok, servico, timestamp }` |
-| `GET` | `/api/catalogo` | Lista armas e escudos de `database/catalogo.json` | `200 { versao, armas, escudos }` |
-| `GET` | `/api/usuarios` | Lista todos os usuários cadastrados | `200 { usuarios: [...] }` |
-| `GET` | `/api/usuarios/:nome` | Busca usuário pelo nome (`404` se não existir) | `200 { usuario }` |
-| `POST` | `/api/usuarios` | Cadastra novo usuário ou atualiza `skin` | `201` ou `200 { criado, usuario }` |
-| `POST` | `/api/usuarios/:nome/inventario` | Adquire arma ou escudo para o inventário | `200 { usuario }` |
-| `PATCH` | `/api/usuarios/:nome/equipar` | Equipa arma ou escudo já adquirido | `200 { usuario }` |
-| `POST` | `/api/usuarios/:nome/partida` | Registra vitória/derrota e recompensa moedas | `200 { usuario }` |
+| `GET` | `/api/health` | `limitadorGeral` | Saúde da API e status Supabase/Prisma (`?db=true` testa conexão real) |
+| `POST` | `/api/auth/registrar` | `limitadorAuth` | Cria conta no Supabase (`usuarios`) com senha `bcrypt` e retorna `{ usuario, token }` |
+| `POST` | `/api/auth/login` | `limitadorAuth` | Valida credenciais com `bcrypt` no Supabase e retorna `{ usuario, token }` |
+| `GET` | `/api/auth/me` | `exigirAuth` (JWT) | Retorna `{ usuario }` autenticado |
+| `GET` | `/api/catalogo` | `limitadorGeral` | Lista armas e escudos da tabela `catalogo_itens` no Supabase |
+| `GET` | `/api/usuarios` | `limitadorGeral` | Lista usuários da tabela `usuarios` no Supabase (sem `senhaHash`) |
+| `GET` | `/api/usuarios/:nome` | `limitadorGeral` | Busca usuário por nome (`404` se não existir) |
+| `POST` | `/api/usuarios` | `limitadorGeral` | Cadastra usuário ou atualiza `skin` no Supabase |
+| `POST` | `/api/usuarios/:nome/inventario` | `limitadorGeral` | Adquire arma ou escudo para o inventário do usuário |
+| `PATCH` | `/api/usuarios/:nome/equipar` | `limitadorGeral` | Equipa arma ou escudo já adquirido |
+| `POST` | `/api/usuarios/:nome/partida` | `limitadorGeral` | Registra vitória/derrota e recompensa moedas |
 
-### 1.2. Exemplos de Payloads REST
+### 1.3. Endpoints Conectados ao Supabase (`@supabase/supabase-js`)
 
-- **Cadastrar / Atualizar Usuário (`POST /api/usuarios`)**:
-  ```json
-  { "nome": "JOGADOR", "skin": "guerreiro" }
-  ```
-- **Adquirir Arma ou Escudo (`POST /api/usuarios/:nome/inventario`)**:
-  ```json
-  { "tipo": "armas", "itemId": "espada_aco_real", "equipar": true, "cobrarMoedas": true }
-  ```
-- **Equipar Item (`PATCH /api/usuarios/:nome/equipar`)**:
-  ```json
-  { "tipo": "escudos", "itemId": "escudo_aco" }
-  ```
-- **Registrar Partida (`POST /api/usuarios/:nome/partida`)**:
-  ```json
-  { "venceu": true }
-  ```
-
-### 1.3. Ponte Cliente (`api/cliente.js` → `window.PvpAPI`)
-Expõe para os scripts do jogo:
-- `PvpAPI.carregarCatalogo()` / `PvpAPI.obterCatalogo()`
-- `PvpAPI.obterUsuarioAtual()` / `PvpAPI.obterEquipado()` (retorna `{ arma, escudo }` usados em `scripts/combate.js`)
-- `PvpAPI.registrarUsuario({ nome, skin })`
-- `PvpAPI.adquirirItem({ nome, tipo, itemId, equipar, cobrarMoedas })`
-- `PvpAPI.equiparItem({ nome, tipo, itemId })`
-- `PvpAPI.registrarPartida(nome, { venceu })`
-
-Quando aberto via `file://` ou sem o servidor Node ativo, `PvpAPI` grava automaticamente em `localStorage` (`pvp_livre_db_v1`) sem interromper o jogo.
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/api/perfis/disponivel/:identificador` | Verifica disponibilidade de `@identificador` via RPC `identificador_disponivel` |
+| `GET` | `/api/perfis/buscar/:identificador` | Busca resumo público por `@identificador` |
+| `GET` | `/api/perfis/:id` | Busca perfil completo por UUID |
+| `POST` | `/api/perfis` | Cria registro em `public.perfis` |
+| `PATCH` | `/api/perfis/:id/progresso` | Atualiza campos permitidos de progresso (preservando trava `<16`) |
+| `PATCH` | `/api/perfis/:id/idade` | Define idade (permitida apenas uma vez) |
+| `POST` | `/api/perfis/:id/vitoria` | Incrementa vitórias (`multiplayer` ou bot `1..4`) |
+| `GET` | `/api/ranking` | Ranking global ordenado por pontuação (`?limite=50`) + Top 3 + recompensas |
+| `GET` | `/api/ranking/recompensas` | Tabela de moedas por posição (`1..3`) |
+| `GET` | `/api/amizades/:userId` | Lista `{ amigos, recebidos, enviados }` |
+| `POST` | `/api/amizades` | Envia pedido de amizade (`{ solicitanteId, identificador }`) |
+| `PATCH` | `/api/amizades/:id` | Aceita (`{ aceitar: true }`) ou recusa pedido |
+| `DELETE` | `/api/amizades/:id` | Remove amizade ou cancela pedido |
+| `GET` | `/api/mensagens/:userId/:amigoId` | Lista histórico cronológico de mensagens (`?limite=50`) |
+| `POST` | `/api/mensagens` | Envia mensagem de texto (sem links, até 300 chars) ou convite |
+| `POST` | `/api/punicoes/verificar` | Executa RPC `verificar_punicao` por IP/deviceId/usuário |
 
 ---
 
-## 2. Protocolo Multiplayer Online (WebSocket — `scripts/rede.js`)
+## 2. Protocolo Multiplayer Online (WebSocket — `frontend/scripts/script.js`)
 
 ### 2.1. Endpoint de Conexão
 ```text
@@ -102,7 +103,6 @@ sequenceDiagram
 
 ---
 
-## 3. Persistência de Preferências (`localStorage`)
-- **Configurações do cliente (`scripts/config.js`)**: chave `pvp_livre_v3` (com migração de `pvp_swords_online_v1` e `pvp_swords_mobile_v1`).
-- **Banco local offline (`api/cliente.js`)**: chave `pvp_livre_db_v1`.
-- **Resgate de códigos (`scripts/resgate.js`)**: hash `sha256('pvp|' + CODIGO)` comparado a `CODIGOS_RESGATE`, remoção por sufixo `<OFF` e bloqueio de 15s após 5 erros seguidos.
+## 3. Persistência no Navegador (`localStorage`)
+- **Configurações do cliente (`frontend/scripts/script.js`)**: chave `pvp_livre_v3`.
+- **Resgate de códigos (`frontend/scripts/script.js`)**: hash `sha256('pvp|' + CODIGO)` comparado a `CODIGOS_RESGATE`, remoção por sufixo `<OFF` e bloqueio de 15s após 5 erros seguidos.

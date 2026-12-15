@@ -1,13 +1,13 @@
 # PRD — PvP Livre
 
 ## 1. Visão Geral do Produto
-**PvP Livre** é um jogo de duelo 2D em tempo real executado diretamente no navegador, projetado para funcionar de forma unificada em **computadores** (teclado e mouse) e **dispositivos móveis** (controles por toque e rotação automática para modo paisagem). Toda a experiência visual e sonora é gerada proceduralmente em código, contando também com uma camada local de **API** (`api/`) e **banco de dados JSON** (`database/`) para registrar jogadores e itens adquiridos (armas e escudos).
+**PvP Livre** é um jogo de duelo 2D em tempo real executado diretamente no navegador, projetado para funcionar de forma unificada em **computadores** (teclado e mouse) e **dispositivos móveis** (controles por toque e rotação automática para modo paisagem). Toda a experiência visual e sonora é gerada proceduralmente em código no cliente (`frontend/`), contando com uma API em **Node.js + Express** conectada **100% ao Supabase** (via Prisma ORM e `@supabase/supabase-js`) em `backend/`.
 
 ## 2. Objetivos e Proposta de Valor
 - **Acesso imediato e PWA**: splash screen em `index.html` com suporte a instalação como Web App no celular (`manifest.webmanifest` + `sw.js`), redirecionando para `pages/jogo.html`.
 - **Autenticação e Nuvem**: preparação para login via **Firebase Auth** (e-mail/senha e login social) integrado ao banco PostgreSQL no **Supabase** via **Prisma ORM**.
 - **Paridade multiplataforma**: mesma física, mesmas regras de combate e mesmo protocolo de rede entre celular e PC.
-- **Progressão e inventário extensível**: cadastro de jogadores por nome em `database/usuarios.json` com inventário inicial de armas e escudos e catálogo preparado para novas aquisições.
+- **Progressão e inventário em nuvem**: cadastro de jogadores, inventário de armas e escudos, catálogo oficial e ranking persistidos no **Supabase PostgreSQL**.
 - **Personalização avançada**: ajustes detalhados de gráficos, controles (remapeamento de teclas e editor visual de botões touch), áudio e taxa de rede.
 
 ## 3. Personas e Casos de Uso
@@ -17,10 +17,9 @@
 
 ## 4. Requisitos Funcionais
 
-### 4.1. Cadastro, Perfil e Persistência (`database/` + `api/`)
+### 4.1. Cadastro, Perfil e Persistência (`backend/` + `Supabase`)
 - Na primeira execução (quando não há nome salvo), o jogador escolhe seu nick em `#screen-name` (máximo de 16 caracteres, salvo sem o caractere de selo `✔️`).
-- O cadastro registra o usuário em `database/usuarios.json` (quando servido por `api/server.js`) e em `localStorage` (`pvp_livre_db_v1`), criando automaticamente seu inventário inicial com `espada_ferro` e `escudo_madeira` a partir de `database/catalogo.json`.
-- Resultados de partidas atualizam estatísticas (`partidas`, `vitorias`, `derrotas`) e saldo de `moedas` (`+25` por vitória, `+10` por derrota) para futuras compras/desbloqueios.
+- O backend em `backend/src/` oferece API REST protegida por **rate limit**, **JWT** e **bcrypt**, conectada ao **Supabase PostgreSQL** via Prisma ORM e `@supabase/supabase-js` (`catalogo_itens`, `usuarios`, `perfis`, `ranking`, `amizades`, `mensagens`, `punicoes`).
 - Preferências de vídeo, controles, áudio e rede são salvas em `localStorage` na chave `pvp_livre_v3`, com migração das chaves legadas `pvp_swords_online_v1` e `pvp_swords_mobile_v1`.
 
 ### 4.2. Aparências (Skins)
@@ -37,7 +36,7 @@ Quatro aparências desenhadas em tempo real:
 ### 4.4. Mecânicas de Combate, Armas e Escudos
 - Arena virtual fixa de `1920 × 1080`, passo de física fixo a **60 ticks/segundo** (`PASSO = 1000 / 60`).
 - Cada jogador inicia com **100 de HP** e alterna entre dois slots:
-  - **Slot 1 — Arma (Espada)**: padrão `espada_ferro` (**8 de dano**, alcance `155`, cooldown `9` ticks), extensível via equipamento no inventário (`database/catalogo.json`).
+  - **Slot 1 — Arma (Espada)**: padrão `espada_ferro` (**8 de dano**, alcance `155`, cooldown `9` ticks), extensível via catálogo no Supabase (`catalogo_itens`).
   - **Slot 2 — Escudo**: padrão `escudo_madeira` (**2 de dano** ao atacar e **anula 100% do dano** recebido quando equipado durante o golpe adversário).
 - Ao zerar o HP de um lutador, dispara ragdoll/gore (quando ativo), som de vitória/derrota, registro da partida em `PvpAPI` e retorno automático ao menu após ~5 segundos ou clique/toque.
 
@@ -47,6 +46,6 @@ Quatro aparências desenhadas em tempo real:
 - **Configurações**: 4 abas (`Gráficos`, `Controles`, `Áudio`, `Jogo`) com preset automático adaptativo (`autoQualidade`).
 
 ## 5. Requisitos Não Funcionais
-- **Modularidade**: código do cliente separado por responsabilidade em `scripts/` e `css/`, e persistência/API isoladas em `database/` e `api/`.
-- **Zero dependências externas**: funciona com Node.js padrão e navegador moderno sem instalação de pacotes de terceiros.
-- **Compatibilidade offline**: funciona integralmente em `file://` com fallback em `localStorage` no modo contra o robô.
+- **Separação Frontend/Backend**: cliente isolado em `frontend/` e servidor Express em camadas dentro de `backend/src/`, cada qual com seu `package.json`, `node_modules/`, `.env`, `.gitignore` e testes próprios.
+- **Segurança**: proteção contra abuso de requisições (`express-rate-limit`), senhas armazenadas com `bcrypt` e rotas protegidas por `JWT`.
+- **Compatibilidade offline**: funciona em modo contra o robô sem conexão com a internet utilizando `localStorage`.
