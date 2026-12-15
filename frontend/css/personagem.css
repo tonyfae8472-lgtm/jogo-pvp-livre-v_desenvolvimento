@@ -87,18 +87,3 @@
 .loja-item.bloqueado canvas {
     filter: grayscale(0.7) brightness(0.65);
 }
-
-/* ---------- SKIN MINECRAFT AZUL (card) ---------- */
-.btn-skin[data-skin="minecraft_azul"]{
-    border-color:rgba(65,131,215,.4);
-    background:linear-gradient(180deg,rgba(20,42,74,.95),rgba(10,18,35,.95));
-}
-.btn-skin[data-skin="minecraft_azul"].sel{
-    border-color:#52b3ff;box-shadow:0 0 18px rgba(33,140,255,.5);
-    background:linear-gradient(180deg,rgba(31,62,105,.95),rgba(13,26,48,.95));
-}
-.btn-skin[data-skin="minecraft_azul"] canvas{
-    background:radial-gradient(ellipse at 50% 88%,rgba(0,132,255,.18),rgba(0,0,0,0) 65%);
-    transition:filter .3s ease;
-}
-.btn-skin[data-skin="minecraft_azul"]:hover canvas{filter:drop-shadow(0 0 8px rgba(0,162,255,.6))}

@@ -41,8 +41,8 @@ curso-js.prisma/
 │   ├── sw.js                     # Service Worker (cache offline)
 │   ├── icons/                    # Ícones PNG e SVG do PWA
 │   ├── pages/                    # jogo.html e 12 fragmentos HTML modulares
-│   ├── css/                      # style.css e módulos CSS
-│   ├── scripts/                  # script.js (motor estável), firebase-auth.js, supabase-client.js, dev-server.mjs, build-bundle.mjs
+│   ├── css/                      # style.css, efeitos.css (camada isolada de efeitos) e módulos CSS
+│   ├── scripts/                  # script.js (motor estável), efeitos.js, firebase-auth.js, supabase-client.js, dev-server.mjs, build-bundle.mjs
 │   ├── dist/                     # Bundles gerados por `npm run build`
 │   └── tests/
 │       └── frontend.test.js      # Testes automatizados do frontend
@@ -74,8 +74,9 @@ flowchart LR
 
 ## 3. Fluxo de Inicialização do Frontend (`Boot`)
 1. `frontend/index.html` redireciona para `frontend/pages/jogo.html` após a splash screen (ou permite instalar como PWA).
-2. `frontend/pages/jogo.html` carrega `../css/style.css` no `<head>`, injeta os 12 fragmentos HTML de `pages/` via `fetch()`, carrega opcionalmente as CDNs do Firebase e Supabase (sem bloquear offline) e executa os scripts clássicos em ordem (`firebase-auth.js`, `supabase-client.js`, `moeda.js`, `missoes.js`, `espada.js`, `escudo.js` e `script.js`).
-3. `script.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()` e inicia o loop de física fixa a 60 Hz (`PASSO = 1000 / 60`).
+2. `frontend/pages/jogo.html` carrega `../css/style.css` no `<head>`, injeta os 12 fragmentos HTML de `pages/` via `fetch()`, carrega opcionalmente as CDNs do Firebase e Supabase (sem bloquear offline) e executa os scripts clássicos em ordem (`firebase-auth.js`, `supabase-client.js`, `moeda.js`, `missoes.js`, `espada.js`, `escudo.js`, `efeitos.js` e `script.js`).
+3. A camada visual isolada (`css/efeitos.css` + `scripts/efeitos.js`) cria o overlay `#efeitos-camada` (`z-index: 25`) sobre `#gameCanvas`, expondo `window.PvpEfeitos` com aceleração de hardware (`transform`, `opacity`, `filter`) e remoção automática dos nós temporários no `animationend`.
+4. `script.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()` e inicia o loop de física fixa a 60 Hz (`PASSO = 1000 / 60`).
 
 ## 4. Loop Principal e Sincronização de Tempo (`frontend/scripts/script.js`)
 
@@ -121,3 +122,15 @@ stateDiagram-v2
     screen_pause --> screen_main: Sair da partida
     game --> screen_main: Fim da partida
 ```
+
+## 6. Camada Isolada de Efeitos Visuais de Combate (`PvpEfeitos`)
+- **Arquivos dedicados**: `frontend/css/efeitos.css` e `frontend/scripts/efeitos.js` (expondo `window.PvpEfeitos`).
+- **Isolamento arquitetural**: os efeitos renderizam em `#efeitos-camada` (`z-index: 25`, acima do `#gameCanvas` e abaixo do `#hud` e das telas `.screen`), sem alterar hitboxes, dano, gravidade, cooldowns ou protocolo PieSocket de `frontend/scripts/script.js`.
+- **Otimização (60–165 FPS)**: animações utilizam exclusivamente `transform`, `opacity` e `filter`, com arcos crescentes SVG de espada, limpeza automática de nós temporários via `animationend` + timeout de segurança e limite máximo de nós simultâneos (`MAX_NOS_TEMP`).
+- **Pontos de gatilho conectados no frontend**:
+  - `frontend/css/style.css`, `frontend/pages/jogo.html`, `frontend/scripts/build-bundle.mjs` e `frontend/sw.js`: importação de `efeitos.css`, carregamento de `../scripts/efeitos.js` antes de `../scripts/script.js` e inclusão no bundle/cache PWA.
+  - `frontend/scripts/script.js`:
+    - `executarAtaque()` / `setupSocketEvents()` (`sync`): `PvpEfeitos.rastroEspada(...)`, `PvpEfeitos.danoRecebido(...)` e, no golpe finalizador, `PvpEfeitos.impactoFinal(...)` + `PvpEfeitos.hitstopETremor(...)`.
+    - `fisica()` / `processarBotIA()`: `PvpEfeitos.propulsaoDash(...)` em saltos/impulsos horizontais.
+    - `encerrarPartida()` / `voltarDoFim()` / `startGame()` / `loopPrincipal()` / `showScreen()` / `redimensionar()`: `PvpEfeitos.impactoFinal(...)`, `PvpEfeitos.obterFatorTempo()`, `PvpEfeitos.atualizarDimensoes()` e `PvpEfeitos.limpar()`.
+  - A capa vermelha em DOM e a tela de vitória cinemática foram removidas; a vitória usa apenas a tela original desenhada no canvas (`desenharFim()`).

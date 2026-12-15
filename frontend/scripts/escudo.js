@@ -29,13 +29,6 @@ const ESCUDOS = {
         descricao: 'Transparente como gelo',
         preco: 45,
         paleta: { metal:'#8fd8ff', metalEsc:'#2a5b8a', ouro:'#e8f6ff', pano:'#3aa0e0' }
-    },
-    minecraft_azul: {
-        nome: 'Escudo Azul',
-        descricao: 'Exclusivo de operador',
-        preco: 0,
-        soOperador: true,
-        paleta: { metal:'#1b8fff', metalEsc:'#050a38', ouro:'#05ffff', pano:'#1124cf' }
     }
 };
 

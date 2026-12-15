@@ -569,6 +569,20 @@
       .subscribe();
   }
 
+  async function carregarPacoteOperador() {
+    if (!estado.usuario || !estado.perfil || estado.perfil.operador !== true) {
+      return ok(null);
+    }
+    var r = await sb
+      .from('pacotes_operador')
+      .select('id, nome, html_personagem, html_espada, html_escudo, css, js, selo_token')
+      .eq('id', 'operador_padrao')
+      .eq('ativo', true)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || null);
+  }
+
   /* --------------------------- Salvar ao fechar ------------------------ */
   window.addEventListener('pagehide', function () { descarregarProgresso(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) descarregarProgresso(); });
@@ -592,6 +606,7 @@
     definirIdade: definirIdade, restricaoIdade: restricaoIdade, aplicarRestricaoConfig: aplicarRestricaoConfig,
     enviarAvatar: enviarAvatar,
     // progresso
+    carregarPacoteOperador: carregarPacoteOperador,
     salvarProgresso: salvarProgresso, descarregarProgresso: descarregarProgresso,
     adicionarMoedas: adicionarMoedas, registrarVitoria: registrarVitoria, concluirMissao: concluirMissao,
     comprarItem: comprarItem, calcularPontuacao: calcularPontuacao,
