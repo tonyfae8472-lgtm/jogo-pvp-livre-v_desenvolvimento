@@ -1,7 +1,7 @@
 # DESIGN — PvP Livre
 
 ## 1. Identidade Visual e Paleta
-Definida em [css/style.css](../css/style.css), a interface adota estética **dark fantasy atmosférica** com alto contraste:
+Definida em [frontend/css/style.css](../frontend/css/style.css), a interface adota estética **dark fantasy atmosférica** com alto contraste:
 - **Fundo base**: `#05070a`.
 - **Superfícies de menu (`.screen`)**: gradiente radial escuro translúcido (`rgba(6,10,16,.62)` a `rgba(3,5,9,.92)`) com `backdrop-filter: blur(7px) saturate(.75)`.
 - **Tipografia**: `'Segoe UI', Tahoma, Geneva, Verdana, sans-serif`, com monospace (`ui-monospace, Menlo, Consolas, monospace`) para FPS e chave PIX.
@@ -11,7 +11,7 @@ Definida em [css/style.css](../css/style.css), a interface adota estética **dar
   - Erro / Derrota: `#ff6b5e`.
   - Jogadores no HUD: `#7ec2ff` (Você / P1) e `#ff8a7a` (Oponente / P2).
 
-## 2. Sistema de Palco e Escala Responsiva (`scripts/canvas-layout.js`)
+## 2. Sistema de Palco e Escala Responsiva (`frontend/scripts/script.js`)
 Toda a interface e o canvas residem dentro de `#game-container`:
 - **Resolução lógica da arena**: `1920 × 1080` (`V_WIDTH × V_HEIGHT`).
 - **Ajuste sem distorção**: `redimensionar()` calcula `fit = Math.min(canvas.width / V_WIDTH, canvas.height / V_HEIGHT)` e atualiza variáveis CSS no container (`--jx`, `--jy`, `--jw`, `--jh`, `--ui`).
@@ -34,7 +34,7 @@ Toda a interface e o canvas residem dentro de `#game-container`:
 
 ## 4. Pipeline Gráfico Procedural (Canvas 2D)
 
-### 4.1. Camadas do Cenário (`scripts/clima.js`)
+### 4.1. Camadas do Cenário (`frontend/scripts/script.js`)
 Buffers offscreen pré-renderizados apenas ao sortear clima ou alterar resolução:
 1. `cSky`: céu, estrelas/Via Láctea, sol/lua e névoa de horizonte.
 2. `cMont`: três planos de montanhas procedurais com neve e pinheiros.

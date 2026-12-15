@@ -1,0 +1,58 @@
+    <div id="screen-main" class="screen hidden">
+        <h1>PVP LIVRE</h1>
+        <button type="button" id="conta-barra" class="conta-barra">
+            <span id="conta-barra-avatar" class="conta-barra-avatar">?</span>
+            <span id="conta-barra-texto" class="conta-barra-texto">Modo Convidado</span>
+            <span id="conta-barra-status" class="conta-barra-status">• Entrar</span>
+        </button>
+        <button id="btn-goto-modes" class="btn-destaque">JOGAR</button>
+        <button id="btn-goto-loja">LOJA</button>
+        <div class="grupo-btn menu-social-grupo">
+            <button id="btn-goto-conta">👤 CONTA</button>
+            <button id="btn-goto-ranking">🏆 RANKING</button>
+            <button id="btn-goto-amigos">👥 AMIGOS <span id="amigos-badge" class="amigos-badge hidden">0</span></button>
+        </div>
+        <button id="btn-goto-config">CONFIGURAÇÕES</button>
+        <button id="btn-goto-ajuda">COMO JOGAR</button>
+        <button id="btn-goto-codigo">RESGATE DE CÓDIGO</button>
+    </div>
+
+    <div id="screen-modes" class="screen hidden">
+        <h1>MODO DE JOGO</h1>
+        <p>Sem internet? Enfrente o robô. Com internet, chame um amigo pelo código da sala.</p>
+        <button id="btn-mode-bot" class="btn-destaque">JOGAR COM O ROBÔ</button>
+        <button id="btn-mode-online">JOGAR ONLINE</button>
+        <button class="btn-back">VOLTAR</button>
+    </div>
+
+    <div id="screen-bot-difficulty" class="screen hidden">
+        <h1>DIFICULDADE DO ROBÔ</h1>
+        <button class="btn-bot-choose" data-diff="fácil">FÁCIL</button>
+        <button class="btn-bot-choose" data-diff="médio">MÉDIO</button>
+        <button class="btn-bot-choose" data-diff="difícil">DIFÍCIL</button>
+        <button class="btn-bot-choose" data-diff="impossível">IMPOSSÍVEL</button>
+        <button class="btn-back">VOLTAR</button>
+    </div>
+
+    <div id="screen-online-lobby" class="screen hidden">
+        <h1>JOGAR ONLINE</h1>
+        <p>Um cria a sala e passa o código de 4 caracteres. O outro entra com esse código.</p>
+        <button id="btn-server-create" class="btn-destaque">CRIAR SALA</button>
+        <button id="btn-server-join">ENTRAR COM UM CÓDIGO</button>
+        <button class="btn-back">VOLTAR</button>
+    </div>
+
+    <div id="screen-host-wait" class="screen hidden">
+        <h1>SALA CRIADA</h1>
+        <p>Passe o código abaixo para o rival. A partida começa sozinha quando ele entrar.</p>
+        <div id="host-room-code" class="code-display">----</div>
+        <button id="btn-copiar-codigo">COPIAR CÓDIGO</button>
+        <button class="btn-cancel-online">CANCELAR</button>
+    </div>
+
+    <div id="screen-pause" class="screen hidden">
+        <h1>PAUSA</h1>
+        <button id="btn-continuar" class="btn-destaque">CONTINUAR</button>
+        <button id="btn-pause-config">CONFIGURAÇÕES</button>
+        <button id="btn-sair-partida">SAIR DA PARTIDA</button>
+    </div>

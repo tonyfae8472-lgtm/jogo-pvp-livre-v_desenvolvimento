@@ -1,0 +1,19 @@
+# Dependências locais do backend
+node_modules/
+
+# Variáveis de ambiente e segredos
+.env
+.env.local
+.env.*.local
+
+# Artefatos gerados pelo Prisma
+prisma/generated/
+
+# Logs e cobertura
+*.log
+npm-debug.log*
+coverage/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

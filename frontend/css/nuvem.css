@@ -1,0 +1,738 @@
+/* ---------- barra de conta no menu principal ---------- */
+.conta-barra {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ui) * 0.5);
+    min-width: 0;
+    margin: 0 0 calc(var(--ui) * 0.55);
+    padding: calc(var(--ui) * 0.32) calc(var(--ui) * 0.85) calc(var(--ui) * 0.32) calc(var(--ui) * 0.38);
+    border-radius: 999px;
+    font-size: calc(var(--ui) * 0.86);
+    background: rgba(16, 22, 32, 0.88);
+    border: 1px solid rgba(255, 205, 105, 0.42);
+}
+
+.conta-barra-avatar {
+    width: calc(var(--ui) * 1.65);
+    height: calc(var(--ui) * 1.65);
+    border-radius: 50%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #4b3d1e, #241c0d);
+    border: 1px solid rgba(255, 205, 105, 0.65);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #f6e3b0;
+    flex: none;
+}
+
+.conta-barra-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.conta-barra-texto {
+    color: #e9eef4;
+    font-weight: 600;
+}
+
+.conta-barra-status {
+    font-size: 0.86em;
+    color: #93a3b8;
+}
+
+.menu-social-grupo {
+    gap: calc(var(--ui) * 0.3);
+    margin-top: calc(var(--ui) * 0.15);
+}
+
+.menu-social-grupo button {
+    min-width: calc(var(--ui) * 7.8);
+    padding: calc(var(--ui) * 0.55) calc(var(--ui) * 0.9);
+    font-size: calc(var(--ui) * 0.88);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+}
+
+.amigos-badge,
+.amigos-aba-cont {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4em;
+    height: 1.4em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    font-size: 0.78em;
+    font-weight: 800;
+    color: #161006;
+    background: linear-gradient(180deg, #8effc4, #2ed573);
+}
+
+/* ---------- formulários e cartões de nuvem (sobrescreve caixa-de-texto.css) ---------- */
+#screen-conta input,
+#screen-idade input,
+#screen-amigos input,
+#painel-chat input {
+    text-transform: none;
+    text-align: left;
+    letter-spacing: 0.01em;
+    user-select: text;
+    -webkit-user-select: text;
+    width: 100%;
+    margin: 0;
+    font-size: calc(var(--ui) * 0.94);
+    padding: calc(var(--ui) * 0.5) calc(var(--ui) * 0.7);
+}
+
+.nuvem-card {
+    width: min(640px, 96%);
+    background: rgba(14, 20, 30, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: calc(var(--ui) * 0.9);
+    margin-bottom: calc(var(--ui) * 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ui) * 0.55);
+}
+
+.nuvem-card-estreito {
+    width: min(500px, 96%);
+}
+
+.nuvem-subcard {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 205, 105, 0.3);
+    border-radius: 10px;
+    padding: calc(var(--ui) * 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ui) * 0.45);
+}
+
+.nuvem-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+}
+
+.nuvem-campo label {
+    font-size: calc(var(--ui) * 0.82);
+    color: #d8c292;
+    font-weight: 600;
+}
+
+.nuvem-ajuda {
+    font-size: calc(var(--ui) * 0.76);
+    color: #93a3b8;
+    text-align: left;
+    margin: 0;
+    max-width: 100%;
+}
+
+.nuvem-ajuda.ok { color: #7dffa8; }
+.nuvem-ajuda.erro { color: #ff8a7a; }
+
+.nuvem-subtexto {
+    font-size: calc(var(--ui) * 0.86);
+    color: #cbd5e1;
+    text-align: left;
+    margin: 0;
+    max-width: 100%;
+}
+
+.nuvem-aviso-idade {
+    font-size: calc(var(--ui) * 0.84);
+    color: #ffd7a8;
+    background: rgba(255, 160, 60, 0.1);
+    border: 1px solid rgba(255, 180, 90, 0.35);
+    border-radius: 8px;
+    padding: calc(var(--ui) * 0.55);
+    text-align: left;
+    margin: 0;
+    max-width: 100%;
+}
+
+.nuvem-msg {
+    width: min(640px, 96%);
+    padding: calc(var(--ui) * 0.48) calc(var(--ui) * 0.75);
+    border-radius: 10px;
+    font-size: calc(var(--ui) * 0.86);
+    text-align: center;
+    background: rgba(46, 213, 115, 0.12);
+    border: 1px solid rgba(125, 255, 168, 0.4);
+    color: #b8ffd2;
+    margin-bottom: calc(var(--ui) * 0.45);
+}
+
+.nuvem-msg.erro {
+    background: rgba(255, 90, 75, 0.14);
+    border-color: rgba(255, 120, 105, 0.5);
+    color: #ffb8b0;
+}
+
+.nuvem-btn-cheio {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.nuvem-btn-secundario {
+    background: rgba(24, 34, 48, 0.9);
+    border-color: rgba(126, 194, 255, 0.38);
+    color: #cfe8ff;
+}
+
+.btn-perigo {
+    border-color: rgba(255, 107, 94, 0.55);
+    color: #ffb8b0;
+}
+
+.nuvem-divisor {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #8a97a8;
+    font-size: calc(var(--ui) * 0.78);
+    margin: 4px 0;
+}
+
+.nuvem-divisor::before,
+.nuvem-divisor::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- abas de conta e amigos ---------- */
+.conta-abas,
+.amigos-abas {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.conta-aba,
+.amigos-aba {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.42) calc(var(--ui) * 0.95);
+    font-size: calc(var(--ui) * 0.85);
+    opacity: 0.65;
+}
+
+.conta-aba.on,
+.amigos-aba.on {
+    opacity: 1;
+    border-color: rgba(255, 205, 105, 0.9);
+    background: linear-gradient(180deg, rgba(58, 48, 26, 0.95), rgba(28, 22, 12, 0.95));
+}
+
+.conta-painel {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ui) * 0.5);
+}
+
+.btn-social {
+    min-width: calc(var(--ui) * 11);
+    font-size: calc(var(--ui) * 0.88);
+    padding: calc(var(--ui) * 0.52) calc(var(--ui) * 0.9);
+}
+
+.btn-google { border-color: rgba(126, 194, 255, 0.55); }
+.btn-github { border-color: rgba(200, 210, 224, 0.45); }
+
+/* ---------- perfil ---------- */
+.perfil-topo {
+    display: flex;
+    gap: calc(var(--ui) * 0.85);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.perfil-avatar-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.perfil-avatar-img,
+.perfil-avatar-iniciais {
+    width: calc(var(--ui) * 4.2);
+    height: calc(var(--ui) * 4.2);
+    border-radius: 50%;
+    border: 2px solid rgba(255, 205, 105, 0.7);
+    background: linear-gradient(180deg, #3c3018, #1a150b);
+    color: #f6e3b0;
+    font-size: calc(var(--ui) * 1.5);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    object-fit: cover;
+}
+
+.btn-avatar {
+    min-width: 0;
+    margin: 0;
+    padding: 4px 10px;
+    font-size: calc(var(--ui) * 0.72);
+}
+
+.perfil-dados {
+    flex: 1 1 200px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.perfil-nome {
+    font-size: calc(var(--ui) * 1.2);
+    font-weight: 800;
+    color: #f6e3b0;
+}
+
+.perfil-id {
+    font-size: calc(var(--ui) * 0.88);
+    color: #7ec2ff;
+    font-weight: 600;
+}
+
+.perfil-email {
+    font-size: calc(var(--ui) * 0.8);
+    color: #9aa7b8;
+}
+
+.perfil-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.nuvem-badge {
+    font-size: calc(var(--ui) * 0.72);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #cbd5e1;
+}
+
+.nuvem-badge.ativo {
+    border-color: rgba(125, 255, 168, 0.5);
+    color: #9affc0;
+}
+
+.nuvem-badge.aviso {
+    border-color: rgba(255, 195, 105, 0.55);
+    color: #ffd78a;
+}
+
+.conta-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.conta-stat {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    padding: calc(var(--ui) * 0.45);
+    text-align: center;
+}
+
+.stat-rot {
+    display: block;
+    font-size: calc(var(--ui) * 0.72);
+    color: #9aa7b8;
+}
+
+.conta-stat strong {
+    font-size: calc(var(--ui) * 1.05);
+    color: #f6e3b0;
+}
+
+/* ---------- trava de idade nas configurações ---------- */
+.on-off.travado {
+    opacity: 0.72;
+    cursor: not-allowed;
+    border-color: rgba(255, 180, 90, 0.5);
+    color: #ffd08a;
+}
+
+/* ---------- ranking ---------- */
+.ranking-resumo-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: calc(var(--ui) * 0.96);
+    color: #f6e3b0;
+}
+
+.ranking-resumo-topo strong {
+    font-size: calc(var(--ui) * 1.25);
+    color: #7dffa8;
+}
+
+.ranking-pilares {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pilar-chip {
+    font-size: calc(var(--ui) * 0.74);
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+}
+
+.ranking-podio {
+    width: min(640px, 96%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: calc(var(--ui) * 0.5);
+}
+
+.podio-card {
+    background: rgba(16, 22, 32, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: calc(var(--ui) * 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+}
+
+.podio-card.pos-1 { border-color: rgba(255, 212, 92, 0.8); background: rgba(66, 50, 16, 0.42); }
+.podio-card.pos-2 { border-color: rgba(203, 213, 225, 0.65); }
+.podio-card.pos-3 { border-color: rgba(217, 138, 78, 0.65); }
+
+.podio-pos { font-weight: 800; color: #f6e3b0; font-size: calc(var(--ui) * 0.95); }
+.podio-nome { font-weight: 700; color: #fff; font-size: calc(var(--ui) * 0.85); word-break: break-word; }
+.podio-id { font-size: calc(var(--ui) * 0.74); color: #7ec2ff; }
+.podio-pts { font-weight: 800; color: #7dffa8; font-size: calc(var(--ui) * 0.88); }
+.podio-premio { font-size: calc(var(--ui) * 0.72); color: #ffd45c; }
+
+.ranking-lista,
+.amigos-lista {
+    width: min(640px, 96%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: calc(var(--ui) * 0.6);
+}
+
+.ranking-linha,
+.amigo-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: calc(var(--ui) * 0.5) calc(var(--ui) * 0.75);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.ranking-linha.eu {
+    border-color: rgba(255, 205, 105, 0.8);
+    background: rgba(255, 205, 105, 0.1);
+}
+
+.ranking-esq,
+.amigo-esq {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 auto;
+    text-align: left;
+}
+
+.ranking-pos {
+    min-width: 2.2em;
+    font-weight: 800;
+    color: #f6e3b0;
+}
+
+.item-avatar {
+    width: calc(var(--ui) * 2.1);
+    height: calc(var(--ui) * 2.1);
+    border-radius: 50%;
+    background: rgba(255, 205, 105, 0.16);
+    border: 1px solid rgba(255, 205, 105, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #f6e3b0;
+    overflow: hidden;
+    flex: none;
+}
+
+.item-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.item-titulos {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.item-nome {
+    font-weight: 700;
+    color: #e9eef4;
+    font-size: calc(var(--ui) * 0.9);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.item-sub {
+    font-size: calc(var(--ui) * 0.75);
+    color: #8fb8e6;
+}
+
+.ranking-dir {
+    text-align: right;
+    flex: none;
+}
+
+.ranking-pts {
+    font-weight: 800;
+    color: #7dffa8;
+    font-size: calc(var(--ui) * 0.92);
+}
+
+.ranking-meta {
+    font-size: calc(var(--ui) * 0.72);
+    color: #9aa7b8;
+}
+
+/* ---------- amigos & chat ---------- */
+.amigos-busca-linha {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.amigos-busca-linha button {
+    min-width: calc(var(--ui) * 7.5);
+    margin: 0;
+    padding: calc(var(--ui) * 0.5) calc(var(--ui) * 0.85);
+}
+
+.amigo-acoes {
+    display: flex;
+    gap: 6px;
+    flex: none;
+}
+
+.amigo-acoes button {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.36) calc(var(--ui) * 0.68);
+    font-size: calc(var(--ui) * 0.78);
+}
+
+.painel-chat {
+    position: absolute;
+    inset: 0;
+    z-index: 190;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: calc(var(--ui) * 1);
+    background: rgba(3, 6, 11, 0.84);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.chat-caixa {
+    width: min(640px, 96%);
+    height: min(84%, 560px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(16, 22, 32, 0.98), rgba(8, 12, 18, 0.98));
+    border: 1px solid rgba(255, 205, 105, 0.48);
+    border-radius: 14px;
+    padding: calc(var(--ui) * 0.85);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+}
+
+.chat-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.chat-topo-info h2 {
+    margin: 0;
+    text-align: left;
+    font-size: calc(var(--ui) * 1.1);
+}
+
+.chat-amigo-id {
+    font-size: calc(var(--ui) * 0.78);
+    color: #7ec2ff;
+}
+
+.chat-topo-acoes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chat-topo-acoes button {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.36) calc(var(--ui) * 0.72);
+    font-size: calc(var(--ui) * 0.8);
+}
+
+.btn-fechar-chat {
+    width: calc(var(--ui) * 2);
+    height: calc(var(--ui) * 2);
+    border-radius: 50%;
+    padding: 0 !important;
+}
+
+.chat-mensagens {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(4, 7, 12, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
+.chat-vazio {
+    color: #8a97a8;
+    font-size: calc(var(--ui) * 0.84);
+    margin: auto;
+}
+
+.chat-bolha {
+    max-width: 82%;
+    padding: 7px 11px;
+    border-radius: 10px;
+    text-align: left;
+    font-size: calc(var(--ui) * 0.86);
+    line-height: 1.38;
+    word-break: break-word;
+    user-select: text;
+    -webkit-user-select: text;
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.chat-bolha.eu {
+    align-self: flex-end;
+    background: rgba(255, 205, 105, 0.16);
+    border-color: rgba(255, 205, 105, 0.42);
+}
+
+.chat-bolha.convite {
+    border-color: rgba(125, 255, 168, 0.55);
+    background: rgba(30, 110, 62, 0.22);
+}
+
+.chat-convite-acoes {
+    margin-top: 6px;
+}
+
+.chat-convite-acoes button {
+    min-width: 0;
+    margin: 0;
+    padding: 4px 10px;
+    font-size: calc(var(--ui) * 0.76);
+}
+
+.chat-hora {
+    display: block;
+    margin-top: 3px;
+    font-size: calc(var(--ui) * 0.68);
+    color: #93a3b8;
+}
+
+.chat-regras {
+    margin: 0;
+    max-width: 100%;
+    text-align: left;
+    font-size: calc(var(--ui) * 0.72);
+    color: #8a97a8;
+}
+
+.chat-form {
+    display: flex;
+    gap: 8px;
+}
+
+.chat-form button {
+    min-width: calc(var(--ui) * 6.5);
+    margin: 0;
+    padding: calc(var(--ui) * 0.45) calc(var(--ui) * 0.8);
+}
+
+/* ---------- punição ---------- */
+.punicao-tipo {
+    font-size: calc(var(--ui) * 1.15);
+    font-weight: 800;
+    color: #ff8a7a;
+    margin: 0;
+    max-width: 100%;
+}
+
+.punicao-motivo {
+    font-size: calc(var(--ui) * 0.95);
+    color: #e9eef4;
+    margin: 0;
+    max-width: 100%;
+}
+
+.punicao-restante {
+    font-size: calc(var(--ui) * 0.9);
+    color: #ffd45c;
+    font-weight: 700;
+    margin: 0;
+    max-width: 100%;
+}
+
+@media (max-height: 420px) {
+    .conta-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ranking-podio {
+        grid-template-columns: 1fr;
+    }
+}

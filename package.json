@@ -18,17 +18,23 @@
   "license": "ISC",
   "author": "tony faé",
   "type": "module",
-  "main": "api/server.js",
+  "main": "backend/src/server.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "start": "node api/server.js",
-    "build": "node scripts/build-bundle.mjs",
-    "test": "node --test",
-    "db:generate": "npx prisma generate",
-    "db:push": "npx prisma db push",
-    "db:pull": "npx prisma db pull",
-    "db:studio": "npx prisma studio"
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "dev:front": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:back": "npm --prefix backend test",
+    "test:front": "npm --prefix frontend test",
+    "db:generate": "npm --prefix backend run db:generate",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:seed": "npm --prefix backend run db:seed",
+    "db:push": "npm --prefix backend run db:push",
+    "db:pull": "npm --prefix backend run db:pull",
+    "db:studio": "npm --prefix backend run db:studio"
   }
 }
