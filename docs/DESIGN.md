@@ -43,13 +43,20 @@ Buffers offscreen pré-renderizados apenas ao sortear clima ou alterar resoluç�
 5. `cGram`: tufos de grama e flores silvestres com balanço de vento.
 6. `cFore`: vegetação desfocada (`blur(5px)`) em primeiro plano.
 
-### 4.2. Personagens e Animação (`scripts/personagens.js`)
+### 4.2. Personagens e Animação (`frontend/scripts/script.js`)
 - Renderizados em buffers individuais (`SPR_W = 400`, `SPR_H = 340`) antes de serem compostos na cena (`blitPersonagem()`).
 - **Cinemática Inversa (`ik()`)** para pernas e braços, cápsulas cilíndricas (`membro()`), capa dinâmica, rastro de lâmina (`trail`), sombra projetada suavizada (`cSilhueta`) e brilho emissivo aditivo.
-- **Skin `minecraft_azul`**: textura pixel-art 64x64 (`MC_TEX`, `MC_PAL`) desenhada com `imageSmoothingEnabled = false`.
+- **Pacote Exclusivo de Operador**: carregado dinamicamente do **Supabase** apenas para contas autorizadas via RLS (`operador = true`).
 
-### 4.3. Efeitos, Gore e Pós-Processamento (`scripts/efeitos.js` e `scripts/loop.js`)
-- Faíscas com cache `glow()`, arcos de impacto, textos flutuantes, manchas assadas em `cSangue`, ragdoll Verlet com desmembramento opcional (`gore`), chuva/poças/névoa/raios, vinheta, granulação (`cGrao`) e bloom (`cBloom`).
+### 4.3. Efeitos Visuais, Gore e Pós-Processamento (`frontend/css/efeitos.css`, `frontend/scripts/efeitos.js` e `frontend/scripts/script.js`)
+- **Canvas procedural (`script.js`)**: faíscas com cache `glow()`, arcos de impacto, textos flutuantes, manchas assadas em `cSangue`, ragdoll Verlet com desmembramento opcional (`gore`), chuva/poças/névoa/raios, vinheta, granulação (`cGrao`) e bloom (`cBloom`).
+- **Camada isolada DOM/GPU (`efeitos.css` + `efeitos.js`, API `window.PvpEfeitos`)**:
+  1. **Rastros de espada (`.fx-rastro-espada`, `.fx-rastro-svg`)**: arcos crescentes afunilados em SVG com núcleo branco brilhante — ciano elétrico para ataques normais e branco/dourado amplo para golpes fortes (`mix-blend-mode: screen`).
+  2. **Propulsão / Dash (`.fx-dash-cone`, `.fx-dash-particula`)**: jato cônico ciano-branco fino saindo abaixo dos pés ao pular ou atrás do corpo no impulso horizontal, acompanhado de partículas rápidas.
+  3. **Onda de choque e faíscas finais (`.fx-clarao-radial`, `.fx-onda-choque`, `.fx-faisca`)**: clarão radial azul e branco + dupla onda de choque acompanhados de 30 a 40 faíscas longas (brancas, ciano e dourado-âmbar) no golpe decisivo.
+  4. **Hitstop e Screen Shake (`hitstopETremor()`, `.fx-shake-ativo`)**: câmera lenta dramática temporizada via `performance.now()` seguida de tremor rápido aplicado a `#gameCanvas` e `#efeitos-camada`.
+  - A capa vermelha em DOM e a tela de vitória cinemática foram removidas; a vitória continua sendo a tela original desenhada no canvas (`desenharFim()`).
+- **Orçamento de frame (60–165 FPS)**: animações exclusivamente baseadas em `transform`, `opacity` e `filter`, sem alterar `transform` de rotação do `#game-container` em modo retrato e com remoção determinística de elementos temporários via `animationend`.
 
 ## 5. Design Sonoro Procedural (`scripts/audio.js`)
 Síntese em tempo real via Web Audio API (`OscillatorNode` + ruído branco filtrado em `gSfx` e `gAmb`), sem arquivos de áudio externos.

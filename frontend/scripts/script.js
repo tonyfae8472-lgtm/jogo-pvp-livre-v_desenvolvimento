@@ -15,15 +15,18 @@ const Y_CHAO = V_HEIGHT - (V_HEIGHT * 0.16);
 const PASSO = 1000/60;          /* a física roda sempre a 60 passos por segundo */
 
 /* ---------- utilitários ---------- */
-/* ---- SKIN EXCLUSIVA DE OPERADOR (liberada pelo código em "RESGATE DE CÓDIGO") ---- */
-const SKIN_SO_ADM = 'minecraft_azul';
+/* ---- EXTENSÕES DE OPERADOR (carregadas exclusivamente via Supabase RLS) ---- */
+let operadorPacoteAtivo = false;
+let seloTokenOperador = '';
+const RENDERIZADORES_SKIN = {};
+const RENDERIZADORES_ESPADA = {};
+const IDS_OPERADOR = { personagem: [], espada: [], escudo: [] };
 
 /* ---- LOJA: personagens à venda (espadas e escudos ficam em espada.js / escudo.js) ---- */
 const LOJA_PERSONAGENS = {
-    guerreiro:      { nome:'Guerreiro de Armadura', preco:0 },
-    cyber:          { nome:'Robô Cibernético',      preco:40 },
-    mago:           { nome:'Mago Sombrio',          preco:60 },
-    minecraft_azul: { nome:'Minecraft Azul',        preco:0, soOperador:true }
+    guerreiro: { nome:'Guerreiro de Armadura', preco:0 },
+    cyber:     { nome:'Robô Cibernético',      preco:40 },
+    mago:      { nome:'Mago Sombrio',          preco:60 }
 };
 function itemLoja(cat,id){
     if(cat==='personagem') return LOJA_PERSONAGENS[id]||null;
@@ -34,11 +37,11 @@ function itemLoja(cat,id){
 function itemLiberado(cat,id){
     const it=itemLoja(cat,id);
     if(!it) return false;
-    if(it.soOperador) return C.operador===true;
+    if(it.soOperador) return C.operador===true && operadorPacoteAtivo;
     if(it.preco===0) return true;
     return !!(window.LaminaCoin&&LaminaCoin.possui(cat,id));
 }
-const skinLiberada = s => (s !== SKIN_SO_ADM || C.operador === true) && itemLiberado('personagem', s);
+const skinLiberada = s => itemLiberado('personagem', s);
 const TAU = Math.PI * 2;
 const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
 const lerp  = (a,b,t)=> a+(b-a)*t;
@@ -131,10 +134,17 @@ try{
         }
     }
 }catch(err){}
+C.operador = false;
+C.seloToken = '';
 C.nome=(C.nome||'').replace(/\u2714\uFE0F?/g,'').trim();
 if(!skinLiberada(C.skin)) C.skin='guerreiro';
 aplicarTravaIdade();
-function salvarLocal(){ try{ localStorage.setItem(CHAVE_SALVA,JSON.stringify(C)); }catch(err){} }
+function salvarLocal(){
+    try{
+        const copia = Object.assign({}, C, { operador:false, seloToken:'' });
+        localStorage.setItem(CHAVE_SALVA,JSON.stringify(copia));
+    }catch(err){}
+}
 function salvar(){
     aplicarTravaIdade();
     salvarLocal();
@@ -175,19 +185,9 @@ function sha256(str){
     return H.map(v=>v.toString(16).padStart(8,'0')).join('');
 }
 const SELO='\u2714\uFE0F';
-const SELO_TOKEN='aefa0e32529a51160d016bc0b3877f6dfbd1902895ca6620f06ae0a695a7d389';
 const CODIGOS_RESGATE=[
-    { id:'operador', hash:'539042d31bdb243a2b592f128ae5dfbf7d88dfe6b5d2ed47a639fa3a767278c4',
-      msg:'Código de operador ativado! Skin Minecraft liberada e selo ✔️ no seu nome.',
-      aplicar(cod){ C.operador=true; C.seloAtivo=true; C.seloToken=sha256('selo|'+cod); },
-      msgOff:'Código de operador removido. Skin Minecraft e selo desativados.',
-      ativo(){ return C.operador===true; },
-      remover(){
-          C.operador=false; C.seloToken='';
-          if(C.skin===SKIN_SO_ADM){ C.skin='guerreiro'; jogador.skin='guerreiro'; }
-      } }
     /* exemplo de código público futuro:
-    ,{ id:'bemvindo', hash:'<sha256 de pvp|BEMVINDO>', msg:'Código resgatado!', aplicar(cod){ ... } } */
+    { id:'bemvindo', hash:'<sha256 de pvp|BEMVINDO>', msg:'Código resgatado!', aplicar(cod){ ... } } */
 ];
 function normalizarCodigo(s){ return String(s||'').toUpperCase().replace(/\s+/g,''); }
 function nomeComSelo(){ return (C.nome||'')+((C.operador&&C.seloAtivo)?' '+SELO:''); }
@@ -205,7 +205,7 @@ function renderizarNomeComSelo(el,nome,ativo){
 }
 function aplicarSeloRival(nome,sel){
     nome=String(nome||'').replace(/\u2714\uFE0F?/g,'').trim().slice(0,16);
-    return { nome, ativo: !!(sel&&sel===SELO_TOKEN) };
+    return { nome, ativo: !!(sel&&seloTokenOperador&&sel===seloTokenOperador) };
 }
 function atualizarNomes(){ renderizarNomeComSelo(document.getElementById('name-p1'), C.nome||'Você', C.operador&&C.seloAtivo); }
 
@@ -382,6 +382,7 @@ function redimensionar(){
     container.style.setProperty('--jh',Math.round(ih)+'px');
     container.style.setProperty('--ui',clamp(ch/40,10.5,20).toFixed(2)+'px');
     atualizarEscala();
+    if(window.PvpEfeitos) PvpEfeitos.atualizarDimensoes();
 }
 function atualizarEscala(forcar){
     const fit=Math.min(canvas.width/V_WIDTH, canvas.height/V_HEIGHT);
@@ -1209,11 +1210,7 @@ const SKINS={
  mago:{
    pele:'#1a1226', metal:'#6c4aa0', metalEsc:'#2a1740', ouro:'#c9a2f5',
    pano:'#4b2a78', panoEsc:'#1e0f33', couro:'#31194a',
-   emissivo:'#c77dff', capa:true, capuz:true, penacho:null },
- minecraft_azul:{
-   pele:'#f8bc6f', metal:'#1b8fff', metalEsc:'#050a38', ouro:'#05ffff',
-   pano:'#1124cf', panoEsc:'#050a38', couro:'#0b2a7a',
-   emissivo:'#4de0ff', capa:false, capuz:false, penacho:null }
+   emissivo:'#c77dff', capa:true, capuz:true, penacho:null }
 };
 const SPR_W=400, SPR_H=340, SPR_PES=286;
 
@@ -1316,8 +1313,9 @@ function idEscudoDe(e){
 }
 function desenharEspadaDe(c,e,S,k,brilho){
     if(typeof ESPADAS==='undefined'){ desenharEspada(c,S,k); return; }
-    const info=ESPADAS[idEspadaDe(e)];
-    if(info.pixel) mcEspada(c,k*130/32,info.paleta,brilho);
+    const id=idEspadaDe(e);
+    const info=ESPADAS[id];
+    if(info.pixel && typeof RENDERIZADORES_ESPADA[id]==='function') RENDERIZADORES_ESPADA[id](c,k*130/32,info.paleta,brilho);
     else desenharEspada(c,info.paleta,k);
 }
 function desenharEscudoDe(c,e,S,k){
@@ -1483,139 +1481,9 @@ function anguloBraco(e){
     return lerp(0.95,-0.35,(p-.62)/.38);
 }
 
-/* ==================================================================
-   SKIN "MINECRAFT AZUL" — pixel art desenhada no canvas
-   Os pixels vêm 1 a 1 da textura 64x64 da skin (visão de lado, rosto 3/4).
-   ================================================================== */
-const MC_PAL={a:'#050a38',b:'#1124cf',c:'#05ffff',d:'#f8bc6f',e:'#ffffff',f:'#fcbe6d',g:'#0e1da8',h:'#152cff',i:'#00ddff',j:'#00b1ff',
-    o:'#0b4f55',l:'#7ff7e6',L:'#e6fffb',m:'#2fd6c4',k:'#5a3a1c',K:'#8f5d2c',q:'#3a2410'};
-const MC_TEX={
-    headF:['aaaaaaaa','aaabbaaa','aaccccaa','bbdbbbbb','becdbceb','becddceb','ffffffff','fffffddd'],
-    hatF:['.bghhhh.','ghbbgb..','hbgg....','........','........','........','........','........'],
-    headS:['aaaaaaaa','aaaaaaaa','aaaaaaaa','bbbbbbbb','bbbbbbbb','bbbbbbbb','bbbbbbbd','bbbbbbff'],
-    body:['aaaa','aaaa','aaaa','aaaa','aaaa','aaaa','aaaj','ajjb','jbbb','bbbc','bccc','cccc'],
-    armN:['aaaa','ajaa','jbjj','bbbb','bcbb','cccc','ffff','ffff','aaaa','cccc','cccc','cccc'], armF:['aaaa','ajja','jbbj','bbbb','bccb','cccc','dddd','ffff','aaaa','aaaa','dddd','dddd'],
-    legN:['aaaa','aaaa','caac','jccj','ajja','aaaa','aaaa','aaaa','aaaa','jjjj','bbbb','aaaa'], legF:['aaaa','aaaa','aaaa','aaaa','aaaa','aaaa','aaaa','aaaa','aaaa','jjjj','bbbb','aaaa']
-};
-let MC_CV=null;
-function mcTex(){
-    if(MC_CV) return MC_CV;
-    const mk=(w,h,fn)=>{ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; fn(cv.getContext('2d')); return cv; };
-    const grade=(g,rows,ox,oy,c0,c1)=>{
-        for(let y=0;y<rows.length;y++){
-            const r=rows[y];
-            for(let x=(c0||0);x<(c1===undefined?r.length:c1);x++){
-                const ch=r[x]; if(ch==='.'||!MC_PAL[ch]) continue;
-                g.fillStyle=MC_PAL[ch]; g.fillRect(ox+x-(c0||0),oy+y,1,1);
-            }
-        }
-    };
-    const simples=(rows,escuro)=>mk(rows[0].length,rows.length,g=>{
-        grade(g,rows,0,0);
-        if(escuro){ g.globalCompositeOperation='source-atop'; g.fillStyle='rgba(0,0,24,.4)'; g.fillRect(0,0,64,64); }
-    });
-    // cabeça 3/4: 2 colunas da lateral + 6 colunas do rosto (+ franja do chapéu)
-    const head=mk(8,8,g=>{
-        grade(g,MC_TEX.headS,0,0,6,8);
-        grade(g,MC_TEX.headF,2,0,1,7);
-        grade(g,MC_TEX.hatF,2,0,1,7);
-    });
-    // espada de diamante (lâmina para cima, cabo embaixo)
-    const sw=[]; sw.push('...L...'); sw.push('..lLm..');
-    for(let i=0;i<24;i++) sw.push('.olLmo.');
-    sw.push('qKKKKKq'); sw.push('..kKk..'); sw.push('...k...'); sw.push('...K...'); sw.push('...k...'); sw.push('..qKq..');
-    MC_CV={
-        head, body:simples(MC_TEX.body), armN:simples(MC_TEX.armN), armF:simples(MC_TEX.armF,true),
-        legN:simples(MC_TEX.legN), legF:simples(MC_TEX.legF,true), sword:simples(sw)
-    };
-    return MC_CV;
-}
-function mcEspada(c,p,S,brilho){
-    const T=mcTex();
-    c.save(); c.imageSmoothingEnabled=false;
-    c.drawImage(T.sword,-3.5*p,-29.5*p,7*p,32*p);
-    if(brilho&&S.emissivo){
-        c.globalCompositeOperation='lighter'; c.globalAlpha=.26+Math.sin(tempo*.1)*.08;
-        c.fillStyle=S.emissivo; c.fillRect(-1.2*p,-27*p,2.4*p,23.5*p);
-    }
-    c.restore();
-}
-function desenharMinecraft(c,e,S,h){
-    const T=mcTex(), p=h/32;
-    const resp=Math.sin(tempo*.055+e.fase)*h*.006;
-    const noAr=!e.noChao, usaEscudo=e.slotAtivo===2;
-    const sx=h*.012*e.mov, sy=-22*p+resp;
-
-    c.save();
-    c.imageSmoothingEnabled=false;
-    c.rotate(e.mov*.1);
-
-    // pernas (a de trás é mais escura)
-    const hipY=-12*p+resp*.4;
-    for(let i=0;i<2;i++){
-        const frente=i===1, ph=e.fase+(frente?0:Math.PI);
-        const a = noAr ? (frente?-.5:.4) : -Math.sin(ph)*.6*e.mov + (frente?-.05:.05)*(1-e.mov);
-        c.save(); c.translate(0,hipY); c.rotate(a);
-        c.drawImage(frente?T.legN:T.legF,-2*p,0,4*p,12*p); c.restore();
-    }
-
-    // braço de trás
-    c.save(); c.translate(sx,sy); c.rotate(-.25+Math.sin(e.fase)*.6*e.mov);
-    c.drawImage(T.armF,-2*p,-2*p,4*p,12*p); c.restore();
-
-    // item guardado nas costas
-    c.save(); c.translate(-h*.1,-h*.6); c.rotate(usaEscudo?-2.35:2.5); c.globalAlpha=.85;
-    if(usaEscudo) desenharEspadaDe(c,e,S,h/130*.9,false); else { c.scale(.72,.72); desenharEscudoDe(c,e,S,h/130*.85); }
-    c.restore();
-
-    // corpo e cabeça
-    c.drawImage(T.body,-2*p,-24*p+resp,4*p,12*p);
-    c.drawImage(T.head,-3.5*p,-32*p+resp,8*p,8*p);
-
-    // braço da frente (segura espada ou escudo)
-    const ang=anguloBraco(e), th=ang-.97;
-    c.save(); c.translate(sx,sy); c.rotate(th);
-    c.drawImage(T.armN,-2*p,-2*p,4*p,12*p); c.restore();
-    const maoX=sx+Math.cos(th+Math.PI/2)*9.5*p, maoY=sy+Math.sin(th+Math.PI/2)*9.5*p;
-
-    if(C.video.rastro && e.trail.length>1){
-        c.save(); c.globalCompositeOperation='lighter';
-        for(let i=1;i<e.trail.length;i++){
-            const a=i/e.trail.length, p0=e.trail[i-1], p1=e.trail[i];
-            c.beginPath(); c.moveTo(p0.bx,p0.by); c.lineTo(p0.tx,p0.ty); c.lineTo(p1.tx,p1.ty); c.lineTo(p1.bx,p1.by); c.closePath();
-            c.fillStyle=`rgba(150,240,255,${(a*.3).toFixed(3)})`; c.fill();
-        }
-        c.restore();
-    }
-
-    c.save(); c.translate(maoX,maoY); c.rotate(ang+1.55);
-    if(usaEscudo){ c.rotate(-ang-1.2); desenharEscudoDe(c,e,S,h/130); }
-    else desenharEspadaDe(c,e,S,h/130,true);
-    c.restore();
-
-    if(e.atacando && !usaEscudo){
-        const k=h/130, ar=ang+1.55;
-        e.trail.push({bx:maoX,by:maoY,
-            tx:maoX+Math.cos(ar-Math.PI/2)*118*k, ty:maoY+Math.sin(ar-Math.PI/2)*118*k});
-        if(e.trail.length>7) e.trail.shift();
-    } else if(e.trail.length){ e.trail.shift(); }
-
-    if(e.atacando && !usaEscudo){
-        const pr=clamp(1-(e.cooldownAtaque/9),0,1);
-        if(pr>.3&&pr<.75){
-            const k=(pr-.3)/.45;
-            c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=(1-k)*.55;
-            c.strokeStyle='rgba(150,240,255,1)'; c.lineWidth=h*.06*(1-k*.6); c.lineCap='round';
-            c.beginPath(); c.arc(h*.05,-h*.5,h*1.05,-1.5+k*2.2,-1.1+k*2.2); c.stroke();
-            c.restore();
-        }
-    }
-    c.restore();
-}
-
 function desenharCorpo(c,e){
     const S=SKINS[e.skin]||SKINS.guerreiro, h=e.height;
-    if(e.skin==='minecraft_azul'){ desenharMinecraft(c,e,S,h); return; }
+    if(typeof RENDERIZADORES_SKIN[e.skin]==='function'){ RENDERIZADORES_SKIN[e.skin](c,e,S,h); return; }
     const resp=Math.sin(tempo*.055+e.fase)*h*.006;
     const noAr = !e.noChao;
     const quadril={x:0,y:-h*.46+resp*.4};
@@ -1828,6 +1696,7 @@ function atualizarAnim(e){
 let emPartida=false, pausado=false, rafId=null, gameMode="bot", botDifficulty="fácil";
 let socket=null, isHost=false, salaID="", handshakeInterval=null;
 let shake=0, fim=null, introT=0, modoEdicao=false, telaAtual='screen-main';
+let impactoFinalDisparado=false, ultimoDashFx=0;
 let entradaAtual = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 'toque' : 'teclado';
 
 let jogador  = initEntidade({x:300, y:Y_CHAO-130, vx:0,vy:0,width:85,height:130,hp:100,noChao:true,
@@ -1838,7 +1707,7 @@ let oponente = initEntidade({x:1535,y:Y_CHAO-130, vx:0,vy:0,width:85,height:130,
     slotAtivo:1,atacando:false,cooldownAtaque:0,direcao:-1,skin:"cyber"});
 let inputs={left:false,right:false,jump:false};
 
-const previews=['guerreiro','cyber','mago','minecraft_azul'].map(s=>{
+const previews=['guerreiro','cyber','mago'].map(s=>{
     const e=initEntidade({x:0,y:0,width:85,height:130,hp:100,noChao:true,slotAtivo:1,
         atacando:false,cooldownAtaque:0,direcao:1,skin:s,mov:0});
     e.cv=$('prev-'+s); e.cx=e.cv?e.cv.getContext('2d'):null;
@@ -1867,6 +1736,7 @@ function showScreen(id){
     document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
     const hud=$('hud'), ctr=$('mobile-controls'), pb=$('btn-pausa');
     if(id!=='game'){
+        if(window.PvpEfeitos) PvpEfeitos.limpar();
         const el=$(id); if(el){ el.classList.remove('hidden'); el.scrollTop=0; }
         hud.classList.add('hidden'); pb.classList.add('hidden');
         if(!modoEdicao) ctr.classList.add('hidden');
@@ -1915,9 +1785,14 @@ function executarAtaque(entidade){
         const alcance=155;
         const hitX=entityDirectionX(entidade,alcance);
         const alvo=(entidade===jogador)?oponente:jogador;
+        const vaiAcertar = hitX+alcance>alvo.x && hitX<alvo.x+alvo.width &&
+            entidade.y+entidade.height>alvo.y && entityYCollision(entidade,alvo);
+        const golpeForte = entidade.slotAtivo===1 && (!entidade.noChao || (vaiAcertar && alvo.slotAtivo!==2 && alvo.hp<=8));
+        if(window.PvpEfeitos && entidade.slotAtivo===1 && C.video.rastro!==false){
+            PvpEfeitos.rastroEspada(entidade,{forte:golpeForte});
+        }
 
-        if(hitX+alcance>alvo.x && hitX<alvo.x+alvo.width &&
-           entidade.y+entidade.height>alvo.y && entityYCollision(entidade,alvo)){
+        if(vaiAcertar){
             if(alvo.slotAtivo===2){
                 /* ESCUDO EQUIPADO: anula 100% do dano */
                 const bx=entidade.direcao===1 ? Math.min(alvo.x+alvo.width*.4,entidade.x+entidade.width+70)
@@ -1941,6 +1816,15 @@ function executarAtaque(entidade){
                                           : Math.max(alvo.x+alvo.width*.6,entidade.x-70);
             const hy=alvo.y+alvo.height*.42;
             alvo.flash=1;
+            if(window.PvpEfeitos){
+                if(alvo.hp<=0){
+                    impactoFinalDisparado=true;
+                    PvpEfeitos.impactoFinal(hx,hy,{quantidade:36});
+                    PvpEfeitos.hitstopETremor({forte:true,tremor:C.video.tremor!==false});
+                } else {
+                    PvpEfeitos.danoRecebido(hx,hy,{critico:golpeForte,dir:entidade.direcao});
+                }
+            }
             if(C.video.tremor) shake=Math.max(shake,dano>4?15:7);
             faiscas(hx,hy,dano>4?26:12,dano>4?'255,236,190':'190,225,255',dano>4?1:.6);
             anel(hx,hy,'255,240,210');
@@ -1972,6 +1856,7 @@ function processarBotIA(){
 
     if(jogador.y<oponente.y-50 && Math.random()<chancePulo && oponente.noChao){
         oponente.vy=FORCA_PULO; oponente.noChao=false; somPulo();
+        if(window.PvpEfeitos) PvpEfeitos.propulsaoDash(oponente,'pulo');
     }
 }
 
@@ -2049,12 +1934,24 @@ function setupSocketEvents(){
             if(p.tipo==="sync"){
                 if(p.atacando&&!oponente.atacando){
                     somAtaque(); oponente.trail=[]; oponente.cooldownAtaque=9; oponente.atacando=true;
+                    if(window.PvpEfeitos && p.slotAtivo===1 && C.video.rastro!==false){
+                        PvpEfeitos.rastroEspada(oponente,{forte:!oponente.noChao});
+                    }
                 }
                 if(p.seuHp<jogador.hp){
                     const d=jogador.hp-p.seuHp;
                     somDano(); jogador.flash=1; vibrar(d>4?45:18);
                     if(C.video.tremor) shake=Math.max(shake,12);
                     const hx=jogador.x+jogador.width/2, hy=jogador.y+jogador.height*.42;
+                    if(window.PvpEfeitos){
+                        if(p.seuHp<=0){
+                            impactoFinalDisparado=true;
+                            PvpEfeitos.impactoFinal(hx,hy,{quantidade:36});
+                            PvpEfeitos.hitstopETremor({forte:true,tremor:C.video.tremor!==false});
+                        } else {
+                            PvpEfeitos.danoRecebido(hx,hy,{critico:d>4&&!oponente.noChao,dir:oponente.direcao});
+                        }
+                    }
                     faiscas(hx,hy,20,'255,236,190',.9); anel(hx,hy,'255,240,210');
                     textoDano(hx,hy-30,d,d>4);
                     sangrar(hx,hy,d>4?26:10,oponente.direcao,d>4?1:.6);
@@ -2086,6 +1983,8 @@ function startGame(){
     if(handshakeInterval){ clearInterval(handshakeInterval); handshakeInterval=null; }
     sortearClima();
     particulas=[]; flutuantes=[]; fim=null; shake=0; introT=0; pausado=false; acumRede=0;
+    impactoFinalDisparado=false; ultimoDashFx=0;
+    if(window.PvpEfeitos) PvpEfeitos.limpar();
 
     jogador.hp=100; oponente.hp=100;
     jogador.x = isHost?300:1535;  oponente.x = isHost?1535:300;
@@ -2133,6 +2032,13 @@ function encerrarPartida(venceu){
     const alvo = venceu?oponente:jogador;
     faiscas(alvo.x+alvo.width/2,alvo.y+alvo.height*.5,40,'255,220,170',1.4);
     matar(alvo,ultimoGolpe.dir,ultimoGolpe.dano);
+    if(window.PvpEfeitos){
+        if(!impactoFinalDisparado){
+            impactoFinalDisparado=true;
+            PvpEfeitos.impactoFinal(alvo.x+alvo.width/2,alvo.y+alvo.height*.45,{quantidade:36});
+            PvpEfeitos.hitstopETremor({forte:true,tremor:C.video.tremor!==false});
+        }
+    }
     venceu?somVitoria():somDerrota();
     vibrar(venceu?[30,60,30]:120);
 }
@@ -2162,7 +2068,7 @@ function desenharFim(c){
     c.fillText(usarToque()?"toque para voltar ao menu":"clique para voltar ao menu",0,66);
     c.restore();
 }
-function voltarDoFim(){ fim=null; particulas=[]; flutuantes=[]; showScreen('screen-main'); }
+function voltarDoFim(){ fim=null; particulas=[]; flutuantes=[]; if(window.PvpEfeitos) PvpEfeitos.limpar(); showScreen('screen-main'); }
 
 /* ==================================================================
    PÓS-PROCESSAMENTO
@@ -2214,12 +2120,19 @@ function posProcessar(c){
 function fisica(){
     if(jogador.cooldownAtaque>0){ jogador.cooldownAtaque--; if(jogador.cooldownAtaque===0) jogador.atacando=false; }
 
+    const prevVx=jogador.vx;
     if(inputs.left){ jogador.vx=-VEL_ANDAR; jogador.direcao=-1; }
     else if(inputs.right){ jogador.vx=VEL_ANDAR; jogador.direcao=1; }
     else jogador.vx=0;
 
+    if(window.PvpEfeitos && jogador.vx!==0 && Math.sign(jogador.vx)!==Math.sign(prevVx) && tempo-ultimoDashFx>=12){
+        ultimoDashFx=tempo;
+        PvpEfeitos.propulsaoDash(jogador,'dash');
+    }
+
     if(inputs.jump&&jogador.noChao){ jogador.vy=FORCA_PULO; jogador.noChao=false; somPulo();
-        poeira(jogador.x+jogador.width/2,Y_CHAO+4,5,1); }
+        poeira(jogador.x+jogador.width/2,Y_CHAO+4,5,1);
+        if(window.PvpEfeitos) PvpEfeitos.propulsaoDash(jogador,'pulo'); }
 
     jogador.vy+=GRAVIDADE; jogador.x+=jogador.vx; jogador.y+=jogador.vy;
 
@@ -2378,6 +2291,7 @@ function loopPrincipal(t){
     if(!ultimoT) ultimoT=t;
     let dt=t-ultimoT; ultimoT=t;
     if(dt>250) dt=250;
+    if(window.PvpEfeitos && (gameMode!=='online'||!!fim)) dt*=PvpEfeitos.obterFatorTempo();
 
     acumulador+=dt;
     let passos=0;
@@ -2723,9 +2637,120 @@ const ehCelular = (window.matchMedia && matchMedia('(any-pointer: coarse)').matc
                || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const elsSoCelular=[], elsSoOperador=[];
 function atualizarOperador(){
-    document.querySelectorAll('.loja-item[data-loja-id="'+SKIN_SO_ADM+'"]').forEach(card=>card.classList.toggle('hidden',!C.operador));
-    if(!C.operador) desequiparItensOperador();
-    elsSoOperador.forEach(el=>el.classList.toggle('hidden',!C.operador));
+    const on=C.operador===true && operadorPacoteAtivo;
+    document.querySelectorAll('[data-operador-injetado="1"]').forEach(card=>card.classList.toggle('hidden',!on));
+    if(!on) desequiparItensOperador();
+    elsSoOperador.forEach(el=>el.classList.toggle('hidden',!on));
+}
+
+function removerPacoteOperador(){
+    C.operador=false;
+    C.seloToken='';
+    seloTokenOperador='';
+    operadorPacoteAtivo=false;
+    const estilo=$('operador-css');
+    if(estilo) estilo.remove();
+    document.querySelectorAll('[data-operador-injetado="1"]').forEach(el=>el.remove());
+    IDS_OPERADOR.personagem.forEach(id=>{
+        delete LOJA_PERSONAGENS[id];
+        delete SKINS[id];
+        delete RENDERIZADORES_SKIN[id];
+        const idx=previews.findIndex(p=>p.skin===id);
+        if(idx>=0) previews.splice(idx,1);
+        if(C.skin===id){ C.skin='guerreiro'; jogador.skin='guerreiro'; }
+    });
+    IDS_OPERADOR.espada.forEach(id=>{
+        if(typeof ESPADAS!=='undefined') delete ESPADAS[id];
+        delete RENDERIZADORES_ESPADA[id];
+    });
+    IDS_OPERADOR.escudo.forEach(id=>{
+        if(typeof ESCUDOS!=='undefined') delete ESCUDOS[id];
+    });
+    IDS_OPERADOR.personagem=[];
+    IDS_OPERADOR.espada=[];
+    IDS_OPERADOR.escudo=[];
+    desequiparItensOperador();
+    atualizarOperador();
+    atualizarNomes();
+    atualizarLoja();
+    sincronizarUI();
+}
+
+function aplicarPacoteOperador(pacote){
+    removerPacoteOperador();
+    if(!pacote||!pacote.js) return;
+
+    if(pacote.css){
+        const st=document.createElement('style');
+        st.id='operador-css';
+        st.textContent=pacote.css;
+        document.head.appendChild(st);
+    }
+
+    const injetarCard=(painelId,html)=>{
+        if(!html) return;
+        const grid=document.querySelector('#'+painelId+' .skin-grid');
+        if(!grid) return;
+        grid.insertAdjacentHTML('beforeend',html);
+        const card=grid.lastElementChild;
+        if(card&&card.classList.contains('loja-item')){
+            card.setAttribute('data-operador-injetado','1');
+            card.addEventListener('click',()=>clicarItemLoja(card.dataset.lojaCat,card.dataset.lojaId));
+        }
+    };
+    injetarCard('loja-painel-personagem',pacote.html_personagem);
+    injetarCard('loja-painel-espada',pacote.html_espada);
+    injetarCard('loja-painel-escudo',pacote.html_escudo);
+
+    const host={
+        registrarPersonagem(id,lojaItem,paleta,renderFn){
+            LOJA_PERSONAGENS[id]=lojaItem;
+            SKINS[id]=paleta;
+            if(typeof renderFn==='function') RENDERIZADORES_SKIN[id]=renderFn;
+            IDS_OPERADOR.personagem.push(id);
+            const cv=$('prev-'+id);
+            if(cv&&!previews.some(p=>p.skin===id)){
+                const e=initEntidade({x:0,y:0,width:85,height:130,hp:100,noChao:true,slotAtivo:1,
+                    atacando:false,cooldownAtaque:0,direcao:1,skin:id,mov:0});
+                e.cv=cv; e.cx=cv.getContext('2d'); e.espera=rnd(60,200);
+                previews.push(e);
+            }
+        },
+        registrarEspada(id,espadaItem,renderFn){
+            if(typeof ESPADAS!=='undefined') ESPADAS[id]=espadaItem;
+            if(typeof renderFn==='function') RENDERIZADORES_ESPADA[id]=renderFn;
+            IDS_OPERADOR.espada.push(id);
+        },
+        registrarEscudo(id,escudoItem){
+            if(typeof ESCUDOS!=='undefined') ESCUDOS[id]=escudoItem;
+            IDS_OPERADOR.escudo.push(id);
+        },
+        getTempo:()=>tempo,
+        rastroAtivo:()=>!!C.video.rastro,
+        clamp,
+        anguloBraco,
+        desenharEspadaDe,
+        desenharEscudoDe
+    };
+
+    try{
+        const fn=new Function('host',pacote.js);
+        fn(host);
+    }catch(err){
+        console.error('[Operador] Falha ao inicializar pacote:',err);
+        removerPacoteOperador();
+        return;
+    }
+
+    C.operador=true;
+    C.seloToken=pacote.selo_token||'';
+    seloTokenOperador=C.seloToken;
+    operadorPacoteAtivo=true;
+    criarSprites();
+    atualizarOperador();
+    atualizarNomes();
+    atualizarLoja();
+    sincronizarUI();
 }
 
 function construirConfig(){
@@ -2859,7 +2884,7 @@ function resgatarCodigo(){
         msgCodigo(item.msgOff||'Código removido.'); $('codigo-input').value='';
         return;
     }
-    if(item.id!=='operador' && usados.includes(item.id)){ msgCodigo('Você já resgatou esse código.'); return; }
+    if(usados.includes(item.id)){ msgCodigo('Você já resgatou esse código.'); return; }
     item.aplicar(cod);
     if(!usados.includes(item.id)) usados.push(item.id);
     C.usados=usados.join(',');
@@ -2920,8 +2945,10 @@ function equiparLoja(cat,id){
     equiparJogador();
 }
 function desequiparItensOperador(){
+    if(!skinLiberada(C.skin)){ C.skin='guerreiro'; jogador.skin='guerreiro'; }
     ['espada','escudo'].forEach(cat=>{
-        if(equipadoLoja(cat)===SKIN_SO_ADM&&window.LaminaCoin) LaminaCoin.equipar(cat,'guerreiro');
+        const eq=equipadoLoja(cat);
+        if(!itemLiberado(cat,eq)&&window.LaminaCoin) LaminaCoin.equipar(cat,'guerreiro');
     });
     equiparJogador();
 }
@@ -3078,7 +3105,7 @@ function montarSnapshotNuvem(){
         itens: { skins: loja.personagens, armas: loja.espadas, escudos: loja.escudos },
         equipados: { personagem: C.skin||'guerreiro', arma: loja.espada, escudo: loja.escudo },
         missoes: mis,
-        configuracoes: JSON.parse(JSON.stringify(C))
+        configuracoes: Object.assign({}, JSON.parse(JSON.stringify(C)), { operador:false, seloToken:'' })
     };
 }
 
@@ -3093,8 +3120,17 @@ function agendarSyncNuvem(){
     },400);
 }
 
-function hidratarDaNuvem(perfil){
+async function hidratarDaNuvem(perfil){
     if(!perfil) return;
+    if(perfil.operador===true&&window.PvpNuvem&&PvpNuvem.carregarPacoteOperador){
+        const rOp=await PvpNuvem.carregarPacoteOperador();
+        if(rOp.ok&&rOp.dados) aplicarPacoteOperador(rOp.dados);
+        else removerPacoteOperador();
+    } else {
+        removerPacoteOperador();
+    }
+    const eraOp=operadorPacoteAtivo;
+    const tokenOp=seloTokenOperador;
     const temProgressoNuvem = (perfil.moedas||0)>0
         || (perfil.vitorias_multiplayer||0)>0 || (perfil.vitorias_bot_1||0)>0
         || (perfil.vitorias_bot_2||0)>0 || (perfil.vitorias_bot_3||0)>0
@@ -3108,6 +3144,8 @@ function hidratarDaNuvem(perfil){
             if(perfil.configuracoes&&typeof perfil.configuracoes==='object'){
                 fundir(C, perfil.configuracoes);
             }
+            C.operador=eraOp;
+            C.seloToken=tokenOp;
             if(window.LaminaCoin){
                 const it=perfil.itens||{};
                 const eq=perfil.equipados||{};
@@ -3127,6 +3165,8 @@ function hidratarDaNuvem(perfil){
                 Missoes.hidratar(perfil.missoes);
             }
         }
+        C.operador=eraOp;
+        C.seloToken=tokenOp;
         if(perfil.nome) C.nome=String(perfil.nome).replace(/\u2714\uFE0F?/g,'').trim();
         if(perfil.idade!=null) C.idade=perfil.idade;
         if(perfil.menor_16) C.menor16=true;
@@ -3356,7 +3396,7 @@ async function inicializarServicosNuvem(){
     try{
         const sess=await PvpNuvem.iniciarSessao();
         if(sess&&sess.perfil){
-            hidratarDaNuvem(sess.perfil);
+            await hidratarDaNuvem(sess.perfil);
             await sincronizarFirebaseComNuvem();
             await iniciarEscutaSocial();
             if(sess.precisaIdade){
@@ -3406,8 +3446,8 @@ if($('conta-cad-id')){
 }
 
 async function finalizarPosLoginNuvem(res){
-    if(res&&res.dados&&res.dados.perfil) hidratarDaNuvem(res.dados.perfil);
-    else if(window.PvpNuvem&&PvpNuvem.perfil) hidratarDaNuvem(PvpNuvem.perfil);
+    if(res&&res.dados&&res.dados.perfil) await hidratarDaNuvem(res.dados.perfil);
+    else if(window.PvpNuvem&&PvpNuvem.perfil) await hidratarDaNuvem(PvpNuvem.perfil);
     await sincronizarFirebaseComNuvem();
     await iniciarEscutaSocial();
     atualizarContaUI();
@@ -3626,6 +3666,7 @@ if($('btn-conta-sincronizar')){
 
 if($('btn-conta-sair')){
     $('btn-conta-sair').addEventListener('click', async ()=>{
+        removerPacoteOperador();
         if(window.PvpNuvem) await PvpNuvem.sair();
         if(window.PvpFirebaseAuth) await PvpFirebaseAuth.sair();
         dadosAmigosCache={ amigos:[], recebidos:[], enviados:[] };

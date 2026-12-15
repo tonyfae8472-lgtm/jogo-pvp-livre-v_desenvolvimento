@@ -18,6 +18,7 @@ const ARQUIVOS_JS = [
   'scripts/missoes.js',
   'scripts/espada.js',
   'scripts/escudo.js',
+  'scripts/efeitos.js',
   'scripts/script.js'
 ];
 

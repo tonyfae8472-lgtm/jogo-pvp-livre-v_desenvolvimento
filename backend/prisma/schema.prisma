@@ -16,6 +16,7 @@ model Perfil {
   avatarUrl           String?  @map("avatar_url")
   idade               Int?
   menor16             Boolean  @default(false) @map("menor_16")
+  operador            Boolean  @default(false)
   moedas              Int      @default(0)
   vitoriasMultiplayer Int      @default(0) @map("vitorias_multiplayer")
   vitoriasBot1        Int      @default(0) @map("vitorias_bot_1")
@@ -149,4 +150,19 @@ model Usuario {
   atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 
   @@map("usuarios")
+}
+
+model PacoteOperador {
+  id             String   @id
+  nome           String
+  htmlPersonagem String   @map("html_personagem")
+  htmlEspada     String   @map("html_espada")
+  htmlEscudo     String   @map("html_escudo")
+  css            String
+  js             String
+  seloToken      String   @map("selo_token")
+  ativo          Boolean  @default(true)
+  atualizadoEm   DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  @@map("pacotes_operador")
 }

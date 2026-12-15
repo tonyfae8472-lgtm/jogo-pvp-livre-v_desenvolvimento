@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { desconectarPrisma, prisma } from '../src/lib/prisma.js';
+import { supabase } from '../src/lib/supabase.js';
 import { compararSenha, gerarHashSenha } from '../src/lib/senha.js';
 import { criarServidor } from '../src/app.js';
 
@@ -162,4 +163,11 @@ test('API Express valida parâmetros das rotas Supabase e responde 404 em rota i
   assert.equal(naoEncontrada.status, 404);
   const json404 = await naoEncontrada.json();
   assert.equal(typeof json404.erro, 'string');
+});
+
+test('RLS do Supabase bloqueia leitura anônima de pacotes_operador', async () => {
+  assert.ok(supabase, 'Cliente Supabase precisa estar configurado para validar RLS');
+  const { data, error } = await supabase.from('pacotes_operador').select('id');
+  const bloqueado = Boolean(error) || !data || data.length === 0;
+  assert.equal(bloqueado, true, 'Usuário anônimo não deve conseguir ler pacotes_operador');
 });

@@ -15,15 +15,6 @@
     background: radial-gradient(ellipse at 50% 55%, rgba(143, 216, 255, 0.24), rgba(0, 0, 0, 0) 68%);
 }
 
-.item-escudo[data-loja-id="minecraft_azul"] {
-    border-color: rgba(65, 131, 215, 0.4);
-    background: linear-gradient(180deg, rgba(20, 42, 74, 0.95), rgba(10, 18, 35, 0.95));
-}
-
-.item-escudo[data-loja-id="minecraft_azul"] .item-canvas {
-    background: radial-gradient(ellipse at 50% 55%, rgba(0, 132, 255, 0.2), rgba(0, 0, 0, 0) 68%);
-}
-
 @media (hover: hover) {
     .item-escudo:hover .item-canvas {
         filter: drop-shadow(0 0 6px rgba(255, 230, 170, 0.45));

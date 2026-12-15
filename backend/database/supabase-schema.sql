@@ -16,6 +16,7 @@ create table if not exists public.perfis (
   avatar_url           text,
   idade                int  check (idade is null or (idade between 5 and 120)),
   menor_16             boolean not null default false,
+  operador             boolean not null default false,
 
   moedas               int not null default 0 check (moedas >= 0),
   vitorias_multiplayer int not null default 0 check (vitorias_multiplayer >= 0),
@@ -52,6 +53,13 @@ create or replace function public.perfis_protege()
 returns trigger language plpgsql as $$
 begin
   new.atualizado_em := now();
+
+  -- Somente SQL Editor / service role (auth.uid() nulo) pode conceder ou alterar operador
+  if tg_op = 'INSERT' and auth.uid() is not null then
+    new.operador := false;
+  elsif tg_op = 'UPDATE' and auth.uid() is not null then
+    new.operador := old.operador;
+  end if;
 
   -- Idade só pode ser definida uma vez (admin via SQL Editor, com auth.uid() nulo, pode alterar)
   if tg_op = 'UPDATE' and auth.uid() is not null and old.idade is not null then
@@ -346,6 +354,34 @@ create table if not exists public.usuarios (
 );
 
 alter table public.usuarios enable row level security;
+
+-- ---------------------------------------------------------------------
+-- 9. PACOTE EXCLUSIVO DE OPERADOR (pacotes_operador)
+-- ---------------------------------------------------------------------
+create table if not exists public.pacotes_operador (
+  id              text primary key,
+  nome            text not null,
+  html_personagem text not null,
+  html_espada     text not null,
+  html_escudo     text not null,
+  css             text not null,
+  js              text not null,
+  selo_token      text not null,
+  ativo           boolean not null default true,
+  atualizado_em   timestamptz not null default now()
+);
+
+alter table public.pacotes_operador enable row level security;
+drop policy if exists pacotes_operador_select on public.pacotes_operador;
+create policy pacotes_operador_select on public.pacotes_operador
+  for select to authenticated
+  using (
+    ativo = true
+    and exists (
+      select 1 from public.perfis p
+      where p.id = auth.uid() and p.operador = true
+    )
+  );
 
 -- ---------------------------------------------------------------------
 -- EXEMPLOS DE PUNIÇÃO (execute à parte quando precisar):

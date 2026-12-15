@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { dirname, join, resolve } from 'node:path';
@@ -73,10 +74,10 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
   }
 
   for (const rota of [
-    '/css/style.css', '/css/nuvem.css',
+    '/css/style.css', '/css/nuvem.css', '/css/efeitos.css',
     '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
     '/scripts/moeda.js', '/scripts/missoes.js',
-    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/script.js',
+    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/script.js',
     '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'
   ]) {
     const resp = await fetch(`${baseUrl}${rota}`);
@@ -103,4 +104,46 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   const cfg = await readFile(join(raizFrontend, 'pages/configuracoes.html'), 'utf8');
   assert.ok(cfg.includes('id="cfg-abas"'));
   assert.ok(cfg.includes('id="cfg-corpo"'));
+});
+
+test('pacote exclusivo de operador não existe no frontend nem no bundle público', async () => {
+  assert.equal(existsSync(join(raizFrontend, 'css/celo.css')), false, 'celo.css não deve existir no frontend');
+
+  const cliente = await readFile(join(raizFrontend, 'scripts/supabase-client.js'), 'utf8');
+  assert.match(cliente, /carregarPacoteOperador/);
+
+  const motor = await readFile(join(raizFrontend, 'scripts/script.js'), 'utf8');
+  assert.match(motor, /aplicarPacoteOperador/);
+
+  const proibidos = [
+    ['minecraft', 'azul'].join('_'),
+    ['MC', 'PAL'].join('_'),
+    ['MC', 'TEX'].join('_'),
+    ['mc', 'Espada'].join(''),
+    ['desenhar', 'Minecraft'].join(''),
+    ['celo', 'css'].join('.'),
+    ['Espada', 'de', 'Diamante'].join(' '),
+    ['Escudo', 'Azul'].join(' '),
+    ['539042d3', '1bdb243a'].join('')
+  ];
+
+  const arquivos = [];
+  for (const pasta of ['scripts', 'pages', 'css', 'dist']) {
+    const dir = join(raizFrontend, pasta);
+    if (!existsSync(dir)) continue;
+    for (const nome of await readdir(dir)) {
+      if (/\.(js|html|css)$/i.test(nome)) arquivos.push(join(dir, nome));
+    }
+  }
+  for (const extra of ['index.html', 'sw.js']) {
+    const caminho = join(raizFrontend, extra);
+    if (existsSync(caminho)) arquivos.push(caminho);
+  }
+
+  for (const caminho of arquivos) {
+    const conteudo = await readFile(caminho, 'utf8');
+    for (const termo of proibidos) {
+      assert.equal(conteudo.includes(termo), false, `Termo restrito encontrado em ${caminho}`);
+    }
+  }
 });

@@ -1,7 +1,7 @@
 /* =====================================================================
    PvP Livre — Service Worker (PWA instalável + cache offline do shell)
    ===================================================================== */
-const CACHE_NAME = 'pvp-livre-pwa-v2';
+const CACHE_NAME = 'pvp-livre-pwa-v3';
 
 const APP_SHELL = [
   './',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './icons/icon.svg',
   './css/style.css',
   './css/nuvem.css',
+  './css/efeitos.css',
   './pages/jogo.html',
   './pages/hud.html',
   './pages/controles-mobile.html',
@@ -31,6 +32,7 @@ const APP_SHELL = [
   './scripts/missoes.js',
   './scripts/espada.js',
   './scripts/escudo.js',
+  './scripts/efeitos.js',
   './scripts/script.js'
 ];
 

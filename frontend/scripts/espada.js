@@ -29,14 +29,6 @@ const ESPADAS = {
         descricao: 'Forjada com a luz do amanhecer',
         preco: 55,
         paleta: { ouro:'#ffcf3a', couro:'#7a3b10', emissivo:'#ffb347' }
-    },
-    minecraft_azul: {
-        nome: 'Espada de Diamante',
-        descricao: 'Exclusiva de operador',
-        preco: 0,
-        soOperador: true,
-        pixel: true,
-        paleta: { ouro:'#05ffff', couro:'#0b2a7a', emissivo:'#4de0ff' }
     }
 };
 
