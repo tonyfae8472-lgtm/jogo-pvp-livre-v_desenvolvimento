@@ -1,0 +1,139 @@
+"use strict";
+
+// =========================================================================
+// 9. MOTOR DE DECISÃO E ORQUESTRADOR MULTI-PERGUNTA
+// =========================================================================
+function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
+  const norm = normalizar(perguntaParte);
+  const palavras = norm.split(" ").filter(Boolean);
+
+  if (!modoMultiplo) {
+    const resNome = verificarCapturaNome(perguntaParte, norm);
+    if (resNome) return resNome;
+  }
+
+  const resCalc = resolverMatematica(perguntaParte, norm);
+  if (resCalc) return resCalc;
+
+  const resSaud = responderSaudacaoComRelogio(norm);
+  if (resSaud) return resSaud;
+
+  const resResumoChat = verificarPedidoResumoConversa(norm);
+  if (resResumoChat) return resResumoChat;
+
+  const respHist = verificarPedidoSobreHistorico(norm);
+  if (respHist) return respHist;
+
+  const limite = checarSegurancaLimites(norm);
+  if (limite) return { intentId: limite, tag: "Limite do Assistente", tipoTag: "limit", texto: escolherVariacao(limite) };
+
+  if (verificarPerguntaIdentidade(norm)) return { intentId: "quem_e_voce", tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
+
+  if (!modoMultiplo && verificarReacaoCurta(norm, palavras)) return responderReacaoPositiva();
+
+  const cont = verificarContinuacaoContextual(norm, palavras);
+  if (cont) { ultimoTopicoBase = cont.topicoUsado; return cont; }
+
+  let pred = redeNeural.prever(perguntaParte);
+  let usouContexto = false;
+
+  if (pred.intent && pred.intent.startsWith("limite_") && ehPerguntaTutorialOuDuvida(norm)) {
+    const alt = pred.ranking.find((r) => !r.intent.startsWith("limite_"));
+    if (alt && alt.confianca >= 0.14) pred = { intent: alt.intent, confianca: Math.max(alt.confianca, 0.35), ranking: pred.ranking };
+  }
+
+  if (!modoMultiplo && palavras.length <= 5 && ultimoTopicoBase && BASE[ultimoTopicoBase] && /^(e |mas |mais |tambem |tbm |sobre |dele|dela|disso|nisso|la|nele|qual|quais|como)/.test(norm) && pred.confianca < 0.56) {
+    const predCtx = redeNeural.prever(`${BASE[ultimoTopicoBase].titulo} ${perguntaParte}`);
+    if (predCtx.confianca > pred.confianca + 0.08) { pred = predCtx; usouContexto = true; }
+  }
+
+  const limiar = palavras.length <= 2 ? 0.33 : 0.27;
+  if (!pred.intent || pred.confianca < limiar) {
+    const termo = extrairTermoDesconhecido(perguntaParte);
+    const textoFallback = termo
+      ? escolherVariacao("fallback_natural_com_termo", { termo })
+      : escolherVariacao("fallback_natural_geral");
+    const dica = !modoMultiplo && ultimoTopicoBase && BASE[ultimoTopicoBase]
+      ? `\n\nSe ainda estiver falando sobre **${BASE[ultimoTopicoBase].titulo}**, você pode pedir *"detalha mais"* ou *"resume isso"*.`
+      : "";
+    return {
+      intentId: "fora_mapeamento",
+      tag: "Não mapeado",
+      tipoTag: "undefined-topic",
+      texto: textoFallback + dica
+    };
+  }
+
+  const intent = pred.intent;
+  if (intent === "quem_e_voce") return { intentId: intent, tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
+  if (intent === "reacao_positiva") return responderReacaoPositiva();
+  if (intent === "saudacao") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("saudacao_certa") };
+  if (intent === "agradecimento") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("agradecimento") };
+  if (intent === "desculpa_usuario") return { intentId: intent, tag: "Conversa Saudável", tipoTag: "friendly", texto: escolherVariacao("desculpa_usuario") };
+  if (intent.startsWith("limite_") && RESPOSTAS_VARIAVEIS[intent]) return { intentId: intent, tag: "Limite do Assistente", tipoTag: "limit", texto: escolherVariacao(intent) };
+  if (INDEFINIDOS[intent]) return { intentId: intent, tag: INDEFINIDOS[intent].titulo, tipoTag: "undefined-topic", texto: escolherDeLista(intent, INDEFINIDOS[intent].respostas) };
+
+  if (BASE[intent]) {
+    ultimoTopicoBase = intent;
+    const entrada = BASE[intent];
+    const pediuCurto = modoMultiplo || /\b(resumo|resume|resumir|rapido|curto)\b/.test(norm);
+    const textoFinal =
+      intent === "resumo_jogo" ? escolherDeLista("resumo_jogo_res", entrada.resumos)
+      : intent === "detalhado_jogo" ? escolherDeLista("detalhado_jogo_det", entrada.detalhados)
+      : pediuCurto ? escolherDeLista(intent + "_res", entrada.resumos)
+      : escolherDeLista(intent + "_det", entrada.detalhados);
+
+    const tipoBadge = (intent === "calculadora_info" || intent === "loja_precos") ? "calc" : (usouContexto ? "context" : "");
+    return { intentId: intent, tag: usouContexto ? `${entrada.titulo} • Contexto` : entrada.titulo, tipoTag: tipoBadge, texto: textoFinal };
+  }
+
+  return {
+    intentId: "fora_mapeamento",
+    tag: "Não mapeado",
+    tipoTag: "undefined-topic",
+    texto: escolherVariacao("fallback_natural_geral")
+  };
+}
+
+function responderMensagem(perguntaOriginal) {
+  if (verificarDesrespeito(perguntaOriginal)) {
+    return { tags: [{ texto: "Conversa Saudável", tipo: "danger" }], isWarning: true, bloquearMemoria: true, texto: escolherVariacao("filtro_desrespeito") };
+  }
+
+  const partes = dividirPerguntas(perguntaOriginal);
+  if (partes.length <= 1) {
+    const res = responderUnicaPergunta(partes[0], false);
+    const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId);
+    return { tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque };
+  }
+
+  const resultados = [], vistos = new Set();
+  let temSaudacao = false;
+  for (const parte of partes) {
+    const res = responderUnicaPergunta(parte, true);
+    if (res.intentId === "saudacao") { temSaudacao = true; continue; }
+    if (res.intentId !== "fora_mapeamento" && res.intentId !== "calculo_matematica" && vistos.has(res.intentId)) continue;
+    vistos.add(res.intentId);
+    resultados.push(res);
+  }
+
+  if (!resultados.length) {
+    const res = responderUnicaPergunta(partes[0], false);
+    return { tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) };
+  }
+  if (resultados.length === 1) {
+    const u = resultados[0];
+    const rel = obterInfoRelogio();
+    const prefixo = temSaudacao ? `${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! ` : "";
+    return { tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) };
+  }
+
+  const rel = obterInfoRelogio();
+  const tags = [{ texto: `${resultados.length} Perguntas`, tipo: "multi" }];
+  const blocos = temSaudacao ? [`${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! Respondendo a todas as suas perguntas:`] : [];
+  resultados.forEach((res, idx) => {
+    tags.push({ texto: res.tag, tipo: res.tipoTag });
+    blocos.push(`**${idx + 1}. ${res.tag}**\n${res.texto}`);
+  });
+  return { tags, isWarning: false, texto: aplicarToqueDinamicoFinal(blocos.join("\n---DIV---\n"), "multi") };
+}

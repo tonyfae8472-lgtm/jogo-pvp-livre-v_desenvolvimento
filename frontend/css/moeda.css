@@ -49,8 +49,8 @@
 /* ---------- visor no canto superior esquerdo (menu principal e loja) ---------- */
 .moeda-hud {
     position: absolute;
-    top: calc(var(--ui) * 0.8);
-    left: calc(var(--ui) * 0.9);
+    top: calc(var(--ui) * 0.75 + var(--sat));
+    left: calc(var(--ui) * 0.9 + var(--sal));
     z-index: 150;
     display: flex;
     align-items: center;
@@ -118,4 +118,126 @@
     .moeda-nome {
         display: none;
     }
+    .btn-suporte-ia {
+        top: calc(var(--ui) * 3.25 + var(--sat));
+        font-size: calc(var(--ui) * 0.86);
+        padding: calc(var(--ui) * 0.34) calc(var(--ui) * 0.72);
+    }
+}
+
+/* ==================================================================
+   BOTÃO DE SUPORTE 24H ABAIXO DAS MOEDAS E MODAL DA IA
+   ================================================================== */
+.btn-suporte-ia {
+    position: absolute;
+    top: calc(var(--ui) * 3.55 + var(--sat));
+    left: calc(var(--ui) * 0.9 + var(--sal));
+    z-index: 150;
+    min-width: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ui) * 0.48);
+    padding: calc(var(--ui) * 0.42) calc(var(--ui) * 0.86);
+    border-radius: calc(var(--ui) * 0.65);
+    border: 1.5px solid rgba(255, 215, 95, 0.55);
+    background: linear-gradient(180deg, rgba(36, 46, 62, 0.94) 0%, rgba(16, 22, 32, 0.96) 100%);
+    box-shadow: 0 calc(var(--ui) * 0.25) calc(var(--ui) * 0.85) rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 240, 168, 0.2);
+    color: #fff0a8;
+    font-family: inherit;
+    font-size: calc(var(--ui) * 0.96);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+.btn-suporte-ia:hover {
+    transform: translateY(-1px);
+    border-color: #ffd75f;
+    filter: brightness(1.1);
+}
+
+.btn-suporte-ia:active {
+    transform: translateY(1px);
+}
+
+.btn-suporte-ia.hidden,
+.painel-suporte.hidden {
+    display: none !important;
+}
+
+.suporte-ia-icone {
+    font-size: 1.08em;
+    line-height: 1;
+}
+
+.painel-suporte {
+    position: absolute;
+    inset: 0;
+    z-index: 320;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--ui) * 1.1);
+    background: rgba(5, 8, 13, 0.78);
+    backdrop-filter: blur(6px);
+}
+
+.suporte-modal-caixa {
+    width: min(1020px, 95%);
+    height: min(680px, 90%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: calc(var(--ui) * 0.9);
+    border: 1.5px solid rgba(255, 215, 95, 0.45);
+    background: #0b0f14;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.8);
+}
+
+.suporte-modal-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--ui) * 0.55) calc(var(--ui) * 0.95);
+    background: linear-gradient(180deg, rgba(24, 32, 44, 0.98) 0%, rgba(15, 20, 28, 0.98) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.suporte-modal-titulo {
+    color: #fff0a8;
+    font-size: calc(var(--ui) * 0.95);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.suporte-btn-fechar {
+    appearance: none;
+    min-width: 0;
+    margin: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: calc(var(--ui) * 0.4);
+    background: rgba(255, 255, 255, 0.08);
+    color: #eef2f7;
+    font-size: calc(var(--ui) * 1.0);
+    font-weight: 700;
+    line-height: 1;
+    padding: calc(var(--ui) * 0.35) calc(var(--ui) * 0.65);
+    cursor: pointer;
+}
+
+.suporte-btn-fechar:hover {
+    background: rgba(224, 82, 82, 0.3);
+    border-color: rgba(224, 82, 82, 0.7);
+}
+
+.suporte-iframe {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #0b0f14;
 }

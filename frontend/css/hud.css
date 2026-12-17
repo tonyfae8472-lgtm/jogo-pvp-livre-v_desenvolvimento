@@ -1,6 +1,7 @@
 /* ---------- HUD ---------- */
 #hud{position:absolute;z-index:50;pointer-events:none;display:flex;justify-content:space-between;
-    left:calc(var(--jx) + var(--jw)*.055);top:calc(var(--jy) + var(--jh)*.03);width:calc(var(--jw)*.89)}
+    left:calc(var(--jx) + var(--jw)*.045 + var(--sal));top:calc(var(--jy) + var(--jh)*.03 + var(--sat));
+    width:calc(var(--jw)*.91 - var(--sal) - var(--sar))}
 .player-info{width:42%;background:linear-gradient(180deg,rgba(10,14,20,.72),rgba(6,9,13,.55));
     padding:calc(var(--ui)*.5) calc(var(--ui)*.65);border-radius:12px;
     border:1px solid rgba(255,255,255,.12);
@@ -18,9 +19,20 @@
 .slot.active{border-color:#ffcf74;background:rgba(255,195,90,.2);
     box-shadow:0 0 16px rgba(255,190,80,.5);filter:none}
 
+#p1-s1,#p1-s2{pointer-events:auto;cursor:pointer}
+
 #btn-pausa{position:absolute;z-index:60;left:50%;transform:translateX(-50%);
-    top:calc(var(--jy) + var(--jh)*.03);min-width:0;width:calc(var(--ui)*2.4);height:calc(var(--ui)*2.4);
-    padding:0;font-size:calc(var(--ui)*1.05);border-radius:50%;opacity:.8}
-#fps{position:absolute;z-index:60;right:calc(var(--jx) + 8px);bottom:calc(var(--jy) + 6px);
+    top:calc(var(--jy) + var(--jh)*.03 + var(--sat));min-width:0;margin:0;width:calc(var(--ui)*2.4);height:calc(var(--ui)*2.4);
+    padding:0;font-size:calc(var(--ui)*1.05);border-radius:50%;opacity:.82}
+.btn-tela-cheia{position:absolute;z-index:150;top:calc(var(--ui)*.75 + var(--sat) + var(--ui)*2.8);
+    right:calc(var(--ui)*.9 + var(--sar));min-width:0;margin:0;width:calc(var(--ui)*2.25);height:calc(var(--ui)*2.25);
+    padding:0;border-radius:50%;font-size:calc(var(--ui)*1.02);opacity:.88;
+    display:inline-flex;align-items:center;justify-content:center}
+.btn-tela-cheia.ativo{border-color:rgba(255,205,105,.9);color:#ffcf74}
+#game-container[data-tela="game"] .btn-tela-cheia{z-index:60;
+    top:calc(var(--jy) + var(--jh)*.03 + var(--sat) + var(--ui)*2.75);
+    left:50%;right:auto;transform:translateX(-50%);width:calc(var(--ui)*2.05);height:calc(var(--ui)*2.05);
+    font-size:calc(var(--ui)*.92);opacity:.72}
+#fps{position:absolute;z-index:60;right:calc(var(--jx) + 8px + var(--sar));bottom:calc(var(--jy) + 6px + var(--sab));
     font:600 calc(var(--ui)*.8)/1 ui-monospace,Menlo,Consolas,monospace;color:#8effc4;
     text-shadow:0 1px 4px #000;pointer-events:none}

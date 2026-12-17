@@ -1,0 +1,290 @@
+"use strict";
+
+// =========================================================================
+// 10. INTERFACE, COTA SUPABASE E RENDERIZAÇÃO SEGURA (PROTEGE XSS E HTML)
+// =========================================================================
+const chatMessages = document.getElementById("chatMessages");
+const chatForm = document.getElementById("chatForm");
+const userInput = document.getElementById("userInput");
+const btnSend = chatForm ? chatForm.querySelector(".btn-send") : null;
+const btnClear = document.getElementById("btnClear");
+const btnVoltarJogo = document.getElementById("btnVoltarJogo");
+const quotaBadge = document.getElementById("quotaBadge");
+
+let processandoEnvio = false;
+let cotaBloqueada = false;
+let promessaBaseConhecimento = null;
+
+function sincronizarBaseConhecimentoInicial() {
+  if (promessaBaseConhecimento) return promessaBaseConhecimento;
+  if (
+    window.PvpBaseConhecimentoSupabase &&
+    typeof window.PvpBaseConhecimentoSupabase.sincronizarDoSupabase === "function"
+  ) {
+    promessaBaseConhecimento = window.PvpBaseConhecimentoSupabase
+      .sincronizarDoSupabase()
+      .catch(() => null);
+  } else {
+    promessaBaseConhecimento = Promise.resolve(null);
+  }
+  return promessaBaseConhecimento;
+}
+
+function formatarNumero(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR");
+}
+
+function formatarDataPtBr(iso) {
+  if (!iso || typeof iso !== "string") return "próximo ciclo";
+  const partes = iso.slice(0, 10).split("-");
+  if (partes.length !== 3) return iso;
+  return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
+
+function atualizarBadgeCota(cota) {
+  if (!quotaBadge || !cota) return;
+  quotaBadge.classList.remove("alerta", "bloqueado");
+
+  if (cota.motivo === "SEM_CONEXAO") {
+    quotaBadge.textContent = "Cota: Offline (bloqueado)";
+    quotaBadge.title = "Conexão necessária com o Supabase para validar seus tokens.";
+    quotaBadge.classList.add("bloqueado");
+    return;
+  }
+
+  const restDia = Math.max(0, Number(cota.restanteDia ?? 0));
+  const restSem = Math.max(0, Number(cota.restanteSemana ?? 0));
+  const limDia = Number(cota.limiteDia ?? 10000);
+  const limSem = Number(cota.limiteSemana ?? 100000);
+
+  quotaBadge.textContent =
+    `Dia: ${formatarNumero(restDia)}/${formatarNumero(limDia)} • ` +
+    `Sem: ${formatarNumero(restSem)}/${formatarNumero(limSem)}`;
+  quotaBadge.title =
+    `Usados hoje: ${formatarNumero(cota.tokensDia)} | ` +
+    `Semana: ${formatarNumero(cota.tokensSemana)} | ` +
+    `Reset semanal em ${formatarDataPtBr(cota.proximoResetSemana)}`;
+
+  if (cota.bloqueado) {
+    quotaBadge.classList.add("bloqueado");
+  } else if (restDia <= limDia * 0.2 || restSem <= limSem * 0.2) {
+    quotaBadge.classList.add("alerta");
+  }
+}
+
+function definirEstadoBloqueio(cota) {
+  const bloqueioPorLimite =
+    Boolean(cota && cota.bloqueado) &&
+    (cota.motivo === "LIMITE_DIARIO" || cota.motivo === "LIMITE_SEMANAL");
+
+  cotaBloqueada = bloqueioPorLimite;
+
+  if (userInput) {
+    userInput.disabled = bloqueioPorLimite || processandoEnvio;
+    if (bloqueioPorLimite) {
+      userInput.placeholder =
+        cota.motivo === "LIMITE_SEMANAL"
+          ? `Limite semanal de 100.000 tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetSemana)}.`
+          : `Limite diário de 10.000 tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetDia)}.`;
+    } else {
+      userInput.placeholder = "Mande sua dúvida sobre o PVP Livre ou alguma conta...";
+    }
+  }
+  if (btnSend) {
+    btnSend.disabled = bloqueioPorLimite || processandoEnvio;
+  }
+}
+
+function mensagemBloqueio(cota) {
+  if (!cota) return "Não foi possível validar sua cota de suporte agora.";
+  if (cota.motivo === "LIMITE_SEMANAL") {
+    return (
+      `Você atingiu o limite semanal de **100.000 tokens** antes de completar os 7 dias da semana.\n\n` +
+      `Sua cota permanecerá bloqueada até **${formatarDataPtBr(cota.proximoResetSemana)}**, ` +
+      `quando os **10.000 tokens diários** e os **100.000 tokens semanais** serão restaurados automaticamente.`
+    );
+  }
+  if (cota.motivo === "LIMITE_DIARIO") {
+    return (
+      `Você atingiu o limite diário de **10.000 tokens** do suporte hoje.\n\n` +
+      `Volte em **${formatarDataPtBr(cota.proximoResetDia)}** para receber mais 10.000 tokens diários ` +
+      `(restam **${formatarNumero(cota.restanteSemana)}** tokens no seu saldo semanal).`
+    );
+  }
+  return (
+    cota.erro ||
+    "Não foi possível conectar ao Supabase para validar sua cota de tokens. Verifique sua internet e tente novamente."
+  );
+}
+
+function escaparHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function formatarTextoSeguro(str) {
+  return escaparHtml(str)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`(.+?)`/g, "<code>$1</code>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/\n---DIV---\n/g, '<hr class="multi-divider">')
+    .replace(/\n/g, "<br>");
+}
+
+function adicionarMensagem(autor, texto, tags = [], isWarning = false) {
+  const row = document.createElement("div");
+  row.className = `msg-row ${autor}`;
+
+  const sender = document.createElement("div");
+  sender.className = "msg-sender";
+  sender.textContent = autor === "bot" ? "Assistente PVP Livre" : (nomeUsuario || "Você");
+  row.appendChild(sender);
+
+  const bubble = document.createElement("div");
+  bubble.className = isWarning ? "bubble warning-bubble" : "bubble";
+
+  if (autor === "bot" && tags.length) {
+    const metaRow = document.createElement("div");
+    metaRow.className = "meta-row";
+    for (const t of tags) {
+      const badge = document.createElement("span");
+      badge.className = `meta-tag ${t.tipo || ""}`.trim();
+      badge.textContent = t.texto;
+      metaRow.appendChild(badge);
+    }
+    bubble.appendChild(metaRow);
+  }
+
+  const body = document.createElement("div");
+  body.innerHTML = autor === "bot" ? formatarTextoSeguro(texto) : escaparHtml(texto);
+  bubble.appendChild(body);
+
+  row.appendChild(bubble);
+  chatMessages.appendChild(row);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function sincronizarCotaInicial(mostrarAvisoSeBloqueado) {
+  if (!window.PvpSuporteCotas) return;
+  const cota = await window.PvpSuporteCotas.consultarCota();
+  atualizarBadgeCota(cota);
+  definirEstadoBloqueio(cota);
+  if (mostrarAvisoSeBloqueado && cota.bloqueado) {
+    adicionarMensagem(
+      "bot",
+      mensagemBloqueio(cota),
+      [{ texto: cota.motivo === "SEM_CONEXAO" ? "Sem Conexão" : "Cota Atingida", tipo: "danger" }],
+      true
+    );
+  }
+}
+
+function iniciarChat() {
+  chatMessages.innerHTML = "";
+  historicoConversa.length = 0;
+  ultimoTopicoBase = null;
+  ultimoResultadoCalc = null;
+  ultimaConsultaLoja = null;
+  nomeUsuario = null;
+  perguntouNome = false;
+  aguardandoNome = false;
+  turnosDesdeUltimoToque = 0;
+  atualizarBadgeMemoria();
+
+  const rel = obterInfoRelogio();
+  let abertura = escolherVariacao("boas_vindas");
+  if (rel.ehMadrugada) {
+    abertura += escolherVariacao("madrugada_aviso");
+  }
+  adicionarMensagem("bot", abertura, [{ texto: `Suporte Oficial • ${rel.horaStr}`, tipo: "friendly" }]);
+  sincronizarCotaInicial(true);
+}
+
+async function enviarPergunta(texto) {
+  const limpo = texto.trim();
+  if (!limpo || processandoEnvio || cotaBloqueada) return;
+  adicionarMensagem("user", limpo);
+
+  processandoEnvio = true;
+  if (btnSend) btnSend.disabled = true;
+
+  try {
+    await sincronizarBaseConhecimentoInicial();
+    const resposta = responderMensagem(limpo);
+
+    if (window.PvpSuporteCotas) {
+      const cota = await window.PvpSuporteCotas.consumirTokens(limpo, resposta.texto);
+      atualizarBadgeCota(cota);
+      definirEstadoBloqueio(cota);
+
+      if (!cota.permitido) {
+        adicionarMensagem(
+          "bot",
+          mensagemBloqueio(cota),
+          [{ texto: cota.motivo === "SEM_CONEXAO" ? "Sem Conexão" : "Limite de Tokens", tipo: "danger" }],
+          true
+        );
+        return;
+      }
+    }
+
+    if (!resposta.bloquearMemoria) {
+      historicoConversa.push({ autor: "user", texto: limpo, topico: ultimoTopicoBase });
+      historicoConversa.push({ autor: "bot", texto: resposta.texto, topico: ultimoTopicoBase });
+      if (historicoConversa.length > 24) historicoConversa.splice(0, historicoConversa.length - 24);
+      atualizarBadgeMemoria();
+    }
+    adicionarMensagem("bot", resposta.texto, resposta.tags, resposta.isWarning);
+  } catch (err) {
+    adicionarMensagem(
+      "bot",
+      "Ops, tropecei tentando processar essa mensagem! Tenta mandar de novo com outras palavras.",
+      [{ texto: "Erro Interno", tipo: "undefined-topic" }]
+    );
+  } finally {
+    processandoEnvio = false;
+    if (userInput) userInput.disabled = cotaBloqueada;
+    if (btnSend) btnSend.disabled = cotaBloqueada;
+    if (!cotaBloqueada && userInput) userInput.focus();
+  }
+}
+
+if (chatForm) {
+  chatForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (processandoEnvio || cotaBloqueada) return;
+    const texto = userInput ? userInput.value : "";
+    if (userInput) userInput.value = "";
+    enviarPergunta(texto);
+  });
+}
+
+if (btnClear) {
+  btnClear.addEventListener("click", () => {
+    sincronizarBaseConhecimentoInicial();
+iniciarChat();
+    if (!cotaBloqueada && userInput) userInput.focus();
+  });
+}
+
+if (btnVoltarJogo) {
+  btnVoltarJogo.addEventListener("click", () => {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ tipo: "pvp_fechar_suporte" }, "*");
+    } else {
+      window.location.href = "../pages/jogo.html";
+    }
+  });
+}
+
+if (typeof document !== "undefined" && document.body && window.parent && window.parent !== window) {
+  document.body.classList.add("em-modal");
+}
+
+if (typeof window !== "undefined" && window.visualViewport && chatMessages) {
+  window.visualViewport.addEventListener("resize", () => {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  });
+}
+
+sincronizarBaseConhecimentoInicial();
+iniciarChat();

@@ -206,7 +206,72 @@ test('script.js aciona /auth/firebase-sync e dev-server injeta env.js em pages/j
     assert.equal(resp.status, 200);
     const html = await resp.text();
     assert.match(html, /<script src="\.\.\/env\.js"><\/script>/);
+
+    const respSuporte = await fetch(`http://127.0.0.1:${port}/chat/suporte.html`);
+    assert.equal(respSuporte.status, 200);
+    const htmlSuporte = await respSuporte.text();
+    assert.match(htmlSuporte, /<script src="\.\.\/env\.js"><\/script>/);
+    assert.match(htmlSuporte, /src="data\/base-conhecimento\.js"/);
+    assert.match(htmlSuporte, /src="engine\/motor-decisao\.js"/);
+    assert.match(htmlSuporte, /src="services\/cotas-suporte\.js"/);
+    assert.match(htmlSuporte, /src="ui\/interface-chat\.js"/);
+
+    const respCssSuporte = await fetch(`http://127.0.0.1:${port}/chat/css/suporte.css`);
+    assert.equal(respCssSuporte.status, 200);
   } finally {
     await new Promise(resolveClose => servidor.close(resolveClose));
   }
+});
+
+test('IA de suporte modularizada em frontend/chat/ preserva respostas intactas e botão abaixo das moedas', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const modulosChat = [
+    'chat/data/base-conhecimento.js',
+    'chat/data/dataset-treino.js',
+    'chat/engine/filtro-respeito.js',
+    'chat/engine/calculadora.js',
+    'chat/engine/rede-neural.js',
+    'chat/engine/memoria-contexto.js',
+    'chat/engine/motor-decisao.js',
+    'chat/services/cotas-suporte.js',
+    'chat/ui/interface-chat.js'
+  ];
+
+  for (const rel of modulosChat) {
+    execFileSync(process.execPath, ['--check', join(raizFrontend, rel)], { encoding: 'utf8' });
+  }
+
+  const moedaHtml = await readFile(join(raizFrontend, 'pages/moeda.html'), 'utf8');
+  assert.match(moedaHtml, /id="btn-suporte-ia"/);
+  assert.match(moedaHtml, /id="painel-suporte-ia"/);
+  assert.match(moedaHtml, /id="iframe-suporte-ia"/);
+
+  const moedaCss = await readFile(join(raizFrontend, 'css/moeda.css'), 'utf8');
+  assert.match(moedaCss, /\.btn-suporte-ia\s*\{/);
+  assert.match(moedaCss, /\.painel-suporte\s*\{/);
+
+  const scriptMotor = await readFile(join(raizFrontend, 'scripts/script.js'), 'utf8');
+  assert.match(scriptMotor, /function abrirSuporteIA/);
+  assert.match(scriptMotor, /function fecharSuporteIA/);
+  assert.match(scriptMotor, /pvp_fechar_suporte/);
+  assert.match(scriptMotor, /visualViewport/);
+  assert.match(scriptMotor, /obterTamanhoBotaoEfetivo/);
+  assert.match(scriptMotor, /atualizarDpadPorPonto/);
+  assert.match(scriptMotor, /telaAtual==='game'/);
+  assert.match(scriptMotor, /modoEdicao/);
+
+  const { ctx } = criarContextoBase();
+  const engineArquivos = modulosChat.slice(0, 7);
+  for (const rel of engineArquivos) {
+    vm.runInContext(await readFile(join(raizFrontend, rel), 'utf8'), ctx);
+  }
+
+  const resCalc = vm.runInContext('responderMensagem("quanto e 25 * 4?")', ctx);
+  assert.ok(resCalc && /100/.test(resCalc.texto));
+
+  const resLoja = vm.runInContext('responderMensagem("quais os precos da loja?")', ctx);
+  assert.ok(resLoja && /LâminaCoin/i.test(resLoja.texto));
+
+  const resCombate = vm.runInContext('responderMensagem("como funciona o combate?")', ctx);
+  assert.ok(resCombate && resCombate.texto.length > 40);
 });

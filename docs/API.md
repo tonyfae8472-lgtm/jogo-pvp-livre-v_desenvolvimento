@@ -57,6 +57,13 @@ Inicialização padrão: `npm --prefix backend start` (ou `npm start` na raiz; p
 | `POST` | `/api/mensagens` | Envia mensagem de texto (sem links, até 300 chars) ou convite |
 | `POST` | `/api/punicoes/verificar` | Executa RPC `verificar_punicao` por IP/deviceId/usuário |
 
+### 1.4. Suporte 24h (IA) — Controle Anti-Burla de Tokens (`suporte.routes.js`)
+
+| Método | Rota | Segurança | Descrição |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/suporte/cota` | `limitadorGeral` | Consulta saldo e bloqueios no Supabase (`10.000/dia`, `100.000/semana`) por `firebaseUid`, `userId`, `deviceId` e hash de IP |
+| `POST` | `/api/suporte/consumir` | `limitadorGeral` | Calcula tokens no servidor (`pergunta` + `resposta`), executa RPC transacional `suporte_ia_consumir_tokens` (`FOR UPDATE`), registra em `suporte_ia_logs` e retorna `429` quando `LIMITE_DIARIO` ou `LIMITE_SEMANAL` for atingido (restaurando ambos após 7 dias completos) |
+
 ---
 
 ## 2. Cliente Firebase Auth (`frontend/scripts/firebase-auth.js`)

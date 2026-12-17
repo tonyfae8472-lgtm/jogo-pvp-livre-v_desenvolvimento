@@ -74,7 +74,7 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
   }
 
   for (const rota of [
-    '/css/style.css', '/css/nuvem.css', '/css/efeitos.css',
+    '/css/style.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
     '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
     '/scripts/moeda.js', '/scripts/missoes.js',
     '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/script.js',
@@ -97,8 +97,20 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   assert.match(motor, /pvp_livre_v3/);
 
   const hud = await readFile(join(raizFrontend, 'pages/hud.html'), 'utf8');
-  for (const id of ['hp-p1', 'hp-p2', 'name-p1', 'name-p2', 'p1-s1', 'p1-s2', 'p2-s1', 'p2-s2']) {
+  for (const id of ['hp-p1', 'hp-p2', 'name-p1', 'name-p2', 'p1-s1', 'p1-s2', 'p2-s1', 'p2-s2', 'btn-tela-cheia']) {
     assert.ok(hud.includes(`id="${id}"`), `ID ausente no HUD: ${id}`);
+  }
+
+  const styleCss = await readFile(join(raizFrontend, 'css/style.css'), 'utf8');
+  assert.match(styleCss, /responsivo-mobile\.css/);
+
+  const moedaCss = await readFile(join(raizFrontend, 'css/moeda.css'), 'utf8');
+  assert.match(moedaCss, /\.btn-suporte-ia\s*\{[\s\S]*min-width:\s*0/);
+
+  const bundleCssPath = join(raizFrontend, 'dist/bundle.min.css');
+  if (existsSync(bundleCssPath)) {
+    const bundleCss = await readFile(bundleCssPath, 'utf8');
+    assert.match(bundleCss, /calc\([^)]*\s\+\s/);
   }
 
   const cfg = await readFile(join(raizFrontend, 'pages/configuracoes.html'), 'utf8');

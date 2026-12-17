@@ -4,3 +4,16 @@
         <span class="moeda-nome">LâminaCoin</span>
         <span id="moeda-ganho" class="moeda-ganho" aria-hidden="true">+0</span>
     </div>
+    <button id="btn-suporte-ia" type="button" class="btn-suporte-ia hidden" title="Abrir Suporte 24h com IA (10.000 tokens/dia)">
+        <span class="suporte-ia-icone" aria-hidden="true">💬</span>
+        <span class="suporte-ia-texto">Suporte 24h</span>
+    </button>
+    <div id="painel-suporte-ia" class="painel-suporte hidden" role="dialog" aria-modal="true" aria-label="Suporte 24h PVP Livre">
+        <div class="suporte-modal-caixa">
+            <div class="suporte-modal-cabecalho">
+                <span class="suporte-modal-titulo">💬 SUPORTE 24H — IA PVP LIVRE</span>
+                <button id="btn-fechar-suporte" type="button" class="suporte-btn-fechar" aria-label="Fechar suporte">✕</button>
+            </div>
+            <iframe id="iframe-suporte-ia" class="suporte-iframe" src="about:blank" title="Assistente de Suporte 24h"></iframe>
+        </div>
+    </div>

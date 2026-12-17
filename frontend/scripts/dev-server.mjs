@@ -76,7 +76,7 @@ export function criarServidorFrontend() {
       const destino = info.isDirectory() ? join(caminhoSeguro, 'index.html') : caminhoSeguro;
       let conteudo = await readFile(destino);
       const ext = extname(destino).toLowerCase();
-      if (relativo === 'pages/jogo.html') {
+      if (relativo === 'pages/jogo.html' || relativo === 'chat/suporte.html') {
         const html = conteudo.toString('utf8').replace('</head>', '<script src="../env.js"></script>\n</head>');
         conteudo = Buffer.from(html, 'utf8');
       }
