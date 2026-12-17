@@ -1,0 +1,40 @@
+{
+  "name": "pvp-livre",
+  "version": "1.0.0",
+  "description": "foco em pvp rapido",
+  "keywords": [
+    "pvp",
+    "jogo",
+    "game"
+  ],
+  "homepage": "https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento#readme",
+  "bugs": {
+    "url": "https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tonyfae8472-lgtm/jogo-pvp-livre-v_desenvolvimento.git"
+  },
+  "license": "ISC",
+  "author": "tony faé",
+  "type": "module",
+  "main": "backend/src/server.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "dev:front": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:back": "npm --prefix backend test",
+    "test:front": "npm --prefix frontend test",
+    "db:generate": "npm --prefix backend run db:generate",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:seed": "npm --prefix backend run db:seed",
+    "db:push": "npm --prefix backend run db:push",
+    "db:pull": "npm --prefix backend run db:pull",
+    "db:studio": "npm --prefix backend run db:studio"
+  }
+}
