@@ -217,3 +217,30 @@ model ConfiguracaoApp {
 
   @@map("configuracoes_app")
 }
+
+model BotHumanoBaseline {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  versao        Int      @unique
+  schemaVersion Int      @default(1) @map("schema_version")
+  ativo         Boolean  @default(true)
+  parametros    Json
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm  DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  @@index([ativo, versao(sort: Desc)], map: "bot_humano_baseline_ativo_versao_idx")
+  @@map("bot_humano_baseline")
+}
+
+model BotHumanoTelemetria {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schemaVersion  Int      @default(1) @map("schema_version")
+  baselineVersao Int      @default(1) @map("baseline_versao")
+  duracaoTicks   Int      @map("duracao_ticks")
+  resultado      String
+  amostras       Json     @default("[]")
+  resumo         Json     @default("{}")
+  criadoEm       DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  @@index([criadoEm(sort: Desc)], map: "bot_humano_telemetria_criado_idx")
+  @@map("bot_humano_telemetria")
+}

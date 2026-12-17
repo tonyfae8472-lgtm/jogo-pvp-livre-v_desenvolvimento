@@ -130,7 +130,7 @@ const PRESETS = {
 
 const CFG_PADRAO = {
   nome:"", skin:"guerreiro", dificuldade:"fácil",
-  idade:null, menor16:false,
+  idade:null, menor16:false, telemetriaBot:false,
   operador:false, seloAtivo:true, seloToken:"", usados:"",
   modoControle:"auto",
   teclas:{left:"KeyA",right:"KeyD",jump:"Space",swap:"KeyQ",atacar:"KeyJ"},
@@ -157,6 +157,7 @@ function ehMenor16(){
 function aplicarTravaIdade(){
     if(ehMenor16()){
         C.menor16 = true;
+        C.telemetriaBot = false;
         C.video.sangue = false;
         C.video.gore = false;
     }
@@ -1897,7 +1898,13 @@ function atualizarHUD(){
 /* ==================================================================
    COMBATE (regras originais)
    ================================================================== */
-function swapSlot(){ jogador.slotAtivo=jogador.slotAtivo===1?2:1; atualizarHUD(); somClique(); }
+function swapSlot(){
+    jogador.slotAtivo=jogador.slotAtivo===1?2:1;
+    atualizarHUD(); somClique();
+    if(emPartida&&gameMode==='bot'&&botDifficulty==='humano'&&window.PvpBotHumano&&PvpBotHumano.registrarTrocaSlot){
+        PvpBotHumano.registrarTrocaSlot('jogador', jogador.slotAtivo);
+    }
+}
 function entityDirectionX(ent,range){ return ent.direcao===1 ? ent.x+ent.width : ent.x-range; }
 function entityYCollision(ent,target){ return ent.y < target.y+target.height; }
 
@@ -1911,6 +1918,14 @@ function executarAtaque(entidade){
         const alvo=(entidade===jogador)?oponente:jogador;
         const vaiAcertar = hitX+alcance>alvo.x && hitX<alvo.x+alvo.width &&
             entidade.y+entidade.height>alvo.y && entityYCollision(entidade,alvo);
+        if(gameMode==='bot'&&botDifficulty==='humano'&&window.PvpBotHumano&&PvpBotHumano.registrarAtaque){
+            PvpBotHumano.registrarAtaque({
+                autor: entidade===jogador?'jogador':'bot',
+                acertou: vaiAcertar,
+                bloqueado: vaiAcertar && alvo.slotAtivo===2,
+                slot: entidade.slotAtivo
+            });
+        }
         const golpeForte = entidade.slotAtivo===1 && (!entidade.noChao || (vaiAcertar && alvo.slotAtivo!==2 && alvo.hp<=8));
         if(window.PvpEfeitos && entidade.slotAtivo===1 && C.video.rastro!==false){
             PvpEfeitos.rastroEspada(entidade,{forte:golpeForte});
@@ -1964,6 +1979,20 @@ function executarAtaque(entidade){
 }
 
 function processarBotIA(){
+    if(botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.atualizarTick==='function'){
+        PvpBotHumano.atualizarTick({
+            jogador,
+            oponente,
+            velAndar: VEL_ANDAR,
+            forcaPulo: FORCA_PULO,
+            aoAtacar: ent => executarAtaque(ent),
+            aoPular: ent => {
+                somPulo();
+                if(window.PvpEfeitos) PvpEfeitos.propulsaoDash(ent,'pulo');
+            }
+        });
+        return;
+    }
     if(oponente.cooldownAtaque>0) oponente.cooldownAtaque--;
     if(oponente.cooldownAtaque===0) oponente.atacando=false;
 
@@ -2241,6 +2270,17 @@ function startGame(){
     jogador.morto=false; oponente.morto=false; rag=null; manchas=[]; limparSangue(); lente=[]; jorros=[]; jogador.feridas=[]; oponente.feridas=[]; ultimoGolpe={dir:1,dano:8};
 
     if(CL.chuva>0&&C.video.chuva) ambienteIniciar(CL.chuva);
+    if(gameMode==="bot"&&botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.iniciarPartida==='function'){
+        const uidBot=(window.PvpNuvem&&PvpNuvem.perfil&&PvpNuvem.perfil.id)
+            ||(window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario&&PvpFirebaseAuth.usuario.uid)
+            ||(typeof obterSessaoLocalAtiva==='function'&&obterSessaoLocalAtiva()&&obterSessaoLocalAtiva().uid)
+            ||null;
+        PvpBotHumano.iniciarPartida({
+            uid: uidBot,
+            menor16: ehMenor16(),
+            telemetriaOptIn: !!C.telemetriaBot && !ehMenor16()
+        });
+    }
     emPartida=true;
     showScreen('game'); atualizarHUD();
 }
@@ -2250,6 +2290,13 @@ function encerrarPartida(venceu){
     limparTimersFim();
     const agora=Date.now();
     fim={venceu,t:0,moedas:0,iniciadoEm:agora,expiraEm:agora+FIM_DURACAO_MS,podePular:false};
+    if(gameMode==="bot"&&botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.finalizarPartida==='function'){
+        PvpBotHumano.finalizarPartida({
+            venceu,
+            menor16: ehMenor16(),
+            telemetriaOptIn: !!C.telemetriaBot && !ehMenor16()
+        });
+    }
     if(venceu&&window.LaminaCoin){
         const ganho=LaminaCoin.calcularRecompensa(gameMode,botDifficulty,jogador.hp);
         fim.moedas=LaminaCoin.ganhar(ganho);
@@ -2266,7 +2313,11 @@ function encerrarPartida(venceu){
     }
     if(venceu&&window.PvpNuvem&&PvpNuvem.perfil){
         const NIVEL_BOT={'fácil':1,'médio':2,'difícil':3,'impossível':4};
-        PvpNuvem.registrarVitoria(gameMode==='online'?'multiplayer':(NIVEL_BOT[botDifficulty]||1));
+        if(gameMode==='online'){
+            PvpNuvem.registrarVitoria('multiplayer');
+        } else if(NIVEL_BOT[botDifficulty]){
+            PvpNuvem.registrarVitoria(NIVEL_BOT[botDifficulty]);
+        }
         if(typeof agendarSyncNuvem==='function') agendarSyncNuvem();
     }
     pararPartida(); fecharSocket();
@@ -2956,8 +3007,11 @@ const OPC=[
  {a:'jogo',t:'acao',r:'Loja (personagem, espada e escudo)',b:'ABRIR',s:()=>abrirLoja()},
  {a:'jogo',op:1,t:'liga',r:'Selo de operador ✔️ no nome',g:()=>C.seloAtivo,s:v=>{C.seloAtivo=v;atualizarNomes();}},
  {a:'jogo',t:'sel',r:'Dificuldade do robô',g:()=>C.dificuldade,
-   o:[['fácil','Fácil'],['médio','Médio'],['difícil','Difícil'],['impossível','Impossível']],
-   s:v=>{C.dificuldade=v;}},
+   o:[['fácil','Fácil'],['médio','Médio'],['difícil','Difícil'],['impossível','Impossível'],['humano','Humano']],
+   s:v=>{C.dificuldade=v; botDifficulty=v;}},
+ {a:'jogo',t:'liga',trava16:1,r:'Telemetria anônima do Bot Humano',g:()=>!!C.telemetriaBot,
+   s:v=>{ if(ehMenor16()){ C.telemetriaBot=false; return; } C.telemetriaBot=!!v; }},
+ {a:'jogo',t:'txt',r:'Opcional: envia apenas vetores anônimos da luta contra o Bot Humano (bloqueado para menores de 16 anos).'},
 
  {a:'jogo',t:'sec',r:'Partida online'},
  {a:'jogo',t:'sel',r:'Envios por segundo',g:()=>String(C.rede.taxa),
@@ -2968,8 +3022,10 @@ const OPC=[
 
  {a:'jogo',t:'sec',r:'Dados'},
  {a:'jogo',t:'acao',r:'Apagar tudo e recomeçar',b:'RESTAURAR',s:()=>{
+     const uidAntes=(window.PvpNuvem&&PvpNuvem.perfil&&PvpNuvem.perfil.id)||(window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario&&PvpFirebaseAuth.usuario.uid)||(obterSessaoLocalAtiva()&&obterSessaoLocalAtiva().uid)||null;
      try{ localStorage.removeItem(CHAVE_SALVA); }catch(e){}
      limparSessaoLocal();
+     if(window.PvpBotHumano&&PvpBotHumano.resetarPerfilLocal) PvpBotHumano.resetarPerfilLocal(uidAntes);
      if(window.LaminaCoin) LaminaCoin.resetar();
      if(window.Missoes) Missoes.resetar();
      toast('Tudo restaurado. Recarregando...');
@@ -3428,7 +3484,8 @@ document.querySelectorAll('.btn-bot-choose').forEach(btn=>{
         botDifficulty=btn.dataset.diff; C.dificuldade=botDifficulty; salvar();
         gameMode="bot"; isHost=true; encerrarConexao();
         equiparJogador();
-        oponente.skin = botDifficulty==="fácil"?"cyber":(botDifficulty==="médio"?"mago":"guerreiro");
+        const skinsHumanas=['guerreiro','cyber','mago'];
+        oponente.skin = botDifficulty==="fácil"?"cyber":(botDifficulty==="médio"?"mago":(botDifficulty==="humano"?skinsHumanas[rint(0,skinsHumanas.length-1)]:"guerreiro"));
         oponente.espada=oponente.skin; oponente.escudo=oponente.skin;
         atualizarNomes();
         $('name-p2').textContent='ROBÔ ('+botDifficulty.toUpperCase()+')';
@@ -3879,7 +3936,10 @@ async function sincronizarFirebaseComNuvem(){
 }
 
 async function inicializarServicosNuvem(){
-    carregarConfigCliente();
+    await carregarConfigCliente();
+    if(window.PvpBotHumano&&typeof PvpBotHumano.inicializarBaselineNuvem==='function'){
+        PvpBotHumano.inicializarBaselineNuvem();
+    }
     if(window.LaminaCoin&&LaminaCoin.aoAlterar){
         LaminaCoin.aoAlterar(()=>{
             atualizarPainelOnlineTickets();
