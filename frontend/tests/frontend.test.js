@@ -104,6 +104,22 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   const cfg = await readFile(join(raizFrontend, 'pages/configuracoes.html'), 'utf8');
   assert.ok(cfg.includes('id="cfg-abas"'));
   assert.ok(cfg.includes('id="cfg-corpo"'));
+
+  const envResp = await fetch(`${baseUrl}/env.js`);
+  assert.equal(envResp.status, 200);
+  assert.match(envResp.headers.get('content-type'), /javascript/);
+  const envJs = await envResp.text();
+  assert.match(envJs, /FIREBASE_PROJECT_ID/);
+  assert.match(envJs, /pvp-livre/);
+  assert.equal(envJs.includes('JWT_SECRET'), false);
+
+  const firebaseAuth = await readFile(join(raizFrontend, 'scripts/firebase-auth.js'), 'utf8');
+  assert.match(firebaseAuth, /pvp_livre_usuario_v1/);
+  assert.match(firebaseAuth, /sendPasswordResetEmail/);
+  assert.match(firebaseAuth, /Persistence\.LOCAL/);
+
+  const nuvemHtml = await readFile(join(raizFrontend, 'pages/nuvem.html'), 'utf8');
+  assert.ok(nuvemHtml.includes('id="btn-conta-esqueci-link"'));
 });
 
 test('pacote exclusivo de operador não existe no frontend nem no bundle público', async () => {

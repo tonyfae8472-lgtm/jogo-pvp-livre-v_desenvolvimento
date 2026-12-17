@@ -6,7 +6,7 @@
             <div class="conta-abas" role="tablist" aria-label="Opções de conta">
                 <button type="button" class="conta-aba on" data-conta-aba="login" role="tab" aria-selected="true">ENTRAR</button>
                 <button type="button" class="conta-aba" data-conta-aba="cadastro" role="tab" aria-selected="false">CRIAR CONTA</button>
-                <button type="button" class="conta-aba" data-conta-aba="recuperar" role="tab" aria-selected="false">SENHA</button>
+                <button type="button" class="conta-aba" data-conta-aba="recuperar" role="tab" aria-selected="false">ESQUECI A SENHA</button>
             </div>
 
             <div id="conta-painel-login" class="conta-painel" role="tabpanel">
@@ -18,6 +18,7 @@
                     <label for="conta-login-senha">Senha</label>
                     <input type="password" id="conta-login-senha" placeholder="Sua senha" autocomplete="current-password">
                 </div>
+                <button type="button" id="btn-conta-esqueci-link" class="btn-link-esqueci">Esqueci minha senha</button>
                 <button type="button" id="btn-conta-entrar" class="btn-destaque nuvem-btn-cheio">ENTRAR</button>
 
                 <div class="nuvem-divisor"><span>ou entre com</span></div>
@@ -60,11 +61,13 @@
             </div>
 
             <div id="conta-painel-recuperar" class="conta-painel hidden" role="tabpanel">
+                <p class="nuvem-subtexto">Informe seu e-mail cadastrado para receber o link de redefinição de senha.</p>
                 <div class="nuvem-campo">
                     <label for="conta-rec-email">E-mail cadastrado</label>
                     <input type="email" id="conta-rec-email" placeholder="seu@email.com" autocomplete="email">
                 </div>
                 <button type="button" id="btn-conta-recuperar" class="btn-destaque nuvem-btn-cheio">ENVIAR REDEFINIÇÃO</button>
+                <button type="button" id="btn-conta-voltar-login" class="btn-link-esqueci">Voltar para o login</button>
             </div>
         </div>
 
@@ -120,7 +123,7 @@
 
             <div id="conta-bloco-vincular-nuvem" class="nuvem-subcard hidden">
                 <h2>ATIVAR PROGRESSO EM NUVEM</h2>
-                <p class="nuvem-subtexto">Você entrou via login social (Firebase). Crie ou conecte um perfil Supabase para usar ranking, amigos, chat e nuvem.</p>
+                <p class="nuvem-subtexto">Você entrou com sua conta Firebase. Crie ou conecte um perfil Supabase para usar ranking, amigos, chat e nuvem.</p>
                 <div class="nuvem-campo">
                     <label for="conta-vinc-id">@identificador</label>
                     <input type="text" id="conta-vinc-id" placeholder="ex: guerreiro_pro" maxlength="20">
