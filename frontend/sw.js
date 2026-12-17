@@ -1,7 +1,7 @@
 /* =====================================================================
    PvP Livre — Service Worker (PWA instalável + cache offline do shell)
    ===================================================================== */
-const CACHE_NAME = 'pvp-livre-pwa-v4';
+const CACHE_NAME = 'pvp-livre-pwa-v5';
 
 const APP_SHELL = [
   './',
@@ -39,6 +39,7 @@ const APP_SHELL = [
   './pages/moeda.html',
   './pages/missoes.html',
   './pages/nuvem.html',
+  './scripts/config-nuvem.js',
   './scripts/firebase-auth.js',
   './scripts/supabase-client.js',
   './scripts/moeda.js',
@@ -72,8 +73,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Não intercepta chamadas externas (Supabase, PieSocket, CDN) nem API local
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  // Não intercepta chamadas externas (Supabase, PieSocket, CDN) nem API local / /env.js
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/env.js') {
     return;
   }
 

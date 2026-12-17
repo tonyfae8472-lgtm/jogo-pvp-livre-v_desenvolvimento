@@ -82,6 +82,116 @@ test('API Express aplica rate limit e lê saúde, catálogo e usuários do Supab
   assert.ok(Array.isArray(jsonUsuarios.usuarios));
   for (const u of jsonUsuarios.usuarios) {
     assert.equal(u.senhaHash, undefined);
+    assert.equal(u.email, undefined);
+  }
+});
+
+test('rotas de mutação em /api/usuarios exigem JWT do próprio jogador e /api/config/cliente lê do Supabase com RLS', async () => {
+  const semAuth = await fetch(`${baseUrl}/api/usuarios/Alguem/equipar`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tipo: 'arma', itemId: 'espada_ferro' })
+  });
+  assert.equal(semAuth.status, 401);
+
+  const semAuthPartida = await fetch(`${baseUrl}/api/usuarios/Alguem/partida`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ venceu: true })
+  });
+  assert.equal(semAuthPartida.status, 401);
+
+  const sufixo = `${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  const emailDono = `dono_${sufixo}@pvplivre.local`;
+  const nomeDono = `Don${sufixo.slice(-9)}`;
+  const emailOutro = `outro_${sufixo}@pvplivre.local`;
+  const nomeOutro = `Out${sufixo.slice(-9)}`;
+  emailsTesteCriados.push(emailDono, emailOutro);
+
+  const rDono = await fetch(`${baseUrl}/api/auth/registrar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome: nomeDono, email: emailDono, senha: 'SenhaForte123', skin: 'guerreiro' })
+  });
+  assert.equal(rDono.status, 201);
+  const donoJson = await rDono.json();
+
+  const rOutro = await fetch(`${baseUrl}/api/auth/registrar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome: nomeOutro, email: emailOutro, senha: 'SenhaForte123', skin: 'guerreiro' })
+  });
+  assert.equal(rOutro.status, 201);
+  const outroJson = await rOutro.json();
+
+  const tentativaAlheia = await fetch(`${baseUrl}/api/usuarios/${encodeURIComponent(nomeDono)}/equipar`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${outroJson.token}`
+    },
+    body: JSON.stringify({ tipo: 'arma', itemId: 'espada_ferro' })
+  });
+  assert.equal(tentativaAlheia.status, 403);
+
+  const tentativaDono = await fetch(`${baseUrl}/api/usuarios/${encodeURIComponent(nomeDono)}/partida`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${donoJson.token}`
+    },
+    body: JSON.stringify({ venceu: true })
+  });
+  assert.equal(tentativaDono.status, 200);
+  const donoAtualizado = await tentativaDono.json();
+  assert.equal(donoAtualizado.usuario.estatisticas.vitorias, 1);
+
+  const cfgResp = await fetch(`${baseUrl}/api/config/cliente`);
+  assert.equal(cfgResp.status, 200);
+  const cfgJson = await cfgResp.json();
+  assert.ok(cfgJson.piesocket && cfgJson.piesocket.clusterId && cfgJson.piesocket.apiKey);
+  assert.ok(cfgJson.doacaoPix && cfgJson.doacaoPix.chave);
+  assert.ok(cfgJson.firebase && cfgJson.firebase.apiKey);
+
+  const { data: cfgPublicas, error: errCfgSelect } = await supabase.from('configuracoes_app').select('chave');
+  assert.equal(errCfgSelect, null);
+  const chavesVisiveis = (cfgPublicas || []).map(c => c.chave);
+  assert.ok(chavesVisiveis.includes('piesocket'));
+  assert.ok(chavesVisiveis.includes('firebase_web'));
+  assert.ok(chavesVisiveis.includes('doacao_pix'));
+
+  const { error: errCfgInsert } = await supabase.from('configuracoes_app').insert({
+    chave: 'invasao_rls_teste',
+    valor: { teste: true },
+    publica: true
+  });
+  assert.ok(errCfgInsert, 'anon não deve poder inserir em configuracoes_app');
+
+  const { error: errRpcZero } = await supabase.rpc('suporte_ia_consumir_tokens', {
+    p_chave: 'anon_zero_teste',
+    p_tokens: 0,
+    p_user_id: null,
+    p_firebase_uid: null,
+    p_device_id: null,
+    p_ip_hash: null
+  });
+  assert.ok(errRpcZero, 'RPC deve rejeitar p_tokens <= 0');
+
+  const chaveMinTeste = `rpc_min_${Date.now()}`;
+  try {
+    const { data: resMin, error: errMin } = await supabase.rpc('suporte_ia_consumir_tokens', {
+      p_chave: chaveMinTeste,
+      p_tokens: 1,
+      p_user_id: null,
+      p_firebase_uid: null,
+      p_device_id: null,
+      p_ip_hash: null
+    });
+    assert.equal(errMin, null);
+    assert.ok(Array.isArray(resMin) && resMin[0]);
+    assert.equal(resMin[0].tokens_gastos, 12, 'RPC deve impor mínimo de 12 tokens');
+  } finally {
+    await prisma.suporteIaCota.deleteMany({ where: { chaveJogador: chaveMinTeste } });
   }
 });
 

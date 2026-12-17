@@ -5,14 +5,15 @@
 
 import { Router } from 'express';
 import * as usuariosController from '../controllers/usuarios.controller.js';
+import { exigirAuth } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
 router.get('/', usuariosController.listar);
-router.post('/', usuariosController.registrar);
+router.post('/', exigirAuth, usuariosController.registrar);
 router.get('/:nome', usuariosController.buscarPorNome);
-router.post('/:nome/inventario', usuariosController.adquirirItem);
-router.patch('/:nome/equipar', usuariosController.equiparItem);
-router.post('/:nome/partida', usuariosController.registrarPartida);
+router.post('/:nome/inventario', exigirAuth, usuariosController.adquirirItem);
+router.patch('/:nome/equipar', exigirAuth, usuariosController.equiparItem);
+router.post('/:nome/partida', exigirAuth, usuariosController.registrarPartida);
 
 export default router;

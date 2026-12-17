@@ -3,9 +3,62 @@
    Mesma jogabilidade, física e protocolo de rede das versões anteriores.
    ================================================================== */
 
-/* ---------- rede ---------- */
-const CLUSTER_ID = "free.blr2";
-const API_KEY    = "bGCBKT2fT6ipqhivmHzq9XxLQMV7YxwhdEFsg3KL";
+/* ---------- rede (carregada dinamicamente do Supabase / API via config-nuvem.js) ---------- */
+let CLUSTER_ID = "";
+let API_KEY    = "";
+let promessaConfigCliente = null;
+
+function aplicarConfigDoEnv(){
+    const env=(typeof window!=='undefined'&&window.__PVP_ENV__)||{};
+    if(env.PIESOCKET_CLUSTER_ID) CLUSTER_ID=String(env.PIESOCKET_CLUSTER_ID);
+    if(env.PIESOCKET_API_KEY) API_KEY=String(env.PIESOCKET_API_KEY);
+    const pixEl=$('pix-chave');
+    if(pixEl&&env.DOACAO_PIX_CHAVE){
+        pixEl.textContent=String(env.DOACAO_PIX_CHAVE);
+    }
+    return !!(CLUSTER_ID && API_KEY);
+}
+
+async function carregarConfigCliente(forcar){
+    if(!forcar && aplicarConfigDoEnv()) return true;
+    if(!forcar && promessaConfigCliente) return promessaConfigCliente;
+    promessaConfigCliente = (async ()=>{
+        if(typeof navigator!=='undefined' && navigator.onLine===false) return false;
+        try{
+            if(window.PvpConfigNuvem && typeof window.PvpConfigNuvem.carregar==='function'){
+                await window.PvpConfigNuvem.carregar(!!forcar);
+                if(aplicarConfigDoEnv()) return true;
+            }
+            const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+            const timer=ctrl?setTimeout(()=>ctrl.abort(),3500):null;
+            try{
+                const resp=await fetch(obterApiBaseUrl()+'/config/cliente',{
+                    method:'GET',
+                    signal:ctrl?ctrl.signal:undefined
+                });
+                if(timer) clearTimeout(timer);
+                if(!resp.ok) return false;
+                const cfg=await resp.json().catch(()=>null);
+                if(!cfg) return false;
+                if(cfg.piesocket){
+                    if(cfg.piesocket.clusterId) CLUSTER_ID=String(cfg.piesocket.clusterId);
+                    if(cfg.piesocket.apiKey) API_KEY=String(cfg.piesocket.apiKey);
+                }
+                const pixEl=$('pix-chave');
+                if(pixEl){
+                    pixEl.textContent=(cfg.doacaoPix&&cfg.doacaoPix.chave)?String(cfg.doacaoPix.chave):'Indisponível no momento';
+                }
+                return !!(CLUSTER_ID && API_KEY);
+            }catch(e){
+                if(timer) clearTimeout(timer);
+                return false;
+            }
+        } finally {
+            promessaConfigCliente = null;
+        }
+    })();
+    return promessaConfigCliente;
+}
 
 /* ---------- constantes de jogo (valores originais) ---------- */
 const V_WIDTH = 1920, V_HEIGHT = 1080;
@@ -1795,6 +1848,7 @@ function showScreen(id){
     document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
     const hud=$('hud'), ctr=$('mobile-controls'), pb=$('btn-pausa');
     if(id!=='game'){
+        limparTimersFim();
         if(window.PvpEfeitos) PvpEfeitos.limpar();
         const el=$(id); if(el){ el.classList.remove('hidden'); el.scrollTop=0; }
         hud.classList.add('hidden'); pb.classList.add('hidden');
@@ -1806,8 +1860,12 @@ function showScreen(id){
         ctr.classList.toggle('hidden',!usarToque());
     }
     $('fps').classList.toggle('hidden',!C.video.mostrarFps);
-    if(window.LaminaCoin) LaminaCoin.mostrar(id==='screen-main'||id==='screen-loja');
-    if(window.Missoes) Missoes.mostrar(id==='screen-main'||id==='screen-loja');
+    const mostrarCarteira=(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby'||id==='screen-client-input');
+    if(window.LaminaCoin) LaminaCoin.mostrar(mostrarCarteira);
+    if(window.Missoes) Missoes.mostrar(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby');
+    if((id==='screen-online-lobby'||id==='screen-client-input')&&typeof atualizarPainelOnlineTickets==='function'){
+        atualizarPainelOnlineTickets();
+    }
     const mostrarSuporte=(id==='screen-main'||id==='screen-loja');
     if($('btn-suporte-ia')) $('btn-suporte-ia').classList.toggle('hidden',!mostrarSuporte);
     if(!mostrarSuporte&&$('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){
@@ -1930,6 +1988,47 @@ function processarBotIA(){
    REDE (protocolo inalterado)
    ================================================================== */
 let acumRede=0;
+let ticketDescontadoNaPartida=false;
+
+function obterQtdTickets(){
+    return (window.LaminaCoin&&typeof LaminaCoin.tickets==='function') ? LaminaCoin.tickets() : 0;
+}
+function mensagemFaltaTicket(){
+    const saldo=window.LaminaCoin?LaminaCoin.saldo():0;
+    const preco=(window.LaminaCoin&&LaminaCoin.PRECO_TICKET)?LaminaCoin.PRECO_TICKET:10;
+    const falta=Math.max(0,preco-saldo);
+    if(falta>0){
+        return 'Você precisa de pelo menos 1 Ticket para jogar Online. Faltam '+falta+' LâminaCoins para comprar 1 Ticket.';
+    }
+    return 'Você precisa de 1 Ticket para jogar Online. Compre 1 Ticket por '+preco+' LâminaCoins!';
+}
+function atualizarPainelOnlineTickets(){
+    if(window.LaminaCoin&&LaminaCoin.atualizarVisores) LaminaCoin.atualizarVisores();
+    const btn=$('btn-comprar-ticket');
+    const aviso=$('online-ticket-aviso');
+    const saldo=window.LaminaCoin?LaminaCoin.saldo():0;
+    const preco=(window.LaminaCoin&&LaminaCoin.PRECO_TICKET)?LaminaCoin.PRECO_TICKET:10;
+    if(btn){
+        btn.classList.toggle('sem-saldo',saldo<preco);
+        btn.textContent='🎟️ COMPRAR 1 TICKET ('+preco+' LâminaCoins)';
+    }
+    if(aviso&&obterQtdTickets()>=1){
+        aviso.textContent='';
+        aviso.classList.add('hidden');
+    }
+}
+function verificarTicketOnline(){
+    if(obterQtdTickets()>=1){
+        const aviso=$('online-ticket-aviso');
+        if(aviso){ aviso.textContent=''; aviso.classList.add('hidden'); }
+        return true;
+    }
+    const msg=mensagemFaltaTicket();
+    const aviso=$('online-ticket-aviso');
+    if(aviso){ aviso.textContent=msg; aviso.classList.remove('hidden'); }
+    toast(msg);
+    return false;
+}
 function gerarCodigoSala(){
     const car="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"; let r="";
     for(let i=0;i<4;i++) r+=car.charAt(Math.floor(Math.random()*car.length));
@@ -1944,11 +2043,23 @@ function fecharSocket(){
     if(socket){ socket.onopen=null; socket.onmessage=null; socket.onclose=null; socket.onerror=null;
         try{ socket.close(); }catch(e){} socket=null; }
 }
-function encerrarConexao(){ pararPartida(); fecharSocket(); }
+function encerrarConexao(){ ticketDescontadoNaPartida=false; pararPartida(); fecharSocket(); }
 function cancelarOnline(){ encerrarConexao(); showScreen('screen-online-lobby'); }
 
-function conectarServidorOnline(hostMode){
+async function conectarServidorOnline(hostMode){
+    if(!verificarTicketOnline()){
+        if(telaAtual!=='screen-online-lobby') showScreen('screen-online-lobby');
+        return;
+    }
     isHost=hostMode; encerrarConexao(); gameMode="online"; initAudio();
+    if(!CLUSTER_ID || !API_KEY){
+        await carregarConfigCliente();
+    }
+    if(!CLUSTER_ID || !API_KEY){
+        encerrarConexao();
+        showScreen('screen-error');
+        return;
+    }
     if(isHost){
         salaID=gerarCodigoSala();
         $('host-room-code').textContent=salaID;
@@ -1971,7 +2082,7 @@ function setupSocketEvents(){
         if(!isHost){
             handshakeInterval=setInterval(()=>{
                 if(socket&&socket.readyState===WebSocket.OPEN)
-                    socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio()}));
+                    socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:obterQtdTickets()>=1}));
             },500);
         }
     };
@@ -1979,23 +2090,52 @@ function setupSocketEvents(){
         try{
             const p=JSON.parse(ev.data);
             if(p.tipo==="ready"&&isHost){
-                if(handshakeInterval) clearInterval(handshakeInterval);
+                if(emPartida||ticketDescontadoNaPartida) return;
+                if(handshakeInterval){ clearInterval(handshakeInterval); handshakeInterval=null; }
+                if(p.temTicket!==true){
+                    try{ socket.send(JSON.stringify({tipo:"sem_ticket"})); }catch(_e){}
+                    encerrarConexao(); showScreen('screen-online-lobby'); atualizarPainelOnlineTickets();
+                    toast('Partida cancelada: o outro jogador não possui Ticket suficiente.');
+                    return;
+                }
+                if(obterQtdTickets()<1||!(window.LaminaCoin&&LaminaCoin.gastarTickets(1))){
+                    try{ socket.send(JSON.stringify({tipo:"sem_ticket"})); }catch(_e){}
+                    encerrarConexao(); showScreen('screen-online-lobby'); verificarTicketOnline();
+                    return;
+                }
+                ticketDescontadoNaPartida=true;
+                atualizarPainelOnlineTickets();
                 const rival=aplicarSeloRival(p.rivalName||"Inimigo",p.selo);
                 renderizarNomeComSelo($('name-p2'),rival.nome,rival.ativo);
                 atualizarNomes();
                 oponente.skin=p.rivalSkin||"cyber";
                 aplicarItensRival(p);
-                socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio()}));
+                socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:true}));
                 startGame();
             }
             if(p.tipo==="confirm_host"&&!isHost){
-                if(handshakeInterval) clearInterval(handshakeInterval);
+                if(emPartida||ticketDescontadoNaPartida) return;
+                if(handshakeInterval){ clearInterval(handshakeInterval); handshakeInterval=null; }
+                if(p.temTicket!==true||obterQtdTickets()<1||!(window.LaminaCoin&&LaminaCoin.gastarTickets(1))){
+                    try{ socket.send(JSON.stringify({tipo:"sem_ticket"})); }catch(_e){}
+                    encerrarConexao(); showScreen('screen-online-lobby');
+                    if(obterQtdTickets()<1) verificarTicketOnline();
+                    else { atualizarPainelOnlineTickets(); toast('Partida cancelada: o anfitrião não possui Ticket suficiente.'); }
+                    return;
+                }
+                ticketDescontadoNaPartida=true;
+                atualizarPainelOnlineTickets();
                 const rival=aplicarSeloRival(p.rivalName||"Host",p.selo);
                 renderizarNomeComSelo($('name-p2'),rival.nome,rival.ativo);
                 atualizarNomes();
                 oponente.skin=p.rivalSkin||"cyber";
                 aplicarItensRival(p);
                 startGame();
+            }
+            if(p.tipo==="sem_ticket"){
+                encerrarConexao(); showScreen('screen-online-lobby'); atualizarPainelOnlineTickets();
+                toast('Partida cancelada: ambos os jogadores precisam ter pelo menos 1 Ticket.');
+                return;
             }
             if(p.tipo==="sync"){
                 if(p.atacando&&!oponente.atacando){
@@ -2044,8 +2184,41 @@ function setupSocketEvents(){
 /* ==================================================================
    INÍCIO / FIM DE PARTIDA
    ================================================================== */
+const FIM_DURACAO_MS = 10000;
+const FIM_BLOQUEIO_MS = 3000;
+let fimTimerLiberar = null, fimTimerEncerrar = null, fimIntervalContagem = null;
+
+function limparTimersFim(){
+    if(fimTimerLiberar){ clearTimeout(fimTimerLiberar); fimTimerLiberar=null; }
+    if(fimTimerEncerrar){ clearTimeout(fimTimerEncerrar); fimTimerEncerrar=null; }
+    if(fimIntervalContagem){ clearInterval(fimIntervalContagem); fimIntervalContagem=null; }
+    const btn=$('btn-pular-fim');
+    if(btn){
+        btn.classList.add('hidden');
+        btn.disabled=true;
+        btn.textContent='Pular';
+    }
+}
+
+function atualizarBotaoPularFim(){
+    if(!fim){ limparTimersFim(); return; }
+    const btn=$('btn-pular-fim');
+    if(!btn) return;
+    const restanteSeg=Math.max(1,Math.ceil((fim.expiraEm-Date.now())/1000));
+    if(fim.podePular){
+        btn.classList.remove('hidden');
+        btn.disabled=false;
+        btn.textContent='Pular ('+restanteSeg+'s)';
+    } else {
+        btn.classList.add('hidden');
+        btn.disabled=true;
+        btn.textContent='Pular';
+    }
+}
+
 function startGame(){
     initAudio();
+    limparTimersFim();
     if(handshakeInterval){ clearInterval(handshakeInterval); handshakeInterval=null; }
     sortearClima();
     particulas=[]; flutuantes=[]; fim=null; shake=0; introT=0; pausado=false; acumRede=0;
@@ -2073,7 +2246,10 @@ function startGame(){
 }
 
 function encerrarPartida(venceu){
-    fim={venceu,t:0,moedas:0};
+    if(fim) return;
+    limparTimersFim();
+    const agora=Date.now();
+    fim={venceu,t:0,moedas:0,iniciadoEm:agora,expiraEm:agora+FIM_DURACAO_MS,podePular:false};
     if(venceu&&window.LaminaCoin){
         const ganho=LaminaCoin.calcularRecompensa(gameMode,botDifficulty,jogador.hp);
         fim.moedas=LaminaCoin.ganhar(ganho);
@@ -2094,6 +2270,9 @@ function encerrarPartida(venceu){
         if(typeof agendarSyncNuvem==='function') agendarSyncNuvem();
     }
     pararPartida(); fecharSocket();
+    if($('btn-pausa')) $('btn-pausa').classList.add('hidden');
+    if($('btn-tela-cheia')) $('btn-tela-cheia').classList.add('hidden');
+    if($('mobile-controls')) $('mobile-controls').classList.add('hidden');
     if(C.video.tremor) shake=Math.max(shake,18);
     const alvo = venceu?oponente:jogador;
     faiscas(alvo.x+alvo.width/2,alvo.y+alvo.height*.5,40,'255,220,170',1.4);
@@ -2107,6 +2286,19 @@ function encerrarPartida(venceu){
     }
     venceu?somVitoria():somDerrota();
     vibrar(venceu?[30,60,30]:120);
+    atualizarBotaoPularFim();
+    fimTimerLiberar=setTimeout(()=>{
+        if(!fim) return;
+        fim.podePular=true;
+        atualizarBotaoPularFim();
+    },FIM_BLOQUEIO_MS);
+    fimIntervalContagem=setInterval(()=>{
+        if(!fim){ limparTimersFim(); return; }
+        if(fim.podePular) atualizarBotaoPularFim();
+    },250);
+    fimTimerEncerrar=setTimeout(()=>{
+        if(fim) voltarDoFim();
+    },FIM_DURACAO_MS);
 }
 
 function desenharFim(c){
@@ -2130,11 +2322,15 @@ function desenharFim(c){
         const txtMoeda='+'+fim.moedas+' LâminaCoins';
         c.strokeText(txtMoeda,0,124); c.fillStyle='#ffd45c'; c.fillText(txtMoeda,0,124);
     }
-    c.font="600 30px 'Segoe UI',sans-serif"; c.fillStyle='rgba(220,230,240,.8)';
-    c.fillText(usarToque()?"toque para voltar ao menu":"clique para voltar ao menu",0,66);
+    const seg=Math.max(1,Math.ceil((fim.expiraEm-Date.now())/1000));
+    const subFim=fim.podePular
+        ? ((usarToque()?"Toque em Pular ou aguarde ":"Clique em Pular ou aguarde ")+seg+"s")
+        : ("Voltando ao menu em "+seg+"s...");
+    c.font="600 30px 'Segoe UI',sans-serif"; c.fillStyle='rgba(220,230,240,.85)';
+    c.fillText(subFim,0,66);
     c.restore();
 }
-function voltarDoFim(){ fim=null; particulas=[]; flutuantes=[]; if(window.PvpEfeitos) PvpEfeitos.limpar(); showScreen('screen-main'); }
+function voltarDoFim(){ limparTimersFim(); fim=null; particulas=[]; flutuantes=[]; if(window.PvpEfeitos) PvpEfeitos.limpar(); showScreen('screen-main'); }
 
 /* ==================================================================
    PÓS-PROCESSAMENTO
@@ -2251,7 +2447,7 @@ function passoJogo(){
     } else if(fim){
         atualizarAnim(jogador); atualizarAnim(oponente);
     }
-    if(fim){ fim.t++; if(fim.t>300) voltarDoFim(); }
+    if(fim){ fim.t++; }
 }
 
 /* ==================================================================
@@ -2586,6 +2782,7 @@ window.addEventListener('keydown',e=>{
         return;
     }
     trocarEntrada('teclado');
+    if(fim) return;
     if(e.code==='Escape'){
         if($('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){ if(typeof fecharSuporteIA==='function') fecharSuporteIA(); return; }
         if($('painel-chat')&&!$('painel-chat').classList.contains('hidden')){ if(typeof fecharChat==='function') fecharChat(); return; }
@@ -2596,7 +2793,6 @@ window.addEventListener('keydown',e=>{
         else if(telaAtual!=='screen-main'&&telaAtual!=='screen-name'){ encerrarConexao(); showScreen('screen-main'); }
         return;
     }
-    if(fim){ voltarDoFim(); return; }
     if(!emPartida||pausado) return;
     if(e.code===C.teclas.left)  inputs.left=true;
     if(e.code===C.teclas.right) inputs.right=true;
@@ -2619,7 +2815,7 @@ window.addEventListener('pointerdown',e=>{
        alvo.tagName==='INPUT'||alvo.tagName==='SELECT')) return;
     if(telaAtual!=='game') return;
     initAudio();
-    if(fim){ voltarDoFim(); return; }
+    if(fim) return;
     if(!emPartida||pausado) return;
     if(e.pointerType==='touch'){ if(C.toque.toqueAtaca) executarAtaque(jogador); }
     else if(C.mouseAtaque) executarAtaque(jogador);
@@ -2629,16 +2825,22 @@ window.addEventListener('pointerdown',e=>{
    PAUSA
    ================================================================== */
 function alternarPausa(){
-    if(!emPartida) return;
+    if(!emPartida||fim) return;
     if(gameMode==='bot'){ pausado=true; }
     else toast('Na partida online o tempo continua correndo.');
     showScreen('screen-pause');
 }
 function retomar(){ if(!emPartida){ showScreen('screen-main'); return; } pausado=false; showScreen('game'); }
 $('btn-pausa').addEventListener('click',alternarPausa);
+if($('btn-pular-fim')) $('btn-pular-fim').addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<FIM_BLOQUEIO_MS) return;
+    somClique();
+    voltarDoFim();
+});
 $('btn-continuar').addEventListener('click',retomar);
 $('btn-pause-config').addEventListener('click',()=>{ voltandoParaPausa=true; showScreen('screen-config'); });
-$('btn-sair-partida').addEventListener('click',()=>{ encerrarConexao(); fim=null; showScreen('screen-main'); });
+$('btn-sair-partida').addEventListener('click',()=>{ limparTimersFim(); encerrarConexao(); fim=null; showScreen('screen-main'); });
 let voltandoParaPausa=false;
 
 /* ==================================================================
@@ -3062,9 +3264,27 @@ $('btn-goto-ajuda').addEventListener('click',()=>{ atualizarAjuda(); showScreen(
 $('btn-mode-bot').addEventListener('click',()=> showScreen('screen-bot-difficulty'));
 $('btn-mode-online').addEventListener('click',()=> showScreen('screen-online-lobby'));
 
-$('btn-server-create').addEventListener('click',()=> conectarServidorOnline(true));
-$('btn-server-join').addEventListener('click',()=> showScreen('screen-client-input'));
-$('btn-connect-now').addEventListener('click',()=> conectarServidorOnline(false));
+if($('btn-comprar-ticket')){
+    $('btn-comprar-ticket').addEventListener('click',()=>{
+        if(!window.LaminaCoin) return;
+        const r=LaminaCoin.comprarTicket(1);
+        if(r.ok){
+            somClique();
+            atualizarPainelOnlineTickets();
+            toast('🎟️ +1 Ticket comprado! Total: '+r.tickets+(r.tickets===1?' Ticket.':' Tickets.'));
+        } else {
+            atualizarPainelOnlineTickets();
+            const falta=r.falta||LaminaCoin.PRECO_TICKET||10;
+            const msg='Saldo insuficiente: faltam '+falta+' LâminaCoins para comprar 1 Ticket (custa 10).';
+            const aviso=$('online-ticket-aviso');
+            if(aviso){ aviso.textContent=msg; aviso.classList.remove('hidden'); }
+            toast(msg);
+        }
+    });
+}
+$('btn-server-create').addEventListener('click',()=>{ if(verificarTicketOnline()) conectarServidorOnline(true); });
+$('btn-server-join').addEventListener('click',()=>{ if(verificarTicketOnline()) showScreen('screen-client-input'); });
+$('btn-connect-now').addEventListener('click',()=>{ if(verificarTicketOnline()) conectarServidorOnline(false); });
 $('btn-copiar-codigo').addEventListener('click',()=>{
     const cod=$('host-room-code').textContent;
     if(navigator.clipboard) navigator.clipboard.writeText(cod).then(()=>toast('Código copiado: '+cod),()=>toast('Código: '+cod));
@@ -3297,14 +3517,14 @@ function criarAvatarEl(url, nome){
 }
 
 function montarSnapshotNuvem(){
-    const loja=window.LaminaCoin?LaminaCoin.exportar():{ saldo:0, personagens:['guerreiro'], espadas:['guerreiro'], escudos:['guerreiro'], espada:'guerreiro', escudo:'guerreiro' };
+    const loja=window.LaminaCoin?LaminaCoin.exportar():{ saldo:0, tickets:0, personagens:['guerreiro'], espadas:['guerreiro'], escudos:['guerreiro'], espada:'guerreiro', escudo:'guerreiro' };
     const mis=window.Missoes?Missoes.exportar():{};
     const misConcluidas=(window.Missoes&&Missoes.contarResgatadas)?Missoes.contarResgatadas():0;
     return {
         nome: (C.nome||'Jogador').slice(0,24),
         moedas: loja.saldo,
         missoes_concluidas: misConcluidas,
-        itens: { skins: loja.personagens, armas: loja.espadas, escudos: loja.escudos },
+        itens: { skins: loja.personagens, armas: loja.espadas, escudos: loja.escudos, tickets: loja.tickets||0 },
         equipados: { personagem: C.skin||'guerreiro', arma: loja.espada, escudo: loja.escudo },
         missoes: mis,
         configuracoes: Object.assign({}, JSON.parse(JSON.stringify(C)), { operador:false, seloToken:'' })
@@ -3334,6 +3554,7 @@ async function hidratarDaNuvem(perfil){
     const eraOp=operadorPacoteAtivo;
     const tokenOp=seloTokenOperador;
     const temProgressoNuvem = (perfil.moedas||0)>0
+        || (perfil.itens&&Number(perfil.itens.tickets)>0)
         || (perfil.vitorias_multiplayer||0)>0 || (perfil.vitorias_bot_1||0)>0
         || (perfil.vitorias_bot_2||0)>0 || (perfil.vitorias_bot_3||0)>0
         || (perfil.vitorias_bot_4||0)>0 || (perfil.missoes_concluidas||0)>0
@@ -3354,8 +3575,10 @@ async function hidratarDaNuvem(perfil){
                 const espadasVal=Array.isArray(it.armas)?it.armas.filter(id=>typeof espadaExiste!=='function'||espadaExiste(id)):['guerreiro'];
                 const escudosVal=Array.isArray(it.escudos)?it.escudos.filter(id=>typeof escudoExiste!=='function'||escudoExiste(id)):['guerreiro'];
                 const skinsVal=Array.isArray(it.skins)?it.skins.filter(id=>!!LOJA_PERSONAGENS[id]):['guerreiro'];
+                const ticketsVal=Number.isFinite(Number(it.tickets))?Math.max(0,Math.floor(Number(it.tickets))):0;
                 LaminaCoin.hidratar({
                     saldo: perfil.moedas||0,
+                    tickets: ticketsVal,
                     personagens: skinsVal,
                     espadas: espadasVal,
                     escudos: escudosVal,
@@ -3397,6 +3620,7 @@ async function hidratarDaNuvem(perfil){
     atualizarNomes();
     equiparJogador();
     atualizarLoja();
+    atualizarPainelOnlineTickets();
     atualizarOperador();
     sincronizarUI();
     aplicarLayout();
@@ -3580,7 +3804,7 @@ let ultimoSyncBackupFirebaseChave='';
 function obterApiBaseUrl(){
     const env=(window.__PVP_ENV__&&window.__PVP_ENV__.API_BASE_URL)||'';
     if(env) return String(env).replace(/\/+$/,'');
-    if(typeof location!=='undefined'&&/^https?:/i.test(location.protocol)){
+    if(typeof location!=='undefined'&&/^https?:/i.test(location.protocol)&&location.port!=='5173'&&location.port!=='5500'){
         return location.origin+'/api';
     }
     return 'http://localhost:3000/api';
@@ -3592,6 +3816,9 @@ async function sincronizarBackupFirebaseSupabase(fbUser, extras){
     if(typeof navigator!=='undefined'&&navigator.onLine===false) return { ok:false };
 
     const ex=extras||{};
+    const idToken=String(ex.idToken||(window.PvpFirebaseAuth&&typeof PvpFirebaseAuth.obterToken==='function'?await PvpFirebaseAuth.obterToken():'')||'').trim();
+    if(!idToken) return { ok:false };
+
     const sessAtual=obterSessaoLocalAtiva()||{};
     const email=String(ex.email||u.email||sessAtual.email||'').trim();
     const nome=String(ex.nome||u.nome||C.nome||sessAtual.nome||'').replace(/\u2714\uFE0F?/g,'').trim().slice(0,24);
@@ -3605,7 +3832,10 @@ async function sincronizarBackupFirebaseSupabase(fbUser, extras){
     try{
         const resp=await fetch(obterApiBaseUrl()+'/auth/firebase-sync',{
             method:'POST',
-            headers:{ 'Content-Type':'application/json' },
+            headers:{
+                'Content-Type':'application/json',
+                'Authorization':'Bearer '+idToken
+            },
             signal:ctrl?ctrl.signal:undefined,
             body:JSON.stringify({
                 uid: u.uid,
@@ -3649,7 +3879,13 @@ async function sincronizarFirebaseComNuvem(){
 }
 
 async function inicializarServicosNuvem(){
-    if(window.LaminaCoin&&LaminaCoin.aoAlterar) LaminaCoin.aoAlterar(agendarSyncNuvem);
+    carregarConfigCliente();
+    if(window.LaminaCoin&&LaminaCoin.aoAlterar){
+        LaminaCoin.aoAlterar(()=>{
+            atualizarPainelOnlineTickets();
+            agendarSyncNuvem();
+        });
+    }
     if(window.Missoes&&Missoes.aoAlterar) Missoes.aoAlterar(agendarSyncNuvem);
 
     if(window.PvpFirebaseAuth&&PvpFirebaseAuth.aoMudarEstado){
@@ -4413,6 +4649,7 @@ function anexarMensagemChat(msg){
             btn.textContent='ENTRAR NA SALA '+codMatch[0];
             btn.addEventListener('click',()=>{
                 fecharChat();
+                if(!verificarTicketOnline()){ showScreen('screen-online-lobby'); return; }
                 if($('room-code-input')) $('room-code-input').value=codMatch[0];
                 conectarServidorOnline(false);
             });
@@ -4514,7 +4751,8 @@ if($('btn-chat-convidar')){
         if(!chatAmigoAtual||!window.PvpNuvem) return;
         const destino=chatAmigoAtual;
         fecharChat();
-        conectarServidorOnline(true);
+        if(!verificarTicketOnline()){ showScreen('screen-online-lobby'); return; }
+        await conectarServidorOnline(true);
         if(salaID){
             const r=await PvpNuvem.enviarConvitePartida(destino.id, 'Sala '+salaID);
             if(r.ok) toast('Convite da sala '+salaID+' enviado para @'+destino.identificador+'!');
@@ -4546,6 +4784,7 @@ function iniciar(){
     atualizarOperador();
     equiparJogador();
     marcarSkin();
+    atualizarPainelOnlineTickets();
 
     const sessLocal=obterSessaoLocalAtiva();
     if(!C.nome&&sessLocal&&sessLocal.nome){

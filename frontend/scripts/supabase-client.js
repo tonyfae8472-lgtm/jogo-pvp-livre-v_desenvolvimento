@@ -6,15 +6,16 @@
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'https://lbrgsbokfhijgeiuvimr.supabase.co';
-  var SUPABASE_ANON_KEY = 'sb_publishable_HF0iDWrTobTvfAMdLmSwyw_ngKDhsIt';
+  var ENV = (typeof window !== 'undefined' && window.__PVP_ENV__) || {};
+  var SUPABASE_URL = String(ENV.SUPABASE_URL || '').trim();
+  var SUPABASE_ANON_KEY = String(ENV.SUPABASE_ANON_KEY || '').trim();
   var CHAVE_DEVICE = 'pvp_device_id';
   var BUCKET_AVATARES = 'avatares';
   var REGEX_ID = /^[a-z0-9_]{3,20}$/;
   var REGEX_LINK = /(https?:|ftp:|www\.|data:|[a-z0-9-]+\.(com|net|org|br|io|gg|ly|me|xyz|app|dev|co|info|ru|tk)(\/|\s|$))/i;
 
-  if (!window.supabase || !window.supabase.createClient) {
-    console.error('[PvpNuvem] supabase-js não carregado. Inclua a CDN antes de supabase-client.js.');
+  if (!window.supabase || !window.supabase.createClient || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.warn('[PvpNuvem] SDK ou configuração pública do Supabase não carregados.');
     return;
   }
 

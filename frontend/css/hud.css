@@ -36,3 +36,15 @@
 #fps{position:absolute;z-index:60;right:calc(var(--jx) + 8px + var(--sar));bottom:calc(var(--jy) + 6px + var(--sab));
     font:600 calc(var(--ui)*.8)/1 ui-monospace,Menlo,Consolas,monospace;color:#8effc4;
     text-shadow:0 1px 4px #000;pointer-events:none}
+.btn-pular-fim{position:absolute;z-index:165;
+    right:calc(var(--jx) + var(--ui)*1.1 + var(--sar));
+    bottom:calc(var(--jy) + var(--ui)*2.0 + var(--sab));
+    min-width:calc(var(--ui)*7.8);min-height:44px;margin:0;
+    padding:calc(var(--ui)*.55) calc(var(--ui)*1.1);
+    border-radius:999px;border:1.5px solid rgba(255,205,105,.72);
+    background:linear-gradient(180deg,rgba(42,33,16,.92),rgba(18,14,7,.95));
+    color:#fff0a8;font-size:calc(var(--ui)*.95);font-weight:800;letter-spacing:.04em;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    box-shadow:0 8px 24px rgba(0,0,0,.62),0 0 18px rgba(255,190,80,.22);
+    pointer-events:auto;transition:opacity .18s ease,transform .1s ease,border-color .15s ease}
+.btn-pular-fim:disabled{opacity:0;pointer-events:none}

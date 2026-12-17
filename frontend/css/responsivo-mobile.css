@@ -30,20 +30,35 @@
     max-width: min(92%, 440px);
 }
 
-/* ---------- Clearance do topo no Menu Principal e Loja ---------- */
+/* ---------- Clearance do topo no Menu Principal, Loja e Online ---------- */
 #game-container[data-mobile="1"][data-orientacao="retrato"] #screen-main,
-#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-loja {
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-loja,
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-online-lobby,
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-client-input {
     padding-top: calc(var(--ui) * 6.3 + var(--sat));
 }
 
 #game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-main,
-#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-loja {
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-loja,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-online-lobby,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-client-input {
     padding-top: calc(var(--ui) * 3.7 + var(--sat));
 }
 
 #game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .moeda-nome,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .ticket-nome,
 #game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .missoes-rotulo {
     display: none;
+}
+
+#game-container[data-mobile="1"] .online-ticket-box {
+    width: min(360px, 100%);
+    padding: 10px 12px;
+}
+
+#game-container[data-mobile="1"] .btn-comprar-ticket {
+    min-height: 44px;
+    padding: 8px 12px;
 }
 
 #game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .btn-suporte-ia,
@@ -422,4 +437,11 @@
 #game-container[data-mobile="1"] #btn-tela-cheia {
     min-width: 34px;
     min-height: 34px;
+}
+
+#game-container[data-mobile="1"] .btn-pular-fim {
+    min-height: 44px;
+    right: calc(var(--jx) + var(--ui) * 0.9 + var(--sar));
+    bottom: calc(var(--jy) + var(--ui) * 2.1 + var(--sab));
+    padding: calc(var(--ui) * 0.5) calc(var(--ui) * 1.0);
 }

@@ -422,6 +422,26 @@ alter table public.suporte_ia_cotas enable row level security;
 alter table public.suporte_ia_logs enable row level security;
 
 -- ---------------------------------------------------------------------
+-- 11. CONFIGURAÇÕES CENTRAIS DA APLICAÇÃO (configuracoes_app)
+-- ---------------------------------------------------------------------
+create table if not exists public.configuracoes_app (
+  chave         text primary key,
+  valor         jsonb not null,
+  publica       boolean not null default false,
+  atualizado_em timestamptz not null default now()
+);
+
+alter table public.configuracoes_app enable row level security;
+revoke insert, update, delete, truncate on table public.configuracoes_app from anon, authenticated;
+grant select on table public.configuracoes_app to anon, authenticated;
+drop policy if exists "Leitura publica de configuracoes_app" on public.configuracoes_app;
+create policy "Leitura publica de configuracoes_app"
+  on public.configuracoes_app
+  for select
+  to anon, authenticated
+  using (publica = true);
+
+-- ---------------------------------------------------------------------
 -- EXEMPLOS DE PUNIÇÃO (execute à parte quando precisar):
 --   insert into punicoes (user_id, tipo, motivo) values ('UUID', 'banido', 'Uso de trapaça');
 --   insert into punicoes (ip, tipo, motivo, expira_em) values ('200.1.2.3','suspenso','Ofensas', now() + interval '3 days');

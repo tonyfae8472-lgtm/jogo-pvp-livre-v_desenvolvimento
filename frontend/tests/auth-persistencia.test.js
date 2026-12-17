@@ -129,6 +129,12 @@ test('firebase-auth.js persiste sessão em localStorage, suporta Google, e-mail/
     })
   };
 
+  ctx.__PVP_ENV__ = {
+    FIREBASE_API_KEY: 'chave-firebase-teste',
+    FIREBASE_AUTH_DOMAIN: 'pvp-livre-teste.firebaseapp.com',
+    FIREBASE_PROJECT_ID: 'pvp-livre-teste'
+  };
+
   vm.runInContext(codigo, ctx);
   assert.equal(persistenciaUsada, 'local');
 
@@ -144,6 +150,7 @@ test('firebase-auth.js persiste sessão em localStorage, suporta Google, e-mail/
   // Simula recarregamento da página antes mesmo do onAuthStateChanged responder
   const { ctx: ctxRecarregado } = criarContextoBase(storage);
   ctxRecarregado.firebase = ctx.firebase;
+  ctxRecarregado.__PVP_ENV__ = ctx.__PVP_ENV__;
   vm.runInContext(codigo, ctxRecarregado);
   assert.equal(ctxRecarregado.PvpFirebaseAuth.usuario.uid, 'fb_uid_teste_1');
   assert.equal(ctxRecarregado.PvpFirebaseAuth.usuario.email, 'novo@pvplivre.local');
@@ -274,4 +281,89 @@ test('IA de suporte modularizada em frontend/chat/ preserva respostas intactas e
 
   const resCombate = vm.runInContext('responderMensagem("como funciona o combate?")', ctx);
   assert.ok(resCombate && resCombate.texto.length > 40);
+});
+
+test('Sistema de Tickets (10 LâminaCoins) e Missão Reciclada (24h individual) funcionam com persistência local e exportação', async () => {
+  const { ctx, storage } = criarContextoBase();
+  for (const arq of ['scripts/espada.js', 'scripts/escudo.js', 'scripts/moeda.js', 'scripts/missoes.js']) {
+    vm.runInContext(await readFile(join(raizFrontend, arq), 'utf8'), ctx);
+  }
+
+  assert.equal(ctx.LaminaCoin.PRECO_TICKET, 10);
+  assert.equal(ctx.LaminaCoin.tickets(), 0);
+
+  // Saldo insuficiente bloqueia compra e informa quanto falta
+  ctx.LaminaCoin.ganhar(6);
+  const compraSemSaldo = ctx.LaminaCoin.comprarTicket(1);
+  assert.equal(compraSemSaldo.ok, false);
+  assert.equal(compraSemSaldo.falta, 4);
+  assert.equal(ctx.LaminaCoin.saldo(), 6);
+  assert.equal(ctx.LaminaCoin.tickets(), 0);
+
+  // Com saldo suficiente (16), compra 1 Ticket gastando 10 LâminaCoins
+  ctx.LaminaCoin.ganhar(10);
+  const compraOk = ctx.LaminaCoin.comprarTicket(1);
+  assert.equal(compraOk.ok, true);
+  assert.equal(ctx.LaminaCoin.saldo(), 6);
+  assert.equal(ctx.LaminaCoin.tickets(), 1);
+
+  // Gasta 1 Ticket ao iniciar partida e bloqueia gasto sem Tickets
+  assert.equal(ctx.LaminaCoin.gastarTickets(1), true);
+  assert.equal(ctx.LaminaCoin.tickets(), 0);
+  assert.equal(ctx.LaminaCoin.gastarTickets(1), false);
+
+  // Missão reciclada não avança em derrota online nem em vitória contra bot
+  const idReciclada = 'vitoria_online_reciclada';
+  const missaoObj = ctx.Missoes.LISTA_MISSOES.find(m => m.id === idReciclada);
+  assert.ok(missaoObj);
+  assert.equal(missaoObj.tipo, 'reciclada');
+  assert.equal(missaoObj.recompensa, 10);
+  assert.equal(missaoObj.recompensaTipo, 'tickets');
+
+  const t0 = Date.now();
+  ctx.Missoes.registrarPartida({ venceu: false, modo: 'online' }, t0);
+  assert.equal(ctx.Missoes.estadoReciclada(idReciclada, t0).progresso, 0);
+
+  ctx.Missoes.registrarPartida({ venceu: true, modo: 'bot', dificuldade: 'fácil' }, t0 + 1000);
+  assert.equal(ctx.Missoes.estadoReciclada(idReciclada, t0 + 1000).progresso, 0);
+
+  // Avança somente em vitória no modo online e concede +10 Tickets ao resgatar
+  const tConclusao = t0 + 5000;
+  ctx.Missoes.registrarPartida({ venceu: true, modo: 'online' }, tConclusao);
+  assert.equal(ctx.Missoes.estadoReciclada(idReciclada, tConclusao).progresso, 1);
+
+  assert.equal(ctx.Missoes.resgatar(idReciclada, tConclusao), true);
+  assert.equal(ctx.LaminaCoin.tickets(), 10);
+
+  // Não permite resgate duplicado nem progresso durante o cooldown de 24h
+  assert.equal(ctx.Missoes.resgatar(idReciclada, tConclusao + 1000), false);
+  const tMeioCooldown = tConclusao + (15 * 60 * 1000);
+  ctx.Missoes.registrarPartida({ venceu: true, modo: 'online' }, tMeioCooldown);
+  const estadoCd = ctx.Missoes.estadoReciclada(idReciclada, tMeioCooldown);
+  assert.equal(estadoCd.emCooldown, true);
+  assert.equal(estadoCd.progresso, 0);
+  assert.equal(estadoCd.restanteTexto, '23h 45m');
+
+  // Exportação e reidratação preservam tickets e ultimaConclusao da missão reciclada
+  const snapLoja = ctx.LaminaCoin.exportar();
+  const snapMissoes = ctx.Missoes.exportar();
+  assert.equal(snapLoja.tickets, 10);
+  assert.equal(snapMissoes.recicladas[idReciclada].ultimaConclusao, tConclusao);
+
+  const { ctx: ctxRecarregado } = criarContextoBase(storage);
+  for (const arq of ['scripts/espada.js', 'scripts/escudo.js', 'scripts/moeda.js', 'scripts/missoes.js']) {
+    vm.runInContext(await readFile(join(raizFrontend, arq), 'utf8'), ctxRecarregado);
+  }
+  ctxRecarregado.LaminaCoin.hidratar(snapLoja);
+  ctxRecarregado.Missoes.hidratar(snapMissoes);
+  assert.equal(ctxRecarregado.LaminaCoin.tickets(), 10);
+  assert.equal(ctxRecarregado.Missoes.estadoReciclada(idReciclada, tMeioCooldown).emCooldown, true);
+
+  // Após 24h exatas, reseta automaticamente e permite concluir/resgatar de novo (+10 Tickets)
+  const tApos24h = tConclusao + ctxRecarregado.Missoes.COOLDOWN_RECICLADA_MS;
+  assert.equal(ctxRecarregado.Missoes.estadoReciclada(idReciclada, tApos24h).emCooldown, false);
+  ctxRecarregado.Missoes.registrarPartida({ venceu: true, modo: 'online' }, tApos24h);
+  assert.equal(ctxRecarregado.Missoes.estadoReciclada(idReciclada, tApos24h).progresso, 1);
+  assert.equal(ctxRecarregado.Missoes.resgatar(idReciclada, tApos24h), true);
+  assert.equal(ctxRecarregado.LaminaCoin.tickets(), 20);
 });

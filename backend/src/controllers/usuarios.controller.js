@@ -3,8 +3,17 @@
  * @description Controller dos usuários e inventário local (database/usuarios.json).
  */
 
-import { asyncHandler } from '../lib/erros.js';
+import { asyncHandler, ErroApi } from '../lib/erros.js';
+import { normalizarNome } from '../lib/validacao.js';
 import * as usuariosService from '../services/usuarios.service.js';
+
+function exigirProprietario(req, nomeAlvo) {
+  const nomeToken = normalizarNome(req.usuarioAuth?.nome).toLowerCase();
+  const alvoLimpo = normalizarNome(nomeAlvo).toLowerCase();
+  if (!nomeToken || !alvoLimpo || nomeToken !== alvoLimpo) {
+    throw new ErroApi(403, 'Sem permissão para alterar dados de outro jogador.', 'PROIBIDO');
+  }
+}
 
 export const listar = asyncHandler(async (_req, res) => {
   const usuarios = await usuariosService.listar();
@@ -17,6 +26,7 @@ export const buscarPorNome = asyncHandler(async (req, res) => {
 });
 
 export const registrar = asyncHandler(async (req, res) => {
+  exigirProprietario(req, req.body?.nome);
   const resultado = await usuariosService.registrar({
     nome: req.body?.nome,
     skin: req.body?.skin
@@ -25,6 +35,7 @@ export const registrar = asyncHandler(async (req, res) => {
 });
 
 export const adquirirItem = asyncHandler(async (req, res) => {
+  exigirProprietario(req, req.params.nome);
   const usuario = await usuariosService.adquirirItem(req.params.nome, {
     tipo: req.body?.tipo,
     itemId: req.body?.itemId,
@@ -35,6 +46,7 @@ export const adquirirItem = asyncHandler(async (req, res) => {
 });
 
 export const equiparItem = asyncHandler(async (req, res) => {
+  exigirProprietario(req, req.params.nome);
   const usuario = await usuariosService.equiparItem(req.params.nome, {
     tipo: req.body?.tipo,
     itemId: req.body?.itemId
@@ -43,6 +55,7 @@ export const equiparItem = asyncHandler(async (req, res) => {
 });
 
 export const registrarPartida = asyncHandler(async (req, res) => {
+  exigirProprietario(req, req.params.nome);
   const usuario = await usuariosService.registrarPartida(req.params.nome, {
     venceu: req.body?.venceu
   });

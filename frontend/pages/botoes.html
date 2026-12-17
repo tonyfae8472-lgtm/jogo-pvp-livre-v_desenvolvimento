@@ -37,6 +37,15 @@
     <div id="screen-online-lobby" class="screen hidden">
         <h1>JOGAR ONLINE</h1>
         <p>Um cria a sala e passa o código de 4 caracteres. O outro entra com esse código.</p>
+        <div class="online-ticket-box">
+            <div class="online-ticket-saldos">
+                <span class="online-ticket-item" title="Seus Tickets para jogar Online">🎟️ <strong data-ticket-saldo>0</strong> Tickets</span>
+                <span class="online-ticket-item" title="Suas LâminaCoins"><span class="lamina-coin pequena" aria-hidden="true"></span> <strong data-moeda-saldo>0</strong> LâminaCoins</span>
+            </div>
+            <p class="online-ticket-regra">Cada partida Online custa 1 Ticket de cada jogador (1 Ticket = 10 LâminaCoins).</p>
+            <button id="btn-comprar-ticket" type="button" class="btn-comprar-ticket">🎟️ COMPRAR 1 TICKET (10 LâminaCoins)</button>
+            <p id="online-ticket-aviso" class="online-ticket-aviso hidden" role="status" aria-live="polite"></p>
+        </div>
         <button id="btn-server-create" class="btn-destaque">CRIAR SALA</button>
         <button id="btn-server-join">ENTRAR COM UM CÓDIGO</button>
         <button class="btn-back">VOLTAR</button>
