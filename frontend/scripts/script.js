@@ -3426,6 +3426,71 @@ async function carregarAmigosSilencioso(){
     }
 }
 
+let ultimoSyncBackupFirebaseChave='';
+function obterApiBaseUrl(){
+    const env=(window.__PVP_ENV__&&window.__PVP_ENV__.API_BASE_URL)||'';
+    if(env) return String(env).replace(/\/+$/,'');
+    if(typeof location!=='undefined'&&/^https?:/i.test(location.protocol)){
+        return location.origin+'/api';
+    }
+    return 'http://localhost:3000/api';
+}
+
+async function sincronizarBackupFirebaseSupabase(fbUser, extras){
+    const u=fbUser||(window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario)||obterSessaoLocalAtiva();
+    if(!u||!u.uid) return { ok:false };
+    if(typeof navigator!=='undefined'&&navigator.onLine===false) return { ok:false };
+
+    const ex=extras||{};
+    const sessAtual=obterSessaoLocalAtiva()||{};
+    const email=String(ex.email||u.email||sessAtual.email||'').trim();
+    const nome=String(ex.nome||u.nome||C.nome||sessAtual.nome||'').replace(/\u2714\uFE0F?/g,'').trim().slice(0,24);
+    const identificador=String(ex.identificador||u.identificador||sessAtual.identificador||'').trim().replace(/^@/,'').toLowerCase();
+    const supabaseId=String(ex.supabaseId||(window.PvpNuvem&&PvpNuvem.perfil&&PvpNuvem.perfil.id)||sessAtual.supabaseId||'').trim();
+    const chave=[u.uid,identificador,email].join('|');
+    if(ultimoSyncBackupFirebaseChave===chave&&supabaseId) return { ok:true, cache:true };
+
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+    try{
+        const resp=await fetch(obterApiBaseUrl()+'/auth/firebase-sync',{
+            method:'POST',
+            headers:{ 'Content-Type':'application/json' },
+            signal:ctrl?ctrl.signal:undefined,
+            body:JSON.stringify({
+                uid: u.uid,
+                email,
+                nome,
+                fotoUrl: u.fotoUrl||sessAtual.fotoUrl||'',
+                provedor: u.provedor||sessAtual.provedor||'password',
+                identificador,
+                supabaseId,
+                skin: C.skin||'guerreiro'
+            })
+        });
+        if(timer) clearTimeout(timer);
+        if(!resp.ok) return { ok:false };
+        const dados=await resp.json().catch(()=>null);
+        if(dados&&dados.perfil){
+            ultimoSyncBackupFirebaseChave=[u.uid,dados.perfil.identificador||identificador,email].join('|');
+            salvarSessaoLocal({
+                uid: u.uid,
+                supabaseId: dados.perfil.id||supabaseId,
+                email,
+                nome: dados.perfil.nome||nome,
+                identificador: dados.perfil.identificador||identificador,
+                fotoUrl: dados.perfil.avatar_url||u.fotoUrl||'',
+                provedor: u.provedor||sessAtual.provedor||'password'
+            });
+            atualizarContaUI();
+        }
+        return { ok:true, dados };
+    }catch(e){
+        if(timer) clearTimeout(timer);
+        return { ok:false };
+    }
+}
+
 async function sincronizarFirebaseComNuvem(){
     if(!window.PvpFirebaseAuth||!PvpFirebaseAuth.usuario) return;
     if(window.PvpNuvem&&PvpNuvem.perfil){
@@ -3451,6 +3516,7 @@ async function inicializarServicosNuvem(){
                     C.nome=String(user.nome).replace(/\u2714\uFE0F?/g,'').trim().slice(0,24);
                     salvar(); atualizarNomes();
                 }
+                await sincronizarBackupFirebaseSupabase(user);
             }
             await sincronizarFirebaseComNuvem();
             atualizarContaUI();
@@ -3610,12 +3676,14 @@ if($('btn-conta-entrar')){
 
         if(nvOk){
             await finalizarPosLoginNuvem(rNv);
+            if(fbOk&&fbDados) await sincronizarBackupFirebaseSupabase(fbDados);
             msgBox('conta-msg','Login efetuado com sucesso!',false);
             return;
         }
         if(fbOk){
+            await sincronizarBackupFirebaseSupabase(fbDados);
             atualizarContaUI();
-            msgBox('conta-msg','Login efetuado com sucesso no Firebase!',false);
+            msgBox('conta-msg','Login efetuado e salvo no Firebase e no backup Supabase!',false);
             return;
         }
         msgBox('conta-msg',(rFb&&rFb.erro)||(rNv&&rNv.erro)||'E-mail ou senha incorretos.',true);
@@ -3629,10 +3697,11 @@ if($('btn-conta-google')){
         const r=await PvpFirebaseAuth.entrarComGoogle();
         if(!aplicarPosLoginSocial(r,'Google')) return;
         if(r.dados&&r.dados.redirecionando) return;
+        const backup=await sincronizarBackupFirebaseSupabase(r.dados);
         await sincronizarFirebaseComNuvem();
         atualizarContaUI();
-        msgBox('conta-msg',(window.PvpNuvem&&PvpNuvem.perfil)
-            ?'Conectado com Google!'
+        msgBox('conta-msg',(window.PvpNuvem&&PvpNuvem.perfil)||backup.ok
+            ?'Conectado com Google e salvo no backup Supabase!'
             :'Conectado com Google! Conclua a ativação da nuvem Supabase abaixo para salvar progresso, ranking e amigos.',false);
     });
 }
@@ -3644,10 +3713,11 @@ if($('btn-conta-github')){
         const r=await PvpFirebaseAuth.entrarComGithub();
         if(!aplicarPosLoginSocial(r,'GitHub')) return;
         if(r.dados&&r.dados.redirecionando) return;
+        const backup=await sincronizarBackupFirebaseSupabase(r.dados);
         await sincronizarFirebaseComNuvem();
         atualizarContaUI();
-        msgBox('conta-msg',(window.PvpNuvem&&PvpNuvem.perfil)
-            ?'Conectado com GitHub!'
+        msgBox('conta-msg',(window.PvpNuvem&&PvpNuvem.perfil)||backup.ok
+            ?'Conectado com GitHub e salvo no backup Supabase!'
             :'Conectado com GitHub! Conclua a ativação da nuvem Supabase abaixo para salvar progresso, ranking e amigos.',false);
     });
 }
@@ -3710,13 +3780,21 @@ if($('btn-conta-cadastrar')){
 
         if(rNv&&rNv.ok){
             await finalizarPosLoginNuvem(rNv);
-            msgBox('conta-msg',fbOk?'Conta criada e salva no Firebase e na nuvem!':'Conta criada com sucesso!',false);
+            if(fbOk&&rFb&&rFb.dados){
+                await sincronizarBackupFirebaseSupabase(rFb.dados,{ nome, email, identificador: idLimpo });
+            }
+            msgBox('conta-msg',fbOk?'Conta criada e salva no Firebase e no backup Supabase!':'Conta criada com sucesso!',false);
             return;
         }
         if(fbOk){
+            const backup=await sincronizarBackupFirebaseSupabase(rFb&&rFb.dados,{ nome, email, identificador: idLimpo });
             atualizarContaUI();
-            const avisoNv=rNv&&rNv.erro?(' (Nuvem: '+rNv.erro+')'):'';
-            msgBox('conta-msg','Conta salva no Firebase!'+avisoNv,false);
+            if(backup.ok){
+                msgBox('conta-msg','Conta criada no Firebase e salva no backup Supabase!',false);
+            } else {
+                const avisoNv=rNv&&rNv.erro?(' (Nuvem: '+rNv.erro+')'):'';
+                msgBox('conta-msg','Conta salva no Firebase!'+avisoNv,false);
+            }
             return;
         }
         msgBox('conta-msg',(rNv&&rNv.erro)||(rFb&&rFb.erro)||'Não foi possível criar a conta.',true);
@@ -3760,6 +3838,7 @@ if($('btn-conta-confirmar-codigo')){
                     nome: rFb.dados.nome||nome,
                     provedor: rFb.dados.provedor||'password'
                 });
+                await sincronizarBackupFirebaseSupabase(rFb.dados,{ nome, email });
             }
         }
         if($('conta-bloco-codigo')) $('conta-bloco-codigo').classList.add('hidden');
@@ -3908,6 +3987,7 @@ if($('btn-conta-sincronizar')){
 if($('btn-conta-sair')){
     $('btn-conta-sair').addEventListener('click', async ()=>{
         removerPacoteOperador();
+        ultimoSyncBackupFirebaseChave='';
         limparSessaoLocal();
         if(window.PvpNuvem) await PvpNuvem.sair();
         if(window.PvpFirebaseAuth) await PvpFirebaseAuth.sair();

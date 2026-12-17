@@ -26,6 +26,7 @@ Inicialização padrão: `npm --prefix backend start` (ou `npm start` na raiz; p
 | `GET` | `/api/health` | `limitadorGeral` | Saúde da API e status Supabase/Prisma (`?db=true` testa conexão real) |
 | `POST` | `/api/auth/registrar` | `limitadorAuth` | Cria conta no Supabase (`usuarios`) com senha `bcrypt` e retorna `{ usuario, token }` |
 | `POST` | `/api/auth/login` | `limitadorAuth` | Valida credenciais com `bcrypt` no Supabase e retorna `{ usuario, token }` |
+| `POST` | `/api/auth/firebase-sync` | `limitadorAuth` | Garante backup automático de usuários salvos no Firebase nas tabelas `perfis` (`firebase_uid`) e `usuarios` do Supabase |
 | `GET` | `/api/auth/me` | `exigirAuth` (JWT) | Retorna `{ usuario }` autenticado |
 | `GET` | `/api/catalogo` | `limitadorGeral` | Lista armas e escudos da tabela `catalogo_itens` no Supabase |
 | `GET` | `/api/usuarios` | `limitadorGeral` | Lista usuários da tabela `usuarios` no Supabase (sem `senhaHash`) |

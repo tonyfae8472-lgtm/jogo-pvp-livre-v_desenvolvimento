@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PVP Livre | Suporte Oficial</title>
+  <style>
+    :root {
+      --bg-deep: #0b0f14;
+      --panel-bg: rgba(15, 20, 28, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.11);
+      --btn-top: #2a3444;
+      --btn-bottom: #151b24;
+      --btn-hover-top: #344156;
+      --btn-hover-bottom: #1c2431;
+      --btn-gold-top: #5e4720;
+      --btn-gold-bottom: #2c200d;
+      --btn-gold-hover-top: #735727;
+      --btn-gold-hover-bottom: #382911;
+      --gold-light: #fff0a8;
+      --gold-mid: #f0c869;
+      --gold-dark: #c9922e;
+      --text-primary: #eef2f7;
+      --text-muted: #98a6ba;
+      --bot-bubble-top: rgba(31, 39, 52, 0.94);
+      --bot-bubble-bottom: rgba(20, 26, 36, 0.96);
+      --user-bubble-top: rgba(45, 57, 77, 0.95);
+      --user-bubble-bottom: rgba(28, 36, 50, 0.98);
+      --danger-border: #e05252;
+      --shadow-hard: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    html, body { height: 100%; overflow: hidden; background-color: var(--bg-deep); color: var(--text-primary); }
+
+    .arena-backdrop {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 32%, rgba(92, 108, 118, 0.42) 0%, rgba(28, 36, 44, 0.65) 45%, rgba(8, 11, 16, 0.96) 100%),
+        linear-gradient(180deg, #27323b 0%, #3d4a52 46%, #18231b 78%, #0a120c 100%);
+    }
+    .arena-blur-layer { position: absolute; inset: -24px; filter: blur(11px); transform: scale(1.06); opacity: 0.9; }
+    .arena-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(180deg, #1b2f1e 0%, #101d12 40%, #070d08 100%); border-top: 6px solid #243b27; }
+    .tree { position: absolute; bottom: 18%; width: 120px; height: 250px; }
+    .tree-left { left: 11%; }
+    .tree-right { right: 11%; transform: scaleX(-1); }
+    .tree-trunk { position: absolute; bottom: 0; left: 48px; width: 26px; height: 145px; background: linear-gradient(90deg, #1a120d 0%, #2c1e15 60%, #140d09 100%); }
+    .tree-crown {
+      position: absolute; top: 10px; left: 4px; width: 112px; height: 112px; border-radius: 50%;
+      background: radial-gradient(circle at 38% 35%, #233c26 0%, #122415 65%, #09130b 100%);
+      box-shadow: -24px 36px 0 -10px #0f1f12, 28px 34px 0 -12px #132617;
+    }
+    .arena-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(10, 14, 20, 0.28) 0%, rgba(5, 8, 12, 0.86) 85%, rgba(2, 4, 7, 0.96) 100%); }
+
+    .app-shell { position: relative; z-index: 1; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; }
+    .chat-container {
+      width: 100%; max-width: 860px; height: 100%; max-height: 780px; display: flex; flex-direction: column;
+      background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px;
+      box-shadow: var(--shadow-hard), inset 0 1px 0 rgba(255, 255, 255, 0.08); backdrop-filter: blur(10px); overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 16px 20px 14px; background: linear-gradient(180deg, rgba(24, 30, 41, 0.94) 0%, rgba(14, 18, 26, 0.96) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-shrink: 0;
+    }
+    .title-block { min-width: 0; }
+    .game-title {
+      font-size: 1.32rem; font-weight: 900; letter-spacing: 1.4px; text-transform: uppercase;
+      background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold-mid) 58%, var(--gold-dark) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85)); line-height: 1.15;
+    }
+    .game-subtitle { margin-top: 4px; font-size: 0.74rem; color: var(--text-muted); letter-spacing: 0.45px; text-transform: uppercase; }
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .memory-pill {
+      padding: 6px 10px; border-radius: 7px; background: rgba(10, 14, 20, 0.78);
+      border: 1px solid rgba(240, 200, 105, 0.25); color: var(--gold-mid);
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; user-select: none;
+    }
+
+    .game-btn {
+      background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bottom) 100%);
+      color: #f3f6fb; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px;
+      font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+    .game-btn:hover { background: linear-gradient(180deg, var(--btn-hover-top) 0%, var(--btn-hover-bottom) 100%); border-color: rgba(240, 200, 105, 0.48); color: #ffffff; }
+    .game-btn:active { transform: translateY(1px); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6); }
+    .game-btn-primary { background: linear-gradient(180deg, var(--btn-gold-top) 0%, var(--btn-gold-bottom) 100%); border-color: rgba(240, 200, 105, 0.55); color: #fff6dc; }
+    .game-btn-primary:hover { background: linear-gradient(180deg, var(--btn-gold-hover-top) 0%, var(--btn-gold-hover-bottom) 100%); border-color: rgba(255, 240, 168, 0.8); color: #ffffff; }
+    .btn-clear { padding: 8px 14px; font-size: 0.74rem; }
+
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      scrollbar-width: thin; scrollbar-color: #324055 rgba(0, 0, 0, 0.2);
+    }
+    .chat-messages::-webkit-scrollbar { width: 8px; }
+    .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); }
+    .chat-messages::-webkit-scrollbar-thumb { background: #2f3c50; border-radius: 4px; }
+
+    .msg-row { display: flex; flex-direction: column; max-width: 88%; animation: fadeSlide 0.16s ease-out; }
+    .msg-row.bot { align-self: flex-start; }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .msg-sender { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; padding: 0 2px; }
+    .msg-row.bot .msg-sender { color: var(--gold-mid); }
+
+    .bubble { padding: 12px 15px; border-radius: 9px; font-size: 0.91rem; line-height: 1.56; word-wrap: break-word; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+    .msg-row.bot .bubble { background: linear-gradient(180deg, var(--bot-bubble-top) 0%, var(--bot-bubble-bottom) 100%); border: 1px solid rgba(255, 255, 255, 0.1); border-left: 3px solid var(--gold-mid); color: var(--text-primary); }
+    .msg-row.bot .bubble.warning-bubble { border-left: 3px solid var(--danger-border); background: linear-gradient(180deg, rgba(48, 22, 26, 0.94) 0%, rgba(28, 14, 17, 0.96) 100%); border-color: rgba(224, 82, 82, 0.35); }
+    .msg-row.user .bubble { background: linear-gradient(180deg, var(--user-bubble-top) 0%, var(--user-bubble-bottom) 100%); border: 1px solid rgba(240, 200, 105, 0.28); color: #ffffff; }
+    .bubble strong { color: var(--gold-light); font-weight: 800; }
+    .msg-row.user .bubble strong { color: #ffffff; }
+    .bubble code { background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--gold-light); padding: 1px 6px; border-radius: 5px; font-family: Consolas, monospace; font-size: 0.86em; }
+    .multi-divider { border: 0; height: 1px; background: rgba(255, 255, 255, 0.1); margin: 12px 0; }
+
+    .meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .meta-tag { display: inline-block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; padding: 2px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); color: #d6e0ee; border: 1px solid rgba(255, 255, 255, 0.1); }
+    .meta-tag.limit { background: rgba(240, 200, 105, 0.14); color: var(--gold-light); border-color: rgba(240, 200, 105, 0.35); }
+    .meta-tag.context { background: rgba(96, 165, 250, 0.14); color: #b7d7ff; border-color: rgba(96, 165, 250, 0.3); }
+    .meta-tag.friendly { background: rgba(74, 222, 128, 0.14); color: #b8f7cd; border-color: rgba(74, 222, 128, 0.3); }
+    .meta-tag.calc { background: rgba(45, 212, 191, 0.16); color: #a7f3e8; border-color: rgba(45, 212, 191, 0.38); }
+    .meta-tag.multi { background: rgba(168, 85, 247, 0.18); color: #e4c6ff; border-color: rgba(168, 85, 247, 0.38); }
+    .meta-tag.danger { background: rgba(224, 82, 82, 0.2); color: #ffb4b4; border-color: rgba(224, 82, 82, 0.45); }
+    .meta-tag.undefined-topic { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.25); }
+
+    .chat-footer { padding: 12px 16px; background: linear-gradient(180deg, rgba(16, 21, 30, 0.94) 0%, rgba(11, 15, 21, 0.98) 100%); border-top: 1px solid rgba(255, 255, 255, 0.09); flex-shrink: 0; }
+    .input-form { display: flex; gap: 10px; align-items: center; }
+    .chat-input { flex: 1; padding: 12px 14px; font-size: 0.93rem; color: #ffffff; background: rgba(8, 11, 16, 0.9); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .chat-input::placeholder { color: #74839a; }
+    .chat-input:focus { border-color: rgba(240, 200, 105, 0.65); box-shadow: 0 0 0 2px rgba(240, 200, 105, 0.16); }
+    .btn-send { padding: 12px 22px; font-size: 0.82rem; flex-shrink: 0; }
+    .footer-note { margin-top: 8px; font-size: 0.71rem; color: var(--text-muted); text-align: center; letter-spacing: 0.2px; }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: 0; }
+      .chat-container { max-height: none; border-radius: 0; border: none; }
+      .game-title { font-size: 1.05rem; }
+      .memory-pill { display: none; }
+      .msg-row { max-width: 94%; }
+      .btn-send { padding: 12px 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="arena-backdrop" aria-hidden="true">
+    <div class="arena-blur-layer">
+      <div class="tree tree-left"><div class="tree-trunk"></div><div class="tree-crown"></div></div>
+      <div class="tree tree-right"><div class="tree-trunk"></div><div class="tree-crown"></div></div>
+      <div class="arena-ground"></div>
+    </div>
+    <div class="arena-vignette"></div>
+  </div>
+
+  <main class="app-shell">
+    <section class="chat-container" aria-label="Suporte Oficial PVP Livre">
+      <header class="chat-header">
+        <div class="title-block">
+          <h1 class="game-title">PVP LIVRE — SUPORTE</h1>
+          <p class="game-subtitle">Arena de Duelo 2D • Rede Neural • Calculadora • Memória</p>
+        </div>
+        <div class="header-controls">
+          <span class="memory-pill" id="memoryBadge">Memória: 0 msgs</span>
+          <button type="button" class="game-btn btn-clear" id="btnClear">Limpar</button>
+        </div>
+      </header>
+
+      <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+
+      <footer class="chat-footer">
+        <form class="input-form" id="chatForm" autocomplete="off">
+          <input
+            type="text"
+            id="userInput"
+            class="chat-input"
+            placeholder="Mande sua dúvida sobre o PVP Livre ou alguma conta..."
+            aria-label="Mande sua dúvida sobre o PVP Livre ou alguma conta"
+            required
+          />
+          <button type="submit" class="game-btn game-btn-primary btn-send">Enviar</button>
+        </form>
+        <p class="footer-note">Assistente por texto • Base oficial do PVP Livre • Calculadora integrada</p>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    // =========================================================================
+    // 1. BASE DE CONHECIMENTO OFICIAL COMPLETA (COM PREÇOS DA LOJA PÚBLICA)
+    // =========================================================================
+    const BASE = {
+      calculadora_info: {
+        titulo: "Calculadora Integrada",
+        resumos: [
+          "Sim, tenho uma **calculadora integrada**! Sei resolver contas gerais (`+`, `-`, `*`, `/`, potências, raiz quadrada e porcentagem) e cálculos do **PVP Livre** — incluindo os **preços oficiais da loja** (ex.: *\"tenho 5 moedas, quanto falta pro Mago?\"*), dano de Espada/Escudo, vitórias no Bot Fácil (`+4`) ou Médio (`+6`) e soma das missões.",
+          "Consigo fazer contas sim! Pode mandar expressões como `25 * 4 + 10`, `20% de 250`, ou contas do jogo como *\"tenho 5 moedas, quanto falta para comprar o Mago?\"*, *\"quanto custa o Mago + Lâmina Solar?\"* e *\"quanto de dano dão 5 golpes de espada?\"*."
+        ],
+        detalhados: [
+          "**Calculadora Integrada do Assistente**\n" +
+          "• **Loja com preços oficiais:** pergunte o preço de qualquer item, some itens (ex.: *\"Mago + Lâmina Solar\"*) ou diga quantas moedas já tem (ex.: *\"tenho 5 moedas, quanto falta para o Mago?\"*) que eu calculo o saldo restante e quantas vitórias no **Bot Fácil (`+4`)** ou **Bot Médio (`+6`)** precisa.\n" +
+          "• **Contas gerais:** soma, subtração, multiplicação, divisão, parênteses, potências (`^`), raiz quadrada e porcentagem. Também aceita continuação com o último resultado (ex.: `mais 10`, `divide por 2`).\n" +
+          "• **Combate e Missões:** calcula dano da **Espada (8)** e **Escudo (2)**, soma das **7 Missões da Arena** (`250` LâminaCoins) e vitórias contra bots."
+        ]
+      },
+      loja_precos: {
+        titulo: "Preços da Loja",
+        resumos: [
+          "**Tabela de Preços da Loja (Total para comprar tudo: 315 LâminaCoins):**\n" +
+          "• **Personagens:** Guerreiro de Armadura (**Grátis**), Robô Cibernético (**40**), Mago Sombrio (**60**).\n" +
+          "• **Espadas:** Guerreiro (**Grátis**), Robô Cibernético (**30**), Mago Sombrio (**40**), Lâmina Solar (**55**).\n" +
+          "• **Escudos:** Guerreiro (**Grátis**), Robô Cibernético (**15**), Mago Sombrio (**30**), Escudo de Cristal (**45**).\n" +
+          "*(Itens exclusivos de operador não têm preço na loja pública.)*",
+          "Para comprar **todos os itens pagos da loja**, o total é **315 LâminaCoins** (`40 + 60 + 30 + 40 + 55 + 15 + 30 + 45`). O conjunto do **Guerreiro** é grátis, o do **Robô Cibernético** soma **85** e o do **Mago Sombrio** soma **130** — e se você me disser quantas moedas tem, eu calculo quanto falta!"
+        ],
+        detalhados: [
+          "**Tabela Completa de Preços da Loja (LâminaCoins)**\n\n" +
+          "• **Personagens:**\n" +
+          "  – **Guerreiro de Armadura:** **Grátis** (`0`)\n" +
+          "  – **Robô Cibernético:** **40 LâminaCoins**\n" +
+          "  – **Mago Sombrio:** **60 LâminaCoins**\n" +
+          "• **Espadas:**\n" +
+          "  – **Espada do Guerreiro:** **Grátis** (`0`)\n" +
+          "  – **Espada do Robô Cibernético:** **30 LâminaCoins**\n" +
+          "  – **Espada do Mago Sombrio:** **40 LâminaCoins**\n" +
+          "  – **Lâmina Solar:** **55 LâminaCoins**\n" +
+          "• **Escudos:**\n" +
+          "  – **Escudo do Guerreiro:** **Grátis** (`0`)\n" +
+          "  – **Escudo do Robô Cibernético:** **15 LâminaCoins**\n" +
+          "  – **Escudo do Mago Sombrio:** **30 LâminaCoins**\n" +
+          "  – **Escudo de Cristal:** **45 LâminaCoins**\n\n" +
+          "• **Total para zerar a loja comum:** **315 LâminaCoins** (completando as 7 Missões que dão **250**, faltam apenas **65 LâminaCoins**!).\n" +
+          "*(**Minecraft Azul**, **Espada de Diamante** e **Escudo Azul** são exclusivos de operador e não têm preço na loja pública.)*"
+        ]
+      },
+      sobre_criador: {
+        titulo: "Criador e Equipe",
+        resumos: [
+          "O criador do **PVP Livre** se chama **Tony**, que sempre foi fascinado por jogos e programação! O projeto começou em **2025** só para se divertir com os amigos e vem crescendo cada vez mais.",
+          "Quem criou o **PVP Livre** foi **Tony**, um apaixonado por jogos e programação. O jogo começou em **2025** para jogar com os amigos e hoje parece que vai se tornar algo grande!"
+        ],
+        detalhados: [
+          "**Quem Criou o PVP Livre**\n" +
+          "• **Criador:** **Tony**, que sempre foi fascinado por jogos e programação.\n" +
+          "• **Como começou:** o jogo começou a ser criado em **2025** com a ideia de apenas se divertir com os amigos, mas foi crescendo tanto que hoje parece que vai se tornar algo grande!"
+        ]
+      },
+      historia_criacao: {
+        titulo: "História e Ano de Criação",
+        resumos: [
+          "O **PVP Livre** começou a ser criado em **2025** por **Tony**, inicialmente só com a ideia de se divertir com os amigos — mas foi crescendo e parece estar a caminho de se tornar algo grande!",
+          "O desenvolvimento do **PVP Livre** começou em **2025**! A ideia inicial de **Tony** era apenas se divertir com os amigos, porém o jogo cresceu muito e segue evoluindo."
+        ],
+        detalhados: [
+          "**Quando e Como o PVP Livre Foi Criado**\n" +
+          "• **Ano de início:** **2025**.\n" +
+          "• **Criador:** **Tony** (sempre fascinado por jogos e programação).\n" +
+          "• **Origem:** nasceu para apenas se divertir com os amigos, foi crescendo com novos modos e recursos e hoje parece que vai se tornar algo grande!"
+        ]
+      },
+      precisa_login: {
+        titulo: "Login e Primeiro Acesso",
+        resumos: [
+          "**Não!** O jogo **não precisa de login completo** para jogar — você só necessita de um **nome de exibição inicial**.",
+          "**Não é obrigatório fazer login completo** para jogar o **PVP Livre**. Basta escolher um **nome de exibição inicial** (e, se quiser, sincronizar na nuvem depois em **CONTA & NUVEM**)."
+        ],
+        detalhados: [
+          "**Precisa de Login para Jogar?**\n" +
+          "• **Não precisa de login completo!** O **PVP Livre** só necessita de um **nome de exibição inicial** para entrar e jogar.\n" +
+          "• Se quiser salvar estatísticas na nuvem mais tarde, a opção fica disponível em **CONTA & NUVEM**."
+        ]
+      },
+      jogo_gratuito: {
+        titulo: "Gratuidade e Compras",
+        resumos: [
+          "**Não, o jogo não é pago** e, por enquanto, **não tem compras com dinheiro real**. No futuro, porém, nossos planos são de gerar lucro de algum jeito.",
+          "O **PVP Livre** é **gratuito** e atualmente **não tem compras** — mas existem planos futuros de gerar lucro de alguma forma para o projeto."
+        ],
+        detalhados: [
+          "**O PVP Livre é Pago?**\n" +
+          "• **Gratuito:** **não**, o jogo não é pago.\n" +
+          "• **Compras:** por enquanto **não existem compras com dinheiro real** (todos os itens comuns da loja são comprados com **LâminaCoins**, somando **315** no total).\n" +
+          "• **Futuro:** os planos são de gerar lucro de algum jeito conforme o jogo cresce."
+        ]
+      },
+      config_sangue_gore: {
+        titulo: "Sangue, Ragdoll e Gore",
+        resumos: [
+          "**Sim!** Para desativar o sangue, abra **CONFIGURAÇÕES** → aba **Gráficos** → seção **Efeitos** e desligue **Sangue e ragdoll** e/ou **Gore (membros decepados)**.",
+          "Dá sim! Vá em **CONFIGURAÇÕES → Gráficos → Efeitos** e desligue **Sangue e ragdoll** e **Gore (membros decepados)**."
+        ],
+        detalhados: [
+          "**Como Desativar Sangue e Gore**\n" +
+          "1. Abra **CONFIGURAÇÕES** no menu principal.\n" +
+          "2. Entre na aba **Gráficos** e role até **Efeitos**.\n" +
+          "3. Desligue **Sangue e ragdoll** e/ou **Gore (membros decepados)**."
+        ]
+      },
+      resumo_jogo: {
+        titulo: "Resumo do Jogo",
+        resumos: [
+          "**PVP Livre (Arena de Duelo 2D)** é um jogo **gratuito** criado por **Tony** desde **2025**, jogável no navegador ou instalado no celular/PC sem precisar de login completo (só um nome de exibição inicial). Você enfrenta o **Robô** offline (**Fácil**, **Médio**, **Difícil** e **Impossível**) ou joga **Online** com código de sala de **4 caracteres**, usando **Espada** (8 de dano) e **Escudo** (2 de dano e proteção total equipado), com **Loja** (315 LâminaCoins no total), **7 Missões**, **Ranking Global**, **Amigos & Chat**, **Conta & Nuvem**, **Configurações** e **Resgate de Código**.",
+          "Em resumo, o **PVP Livre (Arena de Duelo 2D)** é uma arena de combate 2D gratuita criada em **2025** por **Tony**. Traz modo **Robô** offline (4 níveis até **Impossível**), **Multiplayer Online** (salas com código de **4 caracteres**), duelos de **Espada** (8 de dano) e **Escudo** (2 de dano sem levar dano equipado), **Loja** combinável com **LâminaCoins**, **7 Missões da Arena**, **Ranking Global**, **Amigos & Chat**, **Conta & Nuvem**, **Configurações** e **Resgate de Código**."
+        ],
+        detalhados: [
+          "**Resumo Completo — PVP Livre (Arena de Duelo 2D)**\n" +
+          "• **Origem e Acesso:** criado por **Tony** desde **2025**, gratuito, sem login obrigatório (só nome inicial), jogável no navegador ou instalado no celular/PC.\n" +
+          "• **Combate:** `A`/`D` andam, `ESPAÇO` pula, mouse ou `J` ataca, `Q` troca espada/escudo e `ESC` pausa. **Espada = 8 de dano**; **Escudo = 2 de dano** e bloqueio total equipado.\n" +
+          "• **Modos:** **Jogar com o Robô** (**Fácil**, **Médio**, **Difícil** e **Impossível**) e **Jogar Online** (código de **4 caracteres**).\n" +
+          "• **Progressão e Social:** **Loja** (total de **315 LâminaCoins**), **7 Missões** (`+250` LâminaCoins), **Ranking Global** (7 requisitos), **Amigos & Chat**, **Conta & Nuvem**, **Configurações** em 4 abas e **Resgate de Código** (`<off`)."
+        ]
+      },
+      detalhado_jogo: {
+        titulo: "Descrição Detalhada",
+        resumos: [
+          "**PVP Livre (Arena de Duelo 2D)** é um jogo gratuito criado por Tony desde 2025 que reúne arena 2D de Espada e Escudo, modo Robô (4 níveis), Online por código de 4 caracteres, Loja combinável (315 LâminaCoins no total), 7 Missões, Ranking Global, Amigos & Chat, Conta & Nuvem, Configurações completas e Resgate de Código."
+        ],
+        detalhados: [
+          "**Guia Detalhado — PVP Livre (Arena de Duelo 2D)**\n\n" +
+          "1. **Origem e Acesso:** criado por **Tony** a partir de **2025** (começou para se divertir com amigos). É **gratuito**, sem compras no momento (com planos de lucro no futuro) e **não exige login completo** — só um nome de exibição inicial no navegador ou app (celular/PC).\n" +
+          "2. **Aba Inicial e Arena:** menu com arena desfocada ao fundo, **LâminaCoin** (topo esquerdo), **MISSÕES** (topo direito), perfil e 8 menus. A arena de luta é 2D lateral com céu, clima, duas árvores, muros de tijolo, barras de vida e pausa central.\n" +
+          "3. **Combate e Modos:** `A`/`D`, `ESPAÇO`, mouse/`J`, `Q` e `ESC`. **Espada = 8 de dano**; **Escudo = 2 de dano** sem levar dano equipado. Jogue contra o **Robô** (**Fácil**, **Médio**, **Difícil**, **Impossível**) ou **Online** com código de **4 caracteres**.\n" +
+          "4. **Loja e Missões:** combine **Personagem** (Guerreiro grátis, Robô 40, Mago 60 + Minecraft Azul op), **Espada** (Guerreiro grátis, Robô 30, Mago 40, Lâmina Solar 55 + Espada de Diamante op) e **Escudo** (Guerreiro grátis, Robô 15, Mago 30, Cristal 45 + Escudo Azul op) — total de **315 LâminaCoins**. As **7 Missões da Arena** rendem até **250 LâminaCoins**.\n" +
+          "5. **Conta, Ranking e Social:** **CONTA & NUVEM** (foto, estatísticas, sincronizar/sair), **RANKING GLOBAL** (pontuação justa com 7 requisitos subindo juntos) e **AMIGOS & CHAT** (`@identificador`, convite de sala e texto simples até 300 caracteres).\n" +
+          "6. **Configurações e Códigos:** abas **Gráficos** (Desempenho, Cenário/Clima e 11 Efeitos), **Controles**, **Áudio** (mudo, sliders graduais e Testar som) e **Jogo** (nick, selo de operador, rede online e restaurar). **RESGATE DE CÓDIGO** aceita `<off` no final para remover."
+        ]
+      },
+      visao_geral: {
+        titulo: "Visão Geral e Acesso",
+        resumos: [
+          "**PVP Livre (Arena de Duelo 2D)** é gratuito, não exige login completo e pode ser jogado direto no **navegador** ou instalado como **aplicativo no celular ou no PC**.",
+          "Você pode jogar **PVP Livre** de graça no **navegador** ou instalar o app no PC e celular — enfrentando o robô offline ou amigos online."
+        ],
+        detalhados: [
+          "**Visão Geral e Acesso**\n" +
+          "• **Nome:** PVP Livre — **Arena de Duelo 2D**.\n" +
+          "• **Gratuito e direto:** não é pago e só precisa de um nome de exibição inicial.\n" +
+          "• **Onde jogar:** direto no **navegador** ou instalado como **aplicativo** no celular ou no PC."
+        ]
+      },
+      menu_principal: {
+        titulo: "Aba Inicial (Menu Principal)",
+        resumos: [
+          "A **aba inicial** mostra o fundo desfocado da arena (com duas árvores nas laterais), saldo de **LâminaCoin** no topo esquerdo, botão **MISSÕES** no topo direito e, no centro, o título dourado **PVP LIVRE**, seu perfil e os botões **JOGAR**, **LOJA**, **CONTA**, **RANKING**, **AMIGOS**, **CONFIGURAÇÕES**, **COMO JOGAR** e **RESGATE DE CÓDIGO**.",
+          "Visualmente, a **tela inicial** tem a arena desfocada atrás, **LâminaCoin** à esquerda, **MISSÕES** à direita e a coluna central com **PVP LIVRE** em dourado, selo de perfil, **JOGAR** em destaque bronze/dourado, **LOJA**, **CONTA | RANKING | AMIGOS** lado a lado e **CONFIGURAÇÕES**, **COMO JOGAR** e **RESGATE DE CÓDIGO** embaixo."
+        ],
+        detalhados: [
+          "**Como é a Aba Inicial (Menu Principal)**\n" +
+          "• **Visual:** arena desfocada com vinheta escura, duas árvores nas laterais e céu nublado.\n" +
+          "• **Topo:** pílula dourada de **LâminaCoin** no canto superior esquerdo (mostra `+4`/`+6` após vitórias) e botão **MISSÕES** no superior direito.\n" +
+          "• **Centro:** título dourado **PVP LIVRE**, selo de perfil (avatar, nome e `@identificador` ou cadastro do nome inicial) e botões empilhados: **JOGAR** (destaque bronze/dourado), **LOJA**, fileira **CONTA | RANKING | AMIGOS**, **CONFIGURAÇÕES**, **COMO JOGAR** e **RESGATE DE CÓDIGO**."
+        ]
+      },
+      arena_partida: {
+        titulo: "Arena em Partida e Interface",
+        resumos: [
+          "Na luta, a arena é um campo **2D lateral** com céu, sol, nuvens, clima no topo (ex.: *Névoa da manhã*), grama, duas árvores e muros de tijolo nas bordas. No topo ficam as duas **barras de vida** (verde → amarelo → vermelho) e o botão de **pausa (`||`)** no meio, com rastros de espada, números `-8` e FPS no canto inferior direito.",
+          "A batalha rola em uma arena 2D horizontal fechada por muros de tijolo, com árvores e céu/clima ao fundo, barras de vida e pausa no topo, contador de FPS embaixo à direita e efeitos visuais de impacto e dano flutuante."
+        ],
+        detalhados: [
+          "**Como é a Arena durante a Partida**\n" +
+          "• **Cenário:** chão de grama plano, céu com sol, nuvens e montanhas, duas árvores e **muros de tijolo** fechando esquerda e direita. O nome do clima aparece no topo ao iniciar.\n" +
+          "• **HUD superior:** sua **barra de vida** à esquerda, botão circular de **Pausa (`||`)** no centro e barra do rival (`ROBÔ FÁCIL/MÉDIO/DIFÍCIL/IMPOSSÍVEL`) à direita, mudando de verde para amarelo e vermelho conforme o HP cai.\n" +
+          "• **Efeitos:** rastro luminoso da lâmina, números `-8`, partículas, sangue/gore opcionais e **contador de FPS/ms** no canto inferior direito."
+        ]
+      },
+      modo_online: {
+        titulo: "Jogar Online (Multiplayer)",
+        resumos: [
+          "**Sim, tem modo multiplayer!** Em **JOGAR** → **JOGAR ONLINE**, um cria a sala (**CRIAR SALA**, gerando código alfanumérico de **4 caracteres** com **COPIAR CÓDIGO**) e o outro entra em **ENTRAR COM UM CÓDIGO** e clica em **CONECTAR**. A partida começa sozinha quando o rival entra.",
+          "**Sim!** O multiplayer funciona em **JOGAR → JOGAR ONLINE** usando salas com **código de 4 caracteres**: crie a sala e passe o código, ou digite os 4 caracteres em **ENTRAR NA PARTIDA** e aperte **CONECTAR**."
+        ],
+        detalhados: [
+          "**Sim! Jogar Online (Modo Multiplayer)**\n" +
+          "Acesse **JOGAR** → **JOGAR ONLINE**:\n" +
+          "• **CRIAR SALA:** abre **SALA CRIADA** com código de **4 caracteres** (letras e números), botão **COPIAR CÓDIGO** e **CANCELAR**. A partida **começa sozinha** assim que o rival entrar.\n" +
+          "• **ENTRAR COM UM CÓDIGO:** abre **ENTRAR NA PARTIDA** para digitar/colar os **4 caracteres** e clicar em **CONECTAR**.\n" +
+          "*(Também dá para convidar amigos direto pelo botão **CONVIDAR** no chat!)*"
+        ]
+      },
+      modo_bots: {
+        titulo: "Jogar com o Robô (Bots)",
+        resumos: [
+          "Em **JOGAR** → **JOGAR COM O ROBÔ** (offline), a tela **DIFICULDADE DO ROBÔ** traz 4 níveis: **Fácil** (+4 moedas), **Médio** (+6 moedas), **Difícil** e **Impossível**, além do botão **Voltar**.",
+          "O modo **Bots** (`JOGAR COM O ROBÔ`) funciona sem internet com 4 níveis — **Fácil**, **Médio**, **Difícil** e **Impossível** — evoluindo da movimentação previsível até pressão quase contínua."
+        ],
+        detalhados: [
+          "**Jogar com o Robô (Modo Bots)**\n" +
+          "Funciona **sem internet**! Em **JOGAR** → **JOGAR COM O ROBÔ**, escolha:\n" +
+          "• **Fácil** *(Bot 1)* — lento e previsível (**+4 LâminaCoins**).\n" +
+          "• **Médio** *(Bot 2)* — mais ágil, já pula e disputa bem de perto (**+6 LâminaCoins**).\n" +
+          "• **Difícil** *(Bot 3)* — salto grande de velocidade e combos rápidos no chão e no ar.\n" +
+          "• **Impossível** *(Bot 4)* — pressão máxima, reflexo quase imediato e rajadas pesadas.\n" +
+          "Também possui botão **VOLTAR** e seletor rápido em **Configurações → Jogo**."
+        ]
+      },
+      bots_comportamento: {
+        titulo: "Comportamento dos 4 Bots",
+        resumos: [
+          "A diferença entre os 4 bots está na **velocidade de reação, agressividade, pulos e pressão**:\n" +
+          "• **Fácil:** lento e direto, deixa muitas brechas (`+4` moedas).\n" +
+          "• **Médio:** mais ativo, pula e troca bem de perto (`+6` moedas).\n" +
+          "• **Difícil:** acelera muito, encadeia vários `-8` seguidos no chão e no ar.\n" +
+          "• **Impossível:** avança saltando na largada, cola sem descanso e empurra contra o muro.",
+          "Do **Fácil** ao **Impossível**, o robô passa de um avanço lento e aberto para pulos frequentes (**Médio**), combos agressivos no chão/ar (**Difícil**) e perseguição colada quase sem brechas (**Impossível**)."
+        ],
+        detalhados: [
+          "**Como Cada Nível de Bot Reage na Partida**\n" +
+          "• **1. Bot Fácil:** avança de forma direta pelo chão, reage devagar a pulos/combos e deixa boas aberturas (**+4 LâminaCoins**).\n" +
+          "• **2. Bot Médio:** acompanha melhor sua movimentação, usa pulos para contra-atacar e tira bastante vida se você vacilar, mas ainda dá pausas (**+6 LâminaCoins**).\n" +
+          "• **3. Bot Difícil:** salto forte de agressividade — fecha distância rápido, encadeia ataques (`-8`) no chão e no ar e intercepta pulos.\n" +
+          "• **4. Bot Impossível:** já começa avançando e pulando, reage quase instantaneamente, solta rajadas contínuas e tende a encurralar você no muro da arena.\n" +
+          "*(Derrotas não dão moedas; usar o **Escudo** (`Q`) ajuda muito contra Difícil e Impossível.)*"
+        ]
+      },
+      bot_facil: {
+        titulo: "Bot Fácil (Bot 1)",
+        resumos: [
+          "O **Bot Fácil (Bot 1)** anda de forma mais lenta e previsível pelo chão, reage devagar a pulos e combos e concede **+4 LâminaCoins** ao vencer.",
+          "**Bot Fácil** é ótimo para aquecer: deixa várias brechas entre golpes e paga **+4 LâminaCoins** por vitória."
+        ],
+        detalhados: [
+          "**Bot Fácil (Bot 1)**\n" +
+          "• **Comportamento:** ritmo lento e direto, pouca variação de pulos e reação mais demorada.\n" +
+          "• **Recompensa:** **+4 LâminaCoins** por vitória.\n" +
+          "• **Progressão:** conta para **Escada Gradual** e requisito **Bot 1** do **Ranking Global**."
+        ]
+      },
+      bot_medio: {
+        titulo: "Bot Médio (Bot 2)",
+        resumos: [
+          "O **Bot Médio (Bot 2)** é mais ágil que o Fácil, usa pulos durante a luta e machuca bem de perto, rendendo **+6 LâminaCoins** na vitória.",
+          "**Bot Médio** já pula e cobra cuidado na trocação, dando **+6 LâminaCoins** por vitória (e conta para **Domínio do Bot Médio**, `+50`)."
+        ],
+        detalhados: [
+          "**Bot Médio (Bot 2)**\n" +
+          "• **Comportamento:** acompanha melhor a distância, salta para responder ataques e pressiona de perto, mas ainda deixa janelas.\n" +
+          "• **Recompensa:** **+6 LâminaCoins** por vitória.\n" +
+          "• **Missões e Ranking:** **Domínio do Bot Médio** (10 vitórias seguidas, `+50`), **Escada Gradual** (`+45`) e **Bot 2** do **Ranking Global**."
+        ]
+      },
+      bot_dificil: {
+        titulo: "Bot Difícil (Bot 3)",
+        resumos: [
+          "O **Bot Difícil (Bot 3)** fecha distância muito rápido, encadeia vários golpes (`-8`) no chão e no ar e pune qualquer descuido.",
+          "No **Bot Difícil**, a agressividade dispara: ele intercepta pulos e emenda sequências pesadas (vencer 5 vezes libera **Caçador de Difícil**, `+30`)."
+        ],
+        detalhados: [
+          "**Bot Difícil (Bot 3)**\n" +
+          "• **Comportamento:** bem mais rápido e agressivo que o Médio; combate no chão e no ar com combos seguidos.\n" +
+          "• **Dica:** alterne para o **Escudo** (`Q`) para bloquear totalmente o dano na hora da pressão.\n" +
+          "• **Missões e Ranking:** **Caçador de Difícil** (5 vitórias, `+30`), **Escada Gradual** (`+45`) e **Bot 3** do **Ranking Global**."
+        ]
+      },
+      bot_impossivel: {
+        titulo: "Bot Impossível (Bot 4)",
+        resumos: [
+          "O **Bot Impossível (Bot 4)** é o nível máximo: começa avançando e saltando logo na largada, cola com reflexos quase instantâneos, solta rajadas de golpes e empurra contra o muro. Vencê-lo 1 vez libera **Desafio Impossível** (`+60`).",
+          "**Bot Impossível** mantém pressão extrema desde o 1º segundo, com pouquíssimas brechas — contando para **Desafio Impossível** (`+60`), **Escada Gradual** (`+45`) e **Bot 4** do Ranking."
+        ],
+        detalhados: [
+          "**Bot Impossível (Bot 4)**\n" +
+          "• **Onde fica:** **JOGAR** → **JOGAR COM O ROBÔ** → **IMPOSSÍVEL**.\n" +
+          "• **Comportamento:** parte para cima saltando desde o início, persegue colado com resposta quase imediata e tende a encurralar no muro sob sequências rápidas de `-8`.\n" +
+          "• **Dica:** evite o canto da arena e use bem o **Escudo** (`Q`), pois equipado você não leva dano.\n" +
+          "• **Missões e Ranking:** **Desafio Impossível** (1 vitória, `+60`), **Escada Gradual** (`+45`) e **Bot 4** do **Ranking Global**."
+        ]
+      },
+      combate_controles: {
+        titulo: "Como Jogar e Combate",
+        resumos: [
+          "Comandos: `A`/`D` andam, `ESPAÇO` pula, mouse ou `J` ataca, `Q` troca espada/escudo e `ESC` pausa. **Espada:** 8 de dano. **Escudo:** 2 de dano e você não leva nenhum dano enquanto equipado.",
+          "Na arena: `A` (esquerda), `D` (direita), `ESPAÇO` (pular), clique do mouse ou `J` (atacar), `Q` (trocar arma) e `ESC` (pausar). **Espada = 8**, **Escudo = 2** com bloqueio total."
+        ],
+        detalhados: [
+          "**Como Jogar e Combate**\n" +
+          "• **Andar:** `A` e `D` | **Pular:** `ESPAÇO`\n" +
+          "• **Atacar:** clique do mouse ou `J` | **Trocar espada / escudo:** `Q` | **Pausar:** `ESC`\n" +
+          "• **Dano e Defesa:** **Espada** causa **8 de dano**; **Escudo** causa **2 de dano**, mas com ele equipado você **não leva nenhum dano**."
+        ]
+      },
+      loja_geral: {
+        titulo: "Loja",
+        resumos: [
+          "Na **LOJA**, você combina livremente **Personagem**, **Espada** e **Escudo** usando **LâminaCoins** (o total de todos os itens pagos é **315 LâminaCoins**). Itens de operador ficam fora do catálogo comum.",
+          "A **LOJA** tem 3 abas (**PERSONAGEM**, **ESPADA** e **ESCUDO**) com o kit do Guerreiro grátis e os demais custando de **15** a **60 LâminaCoins** (somando **315** no total)."
+        ],
+        detalhados: [
+          "**Loja do PVP Livre** (*Combine livremente personagem, espada e escudo*)\n" +
+          "• **Personagens:** **Guerreiro de Armadura** (Grátis), **Robô Cibernético** (40) e **Mago Sombrio** (60).\n" +
+          "• **Espadas:** **Espada do Guerreiro** (Grátis), **Espada do Robô Cibernético** (30), **Espada do Mago Sombrio** (40) e **Lâmina Solar** (55).\n" +
+          "• **Escudos:** **Escudo do Guerreiro** (Grátis), **Escudo do Robô Cibernético** (15), **Escudo do Mago Sombrio** (30) e **Escudo de Cristal** (45).\n" +
+          "• **Total para comprar tudo:** **315 LâminaCoins**.\n" +
+          "• **Exclusivos de operador (sem preço na loja pública):** **Minecraft Azul**, **Espada de Diamante** e **Escudo Azul**."
+        ]
+      },
+      loja_personagens: {
+        titulo: "Loja — Personagens",
+        resumos: [
+          "Existem **4 personagens**: **Guerreiro de Armadura** (Grátis), **Robô Cibernético** (40 LâminaCoins), **Mago Sombrio** (60 LâminaCoins) e **Minecraft Azul** (exclusiva de operador).",
+          "A aba **PERSONAGEM** traz **Guerreiro de Armadura** (0), **Robô Cibernético** (40), **Mago Sombrio** (60) e **Minecraft Azul** (exclusiva de operador)."
+        ],
+        detalhados: [
+          "**Aba Personagem (4 Personagens)**\n" +
+          "• **Guerreiro de Armadura:** *Aço polido e manto de guerra* — **Grátis** (`0`)\n" +
+          "• **Robô Cibernético:** *Liga escura e núcleo luminoso* — **40 LâminaCoins**\n" +
+          "• **Mago Sombrio:** *Vestes pesadas e olhar aceso* — **60 LâminaCoins**\n" +
+          "• **Minecraft Azul:** *Exclusiva de operador* (fora do catálogo comum)"
+        ]
+      },
+      loja_espadas: {
+        titulo: "Loja — Espadas",
+        resumos: [
+          "A aba **ESPADA** tem **Espada do Guerreiro** (Grátis), **Espada do Robô Cibernético** (30), **Espada do Mago Sombrio** (40), **Lâmina Solar** (55) e **Espada de Diamante** (exclusiva de operador).",
+          "Espadas na loja: **Guerreiro** (0), **Robô Cibernético** (30), **Mago Sombrio** (40), **Lâmina Solar** (55 LâminaCoins) e **Espada de Diamante** (operador)."
+        ],
+        detalhados: [
+          "**Aba Espada — Loja**\n" +
+          "• **Espada do Guerreiro:** *Aço polido com guarda dourada* — **Grátis** (`0`)\n" +
+          "• **Espada do Robô Cibernético:** *Lâmina com núcleo de energia* — **30 LâminaCoins**\n" +
+          "• **Espada do Mago Sombrio:** *Brilho violeta encantado* — **40 LâminaCoins**\n" +
+          "• **Lâmina Solar:** *Forjada com a luz do amanhecer* — **55 LâminaCoins**\n" +
+          "• **Espada de Diamante:** *Exclusiva de operador*"
+        ]
+      },
+      loja_escudos: {
+        titulo: "Loja — Escudos",
+        resumos: [
+          "A aba **ESCUDO** tem **Escudo do Guerreiro** (Grátis), **Escudo do Robô Cibernético** (15), **Escudo do Mago Sombrio** (30), **Escudo de Cristal** (45) e **Escudo Azul** (exclusivo de operador).",
+          "Escudos na loja: **Guerreiro** (0), **Robô Cibernético** (15), **Mago Sombrio** (30), **Escudo de Cristal** (45 LâminaCoins) e **Escudo Azul** (operador)."
+        ],
+        detalhados: [
+          "**Aba Escudo — Loja**\n" +
+          "• **Escudo do Guerreiro:** *Aço resistente com emblema vermelho* — **Grátis** (`0`)\n" +
+          "• **Escudo do Robô Cibernético:** *Liga escura com bordas de energia* — **15 LâminaCoins**\n" +
+          "• **Escudo do Mago Sombrio:** *Placas violetas com runas* — **30 LâminaCoins**\n" +
+          "• **Escudo de Cristal:** *Transparente como gelo* — **45 LâminaCoins**\n" +
+          "• **Escudo Azul:** *Exclusivo de operador*"
+        ]
+      },
+      itens_operador: {
+        titulo: "Itens e Selo de Operador",
+        resumos: [
+          "Exclusivos de operador (sem preço na loja pública): **Minecraft Azul**, **Espada de Diamante** e **Escudo Azul**, além da opção **Selo de operador ✓ no nome** em **Configurações → Jogo**.",
+          "Operadores têm acesso aos itens exclusivos **Minecraft Azul**, **Espada de Diamante**, **Escudo Azul** e ao **Selo de operador ✓ no nome**."
+        ],
+        detalhados: [
+          "**Itens e Recursos de Operador**\n" +
+          "• **Personagem:** **Minecraft Azul** | **Espada:** **Espada de Diamante** | **Escudo:** **Escudo Azul** (exclusivos de operador, fora do catálogo comum).\n" +
+          "• **Configurações → Jogo:** **Selo de operador ✓ no nome** (`LIGADO` / desligado)."
+        ]
+      },
+      missoes: {
+        titulo: "Missões da Arena",
+        resumos: [
+          "São **7 Missões da Arena** (total de **250 LâminaCoins**): **Aquecimento na Arena** (+15), **Mistura Louca** (+15), **Caçador de Difícil** (+30), **Rei da Sala** (+35), **Escada Gradual** (+45), **Domínio do Bot Médio** (+50) e **Desafio Impossível** (+60).",
+          "Em **MISSÕES** (topo direito), você completa 7 desafios que somam **250 LâminaCoins** (de `+15` até `+60` cada)."
+        ],
+        detalhados: [
+          "**Missões da Arena (Todas as 7 — Total: 250 LâminaCoins)**\n" +
+          "• **Aquecimento na Arena (`+15`):** Vencer 3 partidas em qualquer modo.\n" +
+          "• **Mistura Louca (`+15`):** Vencer 1 partida misturando personagem, espada e escudo de conjuntos diferentes.\n" +
+          "• **Caçador de Difícil (`+30`):** Vencer o bot Difícil 5 vezes.\n" +
+          "• **Rei da Sala (`+35`):** Vencer 3 partidas no modo multiplayer.\n" +
+          "• **Escada Gradual (`+45`):** Derrotar os 4 bots na ordem gradual (Fácil, Médio, Difícil e Impossível).\n" +
+          "• **Domínio do Bot Médio (`+50`):** Derrotar o bot Médio 10 vezes seguidas sem perder.\n" +
+          "• **Desafio Impossível (`+60`):** Vencer o bot Impossível 1 vez."
+        ]
+      },
+      conta_nuvem: {
+        titulo: "Conta & Nuvem",
+        resumos: [
+          "Em **CONTA & NUVEM**, você pode **ALTERAR FOTO**, ver perfil, status da nuvem, idade e estatísticas (**Pontuação**, **LâminaCoins**, **Vitórias Online** e **Missões**), além de **SINCRONIZAR NUVEM** e **SAIR DA CONTA**.",
+          "Na tela **CONTA & NUVEM** ficam sua foto (**ALTERAR FOTO**), dados da nuvem, 4 estatísticas e os botões **SINCRONIZAR NUVEM** e **SAIR DA CONTA**."
+        ],
+        detalhados: [
+          "**Conta & Nuvem**\n" +
+          "• **Perfil:** avatar com botão **ALTERAR FOTO**, nome, `@identificador`, e-mail da nuvem, status (`Nuvem: Ativa`) e idade.\n" +
+          "• **Estatísticas:** **Pontuação**, **LâminaCoins**, **Vitórias Online** e **Missões**.\n" +
+          "• **Ações:** **SINCRONIZAR NUVEM**, **SAIR DA CONTA** e **VOLTAR**."
+        ]
+      },
+      ranking: {
+        titulo: "Ranking Global",
+        resumos: [
+          "No **RANKING GLOBAL**, a **pontuação justa** sobe apenas quando **TODOS os 7 requisitos sobem juntos**: **Moedas**, **Online**, **Bot 1**, **Bot 2**, **Bot 3**, **Bot 4** e **Missões**. O pódio tem prêmios (ex.: 500 moedas no 1º e 300 no 2º).",
+          "Para subir pontos no **RANKING GLOBAL**, você precisa evoluir **os 7 requisitos juntos**: Moedas, Online, Bot 1, Bot 2, Bot 3, Bot 4 e Missões."
+        ],
+        detalhados: [
+          "**Ranking Global (Pontuação Justa)**\n" +
+          "• **Regra:** *\"A pontuação sobe apenas quando TODOS os 7 requisitos sobem juntos\"*: **Moedas**, **Online**, **Bot 1 (Fácil)**, **Bot 2 (Médio)**, **Bot 3 (Difícil)**, **Bot 4 (Impossível)** e **Missões**.\n" +
+          "• **Pódio e lista:** exibe posições, medalhas, pontos (`pts`), moedas, vitórias, prêmios (como **500 moedas** no 1º e **300 moedas** no 2º) e botões **ATUALIZAR** e **VOLTAR**."
+        ]
+      },
+      amigos_chat: {
+        titulo: "Amigos & Chat",
+        resumos: [
+          "Em **AMIGOS & CHAT**, adicione via `@identificador` (abas **AMIGOS**, **RECEBIDOS** e **ENVIADOS**, botões **CHAT**, **REMOVER** e **ATUALIZAR**). O chat tem botão **CONVIDAR** para sala e aceita **somente texto simples até 300 caracteres, sem links**.",
+          "Adicione amigos pelo `@identificador` e use o chat para conversar (somente texto simples até 300 caracteres, sem links ou mídia) ou mandar convite de sala no botão **CONVIDAR**."
+        ],
+        detalhados: [
+          "**Amigos & Chat**\n" +
+          "• **Adicionar:** digite o `@identificador` e clique em **ADICIONAR**.\n" +
+          "• **Abas:** **AMIGOS** (botões **CHAT** e **REMOVER**), **RECEBIDOS** e **ENVIADOS**, mais **ATUALIZAR** e **VOLTAR**.\n" +
+          "• **Chat:** botão **CONVIDAR** (envia convite da sala), mensagens com horário e limite de **somente texto simples até 300 caracteres (sem links ou mídia)**."
+        ]
+      },
+      config_geral: {
+        titulo: "Configurações",
+        resumos: [
+          "**CONFIGURAÇÕES** tem 4 abas: **Gráficos** (Desempenho, Cenário/Clima e 11 Efeitos), **Controles**, **Áudio** (mudo, volumes graduais e Testar som) e **Jogo** (nick, selo de operador, rede online e restaurar).",
+          "As **CONFIGURAÇÕES** dividem-se em **Gráficos**, **Controles**, **Áudio** e **Jogo**."
+        ],
+        detalhados: [
+          "**Configurações (4 Abas)**\n" +
+          "• **Gráficos:** Desempenho (Predefinição, Resolução %, Limite FPS, Contador FPS), Cenário (Clima, Chuva, Névoa, Nuvens, Raios de luz) e Efeitos (Sombras, Partículas, Brilho/bloom, Granulação, Vinheta, Rastro da lâmina, Tremor, Números de dano, Sangue/ragdoll, Gore e Suavizar imagem).\n" +
+          "• **Controles:** Tipo de controle (*Detectar sozinho*), teclas (`A`, `D`, `ESPAÇO`, `Q`, `J`) e **Atacar com clique do mouse**.\n" +
+          "• **Áudio:** Mudo, barras de Volume geral, Efeitos, Som ambiente (`0%`–`100%`) e **Testar som** (`TOCAR`).\n" +
+          "• **Jogo:** Conta e nuvem, Idade, Mudar o nick, Loja, Selo de operador ✓, Dificuldade do robô, Envios por segundo, Suavizar rival e **Apagar tudo e recomeçar** (`RESTAURAR`)."
+        ]
+      },
+      config_clima: {
+        titulo: "Clima e Cenário (Gráficos)",
+        resumos: [
+          "Para escolher um clima específico, vá em **CONFIGURAÇÕES** → **Gráficos** → **Cenário** → seletor **Clima** (ex.: *Névoa da manhã*). Lá você também liga/desliga **Chuva e tempestade**, **Névoa**, **Nuvens** e **Raios de luz**.",
+          "O clima fica em **CONFIGURAÇÕES → Gráficos → Cenário**: escolha no seletor **Clima** e ajuste **Chuva e tempestade**, **Névoa**, **Nuvens** e **Raios de luz**."
+        ],
+        detalhados: [
+          "**Como Colocar um Clima Específico**\n" +
+          "1. Abra **CONFIGURAÇÕES** → aba **Gráficos** → seção **Cenário**.\n" +
+          "2. Escolha no seletor **Clima** (ex.: *Névoa da manhã*).\n" +
+          "3. Ative ou desative **Chuva e tempestade**, **Névoa**, **Nuvens** e **Raios de luz**."
+        ]
+      },
+      config_graficos: {
+        titulo: "Configurações — Gráficos",
+        resumos: [
+          "Em **Gráficos**, há **Desempenho** (Predefinição automática/personalizada, Resolução %, Limite FPS, Contador FPS), **Cenário** (Clima, Chuva, Névoa, Nuvens, Raios de luz) e **Efeitos** (Sombras, Partículas, Brilho/bloom, Granulação, Vinheta, Rastro da lâmina, Tremor, Números de dano, Sangue/ragdoll, Gore e Suavizar imagem).",
+          "A aba **Gráficos** reúne ajustes de **Desempenho**, **Cenário/Clima** e 11 **Efeitos** visuais para personalizar o jogo ou ganhar FPS."
+        ],
+        detalhados: [
+          "**Configurações → Gráficos**\n" +
+          "• **Desempenho:** Predefinição (automática ajusta os efeitos sozinha), Resolução da imagem (`%`), Limite de FPS e Mostrar contador de FPS.\n" +
+          "• **Cenário:** Clima (*Névoa da manhã*, etc.), Chuva e tempestade, Névoa, Nuvens e Raios de luz.\n" +
+          "• **Efeitos:** Sombras, Partículas, Brilho (bloom), Granulação de filme, Vinheta, Rastro da lâmina, Tremor de tela, Números de dano, Sangue e ragdoll, Gore (membros decepados) e Suavizar imagem."
+        ]
+      },
+      config_controles: {
+        titulo: "Configurações — Controles",
+        resumos: [
+          "Em **Controles**, há **Entrada → Tipo de controle** (*Detectar sozinho*) e **Teclado** (`A`, `D`, `ESPAÇO`, `Q`, `J`) mais **Atacar com clique do mouse** (`LIGADO`/desligado).",
+          "A aba **Controles** traz **Tipo de controle** (*Detectar sozinho*), o mapeamento do teclado e a opção **Atacar com clique do mouse**."
+        ],
+        detalhados: [
+          "**Configurações → Controles**\n" +
+          "• **Entrada:** **Tipo de controle** (*Detectar sozinho* — teclado, mouse e tela).\n" +
+          "• **Teclado:** Andar esquerda (`A`), Andar direita (`D`), Pular (`ESPAÇO`), Trocar espada/escudo (`Q`), Atacar (`J`) e **Atacar com clique do mouse**."
+        ]
+      },
+      config_audio: {
+        titulo: "Configurações — Áudio",
+        resumos: [
+          "Em **Áudio**, você liga/desliga **Mudo**, ajusta barras graduais de **Volume geral**, **Efeitos** e **Som ambiente** (`0%`–`100%`) e testa no botão **TOCAR**.",
+          "Sim, tem ajuste gradual de volume em **CONFIGURAÇÕES → Áudio**: **Mudo**, **Volume geral**, **Efeitos**, **Som ambiente** e **Testar som** (`TOCAR`)."
+        ],
+        detalhados: [
+          "**Configurações → Áudio**\n" +
+          "• **Mudo** (`LIGADO`/`DESLIGADO`)\n" +
+          "• **Volume geral**, **Efeitos** e **Som ambiente** (barras deslizantes de `0%` a `100%`)\n" +
+          "• **Testar som** (botão **TOCAR**)."
+        ]
+      },
+      config_jogo: {
+        titulo: "Configurações — Jogo",
+        resumos: [
+          "Em **Jogo**, há **Perfil** (Conta e nuvem, Verificação de idade, **Mudar o nick**, Loja, **Selo de operador ✓** e Dificuldade do robô), **Partida online** (Envios por segundo e Suavizar movimento do rival) e **Dados** (**Apagar tudo e recomeçar** / `RESTAURAR`).",
+          "A aba **Jogo** permite mudar o nick, gerenciar conta/nuvem, ajustar **Envios por segundo** e **Suavizar movimento do rival**, ou restaurar tudo."
+        ],
+        detalhados: [
+          "**Configurações → Jogo**\n" +
+          "• **Perfil:** Conta e nuvem (`GERENCIAR`), Verificação de idade, Mudar o nick (`ALTERAR`), Loja (`ABRIR`), Selo de operador ✓ no nome e Dificuldade do robô.\n" +
+          "• **Partida online:** Envios por segundo (ex.: `60 (conexão ótima)` — menos envios gastam menos internet, mas o rival fica menos preciso) e Suavizar movimento do rival.\n" +
+          "• **Dados:** Apagar tudo e recomeçar (`RESTAURAR`)."
+        ]
+      },
+      resgate_codigo: {
+        titulo: "Resgate de Código",
+        resumos: [
+          "Em **RESGATE DE CÓDIGO**, digite no campo **CÓDIGO** e clique em **RESGATAR** para liberar novidades, conteúdos exclusivos, personagens ou eventos. Para remover um código, escreva `<off` no final dele.",
+          "Use **RESGATE DE CÓDIGO** para ativar códigos de novidades/eventos e adicione `<off` no final quando quiser remover um código."
+        ],
+        detalhados: [
+          "**Resgate de Código**\n" +
+          "*\"Digite um código para liberar novidades. Para remover um código, escreva `<off` no final dele.\"*\n" +
+          "• Preencha **CÓDIGO** e aperte **RESGATAR** (botão **VOLTAR** logo abaixo). Para desativar/remover, adicione `<off` ao final."
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. RESPOSTAS VARIÁVEIS (BOAS-VINDAS, RELÓGIO, NOME, FALLBACK E LIMITES)
+    // =========================================================================
+    const RESPOSTAS_VARIAVEIS = {
+      boas_vindas: [
+        "{saudacao}! Sou o seu assistente focado no jogo **PVP Livre**. Ainda estou desenvolvendo minhas habilidades, mas já consigo responder muitas coisas — com alguns errinhos, é claro! Pode mandar que vou dar o meu melhor!",
+        "{saudacao}! Eu sou o assistente focado no **PVP Livre**. Ainda estou evoluindo e aprendendo cada vez mais, então pode escapar um errinho aqui ou ali, mas já sei responder bastante coisa. Pode mandar sua pergunta que vou dar o meu melhor!",
+        "{saudacao}! Sou o seu assistente do **PVP Livre**. Ainda estou aprimorando minhas habilidades — com alguns errinhos no caminho, é claro —, mas já dou conta de muita coisa por aqui. Pode mandar que vou fazer o meu melhor!",
+        "{saudacao}! Sou o assistente focado no jogo **PVP Livre**. Ainda estou em desenvolvimento, então às vezes posso dar uma escorregadinha, mas já consigo te ajudar em bastante assunto. Manda aí que vou dar o meu melhor!",
+        "{saudacao}! Eu sou o assistente do **PVP Livre**. Ainda estou treinando minhas habilidades e, claro, posso cometer alguns errinhos, mas já consigo responder várias dúvidas. Pode mandar que vou dar o meu melhor!"
+      ],
+      filtro_desrespeito: [
+        "Não posso continuar esta conversa! Por favor, verifique seu jeito de ser respeitoso e suas intenções.",
+        "Não posso continuar esta conversa com essa postura! Por favor, verifique seu jeito de ser respeitoso e suas intenções.",
+        "Não posso continuar esta conversa sem respeito! Por favor, verifique seu jeito de ser respeitoso e suas intenções antes de enviar novas mensagens."
+      ],
+      desculpa_usuario: [
+        "Tudo bem{nome_virgula}, desculpas aceitas! Vamos manter o respeito por aqui. Em que posso te ajudar sobre o **PVP Livre** agora?",
+        "Sem problemas{nome_virgula}! Fico feliz em retomar a conversa de forma respeitosa. O que você deseja saber sobre o **PVP Livre**?",
+        "Tranquilo{nome_virgula}, tá tudo certo! Seguimos por aqui. Qual dúvida você tem sobre o **PVP Livre**?"
+      ],
+      quem_e_voce: [
+        "Sou um assistente básico do jogo **PVP Livre** com o objetivo de te ensinar o que sei sobre ele! O que deseja saber{nome_virgula}?",
+        "Eu sou o assistente do **PVP Livre (Arena de Duelo 2D)**, feito com o objetivo de te ajudar no jogo — ainda estou evoluindo minhas habilidades e não sou 100% atualizado, mas já sei responder bastante coisa e até fazer contas! O que você quer saber primeiro?",
+        "Sou o assistente virtual do **PVP Livre**! Estou aqui para te ajudar e te ensinar o básico sobre como o jogo funciona. Sobre qual parte do **PVP Livre** você deseja saber agora?"
+      ],
+      reacao_positiva_com_contexto: [
+        "Que bom que gostou do que vimos sobre **{contexto}**{nome_virgula}! Sempre gosto de ajudar os outros. Se quiser saber mais sobre nossa equipe ou sobre o jogo, é só chamar!",
+        "Fico feliz que tenha curtido as informações sobre **{contexto}**{nome_virgula}! Sempre gosto de ajudar quem passa por aqui. Se quiser saber mais sobre nossa equipe ou explorar outro detalhe do **PVP Livre**, é só chamar!",
+        "Que massa que você gostou{nome_virgula}! Sempre gosto de ajudar os jogadores por aqui. Se quiser aprofundar em **{contexto}**, perguntar outra coisa do jogo ou saber mais sobre nossa equipe, é só chamar!"
+      ],
+      reacao_positiva_geral: [
+        "Que bom que gostou{nome_virgula}! Sempre gosto de ajudar os outros. Se quiser saber mais sobre nossa equipe ou sobre o **PVP Livre**, é só chamar!",
+        "Fico feliz que tenha curtido{nome_virgula}! Sempre gosto de ajudar quem passa por aqui. Se quiser saber mais sobre nossa equipe ou tirar qualquer dúvida do jogo, é só chamar!",
+        "Show{nome_virgula}! Fico contente em ajudar. Qualquer outra dúvida sobre o **PVP Livre** ou alguma conta, é só mandar!"
+      ],
+      saudacao_certa: [
+        "{saudacao}{nome_virgula}! Sou o assistente focado no **PVP Livre**. Ainda estou desenvolvendo minhas habilidades, mas pode mandar sua dúvida que vou dar o meu melhor!",
+        "{saudacao}{nome_virgula}! Tudo certo por aqui? Sou o assistente do **PVP Livre** — pode mandar sua pergunta sobre o jogo ou alguma conta que vou fazer o meu melhor!",
+        "{saudacao}{nome_virgula}! Bem-vindo ao suporte do **PVP Livre**. Manda aí o que você quer saber sobre o jogo!"
+      ],
+      saudacao_corrigida: [
+        "Haha, aqui no relógio do seu aparelho já é **{periodo_atual}** ({hora_str}), então **{saudacao_certa}**{nome_virgula}! Sou o assistente do **PVP Livre** — pode mandar sua dúvida que vou dar o meu melhor!",
+        "Olhei no relógio do dispositivo e já são **{hora_str}**, então **{saudacao_certa}**{nome_virgula}! 😄 Em que posso te ajudar no **PVP Livre** agora?",
+        "Pelo horário do seu dispositivo ({hora_str}), o certo é **{saudacao_certa}**{nome_virgula}! Mas tranquilo — manda aí sua dúvida sobre o **PVP Livre** que eu te ajudo!"
+      ],
+      agradecimento: [
+        "Por nada{nome_virgula}! Sempre gosto de ajudar os outros. Se quiser saber mais sobre o **PVP Livre** ou sobre nossa equipe, é só chamar!",
+        "Disponha{nome_virgula}! Fico sempre por aqui para ajudar. Se surgir qualquer outra dúvida sobre o **PVP Livre**, pode mandar!",
+        "Tamo junto{nome_virgula}! Qualquer coisa sobre o **PVP Livre**, é só chamar."
+      ],
+      perguntar_nome_extra: [
+        "\n\n*(A propósito, qual é o seu nome para eu te chamar pelo nome aqui?)*",
+        "\n\n*(Aliás, como você se chama? Assim já respondo usando o seu nome!)*",
+        "\n\n*(Antes de continuar: qual é o seu nome? Gosto de saber com quem estou conversando!)*"
+      ],
+      nome_registrado: [
+        "Prazer em te conhecer, **{nome}**! Já guardei seu nome aqui na memória desta conversa. Pode mandar sua dúvida sobre o **PVP Livre**!",
+        "Boa, **{nome}**! Agora sim fica mais pessoal. Em que posso te ajudar no **PVP Livre** agora?",
+        "Anotado, **{nome}**! Vou te chamar assim por aqui. Qual é a sua próxima pergunta sobre o jogo?"
+      ],
+      madrugada_aviso: [
+        "\n\n🌙 *Psst: já passa das {hora_str} da madrugada por aí — depois dessa, é melhor você ir dormir e descansar para amanhã!*",
+        "\n\n😴 *Dica de amigo: pelo relógio já são {hora_str} da madrugada. Dá uma pausa e vai dormir logo mais!*",
+        "\n\n🛌 *Olhando o relógio ({hora_str}), já tá bem tarde na madrugada! Não esquece de ir dormir para recarregar as energias.*"
+      ],
+      fallback_natural_com_termo: [
+        "O jogo não possui esse **{termo}** — pelo menos não que eu saiba, não sou 100% atualizado!",
+        "Pelo que eu sei, o **PVP Livre** não possui esse **{termo}** (ou ainda não chegou na minha base, já que não sou 100% atualizado!).",
+        "Hmm, acho que o jogo não possui esse **{termo}** — pelo menos não que eu saiba, ainda estou aprendendo e não sou 100% atualizado!",
+        "Não encontrei nada sobre esse **{termo}** por aqui. O jogo provavelmente não possui isso — pelo menos não que eu saiba, não sou 100% atualizado!"
+      ],
+      fallback_natural_geral: [
+        "O jogo não possui isso que você falou — pelo menos não que eu saiba, não sou 100% atualizado!",
+        "Essa eu não tenho mapeada por aqui! O jogo provavelmente não possui isso — pelo menos não que eu saiba, não sou 100% atualizado.",
+        "Ainda não sei responder sobre isso — pelo menos não que eu saiba, não sou 100% atualizado no **PVP Livre**! Tenta perguntar sobre modos, loja, missões, controles ou contas."
+      ],
+      limite_jogar: [
+        "Sou apenas um modelo focado em te ajudar por texto{nome_virgula}. Não posso interagir com sua conta, ativar funções para você ou jogar com você através do multiplayer — mas posso te explicar como criar ou entrar em uma sala online!",
+        "Eu sou apenas um assistente de texto{nome_virgula}, então não consigo entrar em partidas nem jogar com você no multiplayer. Se quiser jogar agora, você pode enfrentar o **Robô** (**Fácil**, **Médio**, **Difícil** ou **Impossível**) ou criar uma sala em **JOGAR ONLINE** e compartilhar o código de **4 caracteres**."
+      ],
+      limite_config: [
+        "Sou apenas um modelo focado em te ajudar por texto e não consigo alterar configurações nem ativar funções no seu jogo. Você pode ajustar isso direto no menu **CONFIGURAÇÕES** (**Gráficos**, **Controles**, **Áudio** ou **Jogo**).",
+        "Não tenho acesso ao seu jogo para mudar configurações por você, já que atuo apenas por texto. Me diga qual opção você quer alterar que eu te mostro exatamente onde ela fica em **CONFIGURAÇÕES**."
+      ],
+      limite_conta: [
+        "Sou apenas um modelo focado em te ajudar por texto. Não posso interagir com sua conta, ativar funções para você ou executar ações dentro do jogo — você precisa fazer isso diretamente em **CONTA & NUVEM**, **AMIGOS & CHAT**, **LOJA** ou **RESGATE DE CÓDIGO**.",
+        "Não consigo acessar sua conta nem resgatar códigos ou sincronizar dados no seu lugar, pois sou apenas um modelo de texto. Se quiser, posso te passar o caminho exato no menu para você fazer isso."
+      ],
+      limite_acesso: [
+        "Sou apenas um modelo focado em te ajudar por texto. Não posso interagir com sua conta, ativar funções para você ou jogar com você através do multiplayer — meu papel é te ensinar o básico sobre o **PVP Livre** usando a documentação oficial.",
+        "Atuo exclusivamente por texto e não tenho acesso direto ao seu jogo, às salas multiplayer nem à sua conta. Mas posso te explicar cada menu, modo e comando do **PVP Livre**!"
+      ]
+    };
+
+    // =========================================================================
+    // 3. TÓPICOS QUE AINDA NÃO FORAM DEFINIDOS NA DOCUMENTAÇÃO
+    // =========================================================================
+    const INDEFINIDOS = {
+      indef_economia_extra: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "Já temos todos os preços da loja (**315 LâminaCoins** no total), as 7 missões (**250 LâminaCoins**) e os ganhos do **Bot Fácil (+4)** e **Bot Médio (+6)** — mas detalhes como se os itens da loja alteram atributos ou são apenas cosméticos, o ganho exato por vitória no Difícil/Impossível/Online e se as missões se renovam ainda **não foram definidos** (não sou 100% atualizado!)."
+        ]
+      },
+      indef_operador: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "A documentação lista os itens exclusivos de operador (**Minecraft Azul**, **Espada de Diamante**, **Escudo Azul**) e o **Selo de operador ✓ no nome**, mas ainda **não define** os critérios para se tornar operador."
+        ]
+      },
+      indef_regras: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "A documentação confirma o dano (**Espada: 8**, **Escudo: 2** e bloqueio total equipado), mas ainda **não define** o valor numérico máximo de HP, tempo limite de partida, matchmaking automático, layout touch de celular ou cooldown exato das armas."
+        ]
+      },
+      indef_codigos: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "Ainda **não há lista de códigos promocionais ativos**, validade ou limite de resgates cadastrados nesta base — apenas o funcionamento da tela **RESGATE DE CÓDIGO** e do comando `<off`."
+        ]
+      },
+      indef_conta_senha: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "Você pode **alterar foto** em **CONTA & NUVEM** e **mudar o nick** ou **restaurar dados** em **CONFIGURAÇÕES → Jogo**, mas recuperação de senha, troca de e-mail ou exclusão definitiva na nuvem ainda **não foram definidos** na documentação."
+        ]
+      },
+      indef_instalacao: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "O jogo roda no navegador e permite instalar o aplicativo no celular ou PC, mas o passo a passo de instalação, sistemas/navegadores compatíveis e requisitos mínimos ainda **não foram definidos**."
+        ]
+      },
+      indef_chat_extras: {
+        titulo: "Ainda não definido",
+        respostas: [
+          "O chat entre amigos aceita **somente texto simples até 300 caracteres** sem links, mas limite máximo de amigos, denúncia/bloqueio e filtro automático de palavras no chat do jogo ainda **não foram definidos**."
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 4. FILTRO DE CONVERSA SAUDÁVEL (ANTI-XINGAMENTO E ANTI-DESRESPEITO)
+    // =========================================================================
+    const PALAVRAS_OFENSIVAS = [
+      "porra", "caralho", "krl", "crlh", "buceta", "boceta", "xoxota", "piroca", "pica", "rola",
+      "puta", "puto", "putaria", "vadia", "vagabunda", "vagabundo", "piranha", "corno", "corna",
+      "cu", "cuzao", "cuzona", "arrombado", "arrombada", "foda", "fodase", "foder", "fuder",
+      "fodido", "fudido", "merda", "bosta", "cacete", "desgraca", "desgracado", "desgracada",
+      "fdp", "vsf", "vtnc", "pqp", "tnc", "kct", "prr", "idiota", "imbecil", "burro", "burra",
+      "estupido", "estupida", "otario", "otaria", "babaca", "trouxa", "retardado", "retardada",
+      "mongoloide", "inutil", "lixo", "nojento", "nojenta", "ridiculo", "ridicula", "palhaco",
+      "palhaca", "escroto", "escrota", "verme", "animal", "jumento", "jumenta", "anta", "besta",
+      "maldito", "maldita"
+    ];
+
+    const FRASES_DESRESPEITOSAS = [
+      "cala a boca", "calaboca", "cale a boca", "vai tomar no", "vai se ferrar", "vai se foder",
+      "vai se fuder", "vai a merda", "vai pro inferno", "filho da puta", "filha da puta",
+      "vai te lascar", "vai cagar", "ninguem te perguntou", "ngm te perguntou", "nao serve pra nada",
+      "nao serve para nada", "nao presta", "voce e horrivel", "vc e horrivel", "voce e pessimo",
+      "vc e pessimo", "te odeio", "odeio voce", "odeio vc", "ia burra", "bot burro", "bot lixo",
+      "ia lixo", "jogo lixo", "jogo merda", "jogo bosta", "seu lixo", "sua bosta", "some daqui",
+      "vai embora", "foda se", "fodase", "pau no cu", "pau no seu"
+    ];
+
+    function verificarDesrespeito(textoOriginal) {
+      const base = textoOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const limpo = base.split(/\s+/).map((tok) => {
+        if (!/[a-z]/.test(tok)) return "";
+        return tok.replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a")
+                  .replace(/5/g, "s").replace(/7/g, "t").replace(/\$/g, "s").replace(/[^a-z]/g, "");
+      }).filter(Boolean).join(" ").trim();
+
+      if (!limpo) return false;
+      for (const frase of FRASES_DESRESPEITOSAS) {
+        if (limpo.includes(frase)) return true;
+      }
+
+      const compacto = limpo.replace(/\s+/g, "");
+      if (/\b(f\s+d\s+p|v\s+t\s+n\s+c|v\s+s\s+f|p\s+q\s+p|t\s+n\s+c|c\s+u\s+z\s+a\s+o)\b/.test(limpo)) return true;
+      if (["fdp", "vtnc", "vsf", "pqp", "tnc", "fodase", "calaboca"].includes(compacto)) return true;
+
+      for (const token of limpo.split(" ")) {
+        const max2 = token.replace(/(.)\1{2,}/g, "$1$1");
+        const max1 = token.replace(/(.)\1+/g, "$1");
+        if (PALAVRAS_OFENSIVAS.includes(token) || PALAVRAS_OFENSIVAS.includes(max2) || (max1.length >= 4 && PALAVRAS_OFENSIVAS.includes(max1))) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 5. CALCULADORA SEGURA (SEM EVAL) + CATÁLOGO OFICIAL DE PREÇOS DO PVP LIVRE
+    // =========================================================================
+    let ultimoResultadoCalc = null;
+    let ultimaConsultaLoja = null;
+
+    const CATALOGO_PRECOS = [
+      { nome: "Minecraft Azul", preco: null, operador: true, regex: /\b(?:skin\s+(?:de\s+)?)?(?:minecraft\s+azul|minecraft|blocos)\b/ },
+      { nome: "Espada de Diamante", preco: null, operador: true, regex: /\b(?:espada\s+(?:de\s+)?diamante|espada\s+(?:de\s+)?operador|diamante)\b/ },
+      { nome: "Escudo Azul", preco: null, operador: true, regex: /\b(?:escudo\s+azul|escudo\s+(?:de\s+)?operador)\b/ },
+      { nome: "Conjunto Completo do Mago Sombrio", preco: 130, detalhe: "60 personagem + 40 espada + 30 escudo", regex: /\b(?:conjunto|kit|set)\s+(?:completo\s+)?(?:do\s+)?mago(?:\s+sombrio)?\b/ },
+      { nome: "Conjunto Completo do Robô Cibernético", preco: 85, detalhe: "40 personagem + 30 espada + 15 escudo", regex: /\b(?:conjunto|kit|set)\s+(?:completo\s+)?(?:do\s+)?(?:robo\s+cibernetico|cibernetico|cyber)\b/ },
+      { nome: "Conjunto Completo do Guerreiro", preco: 0, detalhe: "grátis (0)", regex: /\b(?:conjunto|kit|set)\s+(?:completo\s+)?(?:do\s+)?guerreiro(?:\s+de\s+armadura)?\b/ },
+      { nome: "Todos os itens pagos da Loja", preco: 315, detalhe: "40 + 60 + 30 + 40 + 55 + 15 + 30 + 45", ehLojaToda: true, regex: /\b(?:toda\s+a\s+loja|loja\s+inteira|loja\s+toda|zerar\s+a\s+loja|todos\s+os\s+itens(?:\s+da\s+loja)?|tudo\s+(?:da|na)\s+loja)\b/ },
+      { nome: "Espada do Mago Sombrio", preco: 40, regex: /\bespada\s+(?:do\s+)?mago(?:\s+sombrio)?\b/ },
+      { nome: "Espada do Robô Cibernético", preco: 30, regex: /\bespada\s+(?:do\s+)?(?:robo\s+cibernetico|robo|cibernetico|cyber)\b/ },
+      { nome: "Espada do Guerreiro", preco: 0, regex: /\bespada\s+(?:do\s+)?guerreiro\b/ },
+      { nome: "Lâmina Solar", preco: 55, regex: /\b(?:lamina\s+solar|espada\s+solar|solar)\b/ },
+      { nome: "Escudo do Mago Sombrio", preco: 30, regex: /\bescudo\s+(?:do\s+)?mago(?:\s+sombrio)?\b/ },
+      { nome: "Escudo do Robô Cibernético", preco: 15, regex: /\bescudo\s+(?:do\s+)?(?:robo\s+cibernetico|robo|cibernetico|cyber)\b/ },
+      { nome: "Escudo do Guerreiro", preco: 0, regex: /\bescudo\s+(?:do\s+)?guerreiro\b/ },
+      { nome: "Escudo de Cristal", preco: 45, regex: /\b(?:escudo\s+(?:de\s+)?cristal|cristal)\b/ },
+      { nome: "Mago Sombrio", preco: 60, regex: /\b(?:personagem\s+)?mago(?:\s+sombrio)?\b/ },
+      { nome: "Robô Cibernético", preco: 40, regex: /\b(?:personagem\s+)?(?:robo\s+cibernetico|cibernetico|cyber)\b/ },
+      { nome: "Guerreiro de Armadura", preco: 0, regex: /\b(?:personagem\s+)?guerreiro(?:\s+de\s+armadura)?\b/ }
+    ];
+
+    const MISSOES_DADOS = [
+      { nome: "Aquecimento na Arena", valor: 15, chaves: ["aquecimento", "aquecimento na arena"] },
+      { nome: "Mistura Louca", valor: 15, chaves: ["mistura louca", "mistura"] },
+      { nome: "Caçador de Difícil", valor: 30, chaves: ["cacador de dificil", "cacador"] },
+      { nome: "Rei da Sala", valor: 35, chaves: ["rei da sala"] },
+      { nome: "Escada Gradual", valor: 45, chaves: ["escada gradual", "escada"] },
+      { nome: "Domínio do Bot Médio", valor: 50, chaves: ["dominio do bot medio", "dominio"] },
+      { nome: "Desafio Impossível", valor: 60, chaves: ["desafio impossivel"] }
+    ];
+
+    function formatarNumeroBR(num) {
+      if (!Number.isFinite(num)) return "indefinido";
+      const arred = Math.abs(num) < 1e-12 ? 0 : Number(num.toFixed(6));
+      return Number.isInteger(arred)
+        ? arred.toLocaleString("pt-BR")
+        : arred.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
+    }
+
+    function parseNumeroBR(str) {
+      return parseFloat(String(str).replace(",", "."));
+    }
+
+    function detectarItensLoja(norm) {
+      let restante = norm;
+      const encontrados = [];
+      for (const item of CATALOGO_PRECOS) {
+        if (item.regex.test(restante)) {
+          encontrados.push(item);
+          restante = restante.replace(item.regex, " ").replace(/\s+/g, " ");
+        }
+      }
+      return encontrados;
+    }
+
+    function avaliarExpressaoSegura(exprRaw) {
+      const tokens = [];
+      let i = 0;
+      while (i < exprRaw.length) {
+        const ch = exprRaw[i];
+        if (/\s/.test(ch)) { i++; continue; }
+        if (/[0-9.]/.test(ch)) {
+          let numStr = "", pontos = 0;
+          while (i < exprRaw.length && /[0-9.]/.test(exprRaw[i])) {
+            if (exprRaw[i] === "." && ++pontos > 1) return null;
+            numStr += exprRaw[i++];
+          }
+          const val = parseFloat(numStr);
+          if (Number.isNaN(val)) return null;
+          tokens.push({ tipo: "NUM", valor: val });
+          continue;
+        }
+        if (exprRaw.slice(i, i + 4) === "sqrt") { tokens.push({ tipo: "SQRT" }); i += 4; continue; }
+        if ("+-*/^()".includes(ch)) { tokens.push({ tipo: "OP", valor: ch }); i++; continue; }
+        return null;
+      }
+      if (!tokens.length) return null;
+
+      let pos = 0;
+      const peek = () => tokens[pos] || null;
+      const consume = () => tokens[pos++];
+
+      function parseExpr() {
+        let left = parseTerm();
+        if (left === null || typeof left === "object") return left;
+        while (peek() && peek().tipo === "OP" && (peek().valor === "+" || peek().valor === "-")) {
+          const op = consume().valor;
+          const right = parseTerm();
+          if (right === null || typeof right === "object") return right;
+          left = op === "+" ? left + right : left - right;
+        }
+        return left;
+      }
+      function parseTerm() {
+        let left = parsePower();
+        if (left === null || typeof left === "object") return left;
+        while (peek() && peek().tipo === "OP" && (peek().valor === "*" || peek().valor === "/")) {
+          const op = consume().valor;
+          const right = parsePower();
+          if (right === null || typeof right === "object") return right;
+          if (op === "/") {
+            if (right === 0) return { erroDivZero: true };
+            left /= right;
+          } else {
+            left *= right;
+          }
+        }
+        return left;
+      }
+      function parsePower() {
+        let base = parseUnary();
+        if (base === null || typeof base === "object") return base;
+        if (peek() && peek().tipo === "OP" && peek().valor === "^") {
+          consume();
+          const exp = parsePower();
+          if (exp === null || typeof exp === "object") return exp;
+          return Math.pow(base, exp);
+        }
+        return base;
+      }
+      function parseUnary() {
+        if (peek() && peek().tipo === "OP" && (peek().valor === "+" || peek().valor === "-")) {
+          const op = consume().valor;
+          const val = parseUnary();
+          if (val === null || typeof val === "object") return val;
+          return op === "-" ? -val : val;
+        }
+        return parsePrimary();
+      }
+      function parsePrimary() {
+        const tok = peek();
+        if (!tok) return null;
+        if (tok.tipo === "NUM") { consume(); return tok.valor; }
+        if (tok.tipo === "SQRT") {
+          consume();
+          let inner;
+          if (peek() && peek().tipo === "OP" && peek().valor === "(") {
+            consume();
+            inner = parseExpr();
+            if (!peek() || peek().valor !== ")") return null;
+            consume();
+          } else {
+            inner = parseUnary();
+          }
+          if (inner === null || typeof inner === "object") return inner;
+          if (inner < 0) return { erroRaizNegativa: true };
+          return Math.sqrt(inner);
+        }
+        if (tok.tipo === "OP" && tok.valor === "(") {
+          consume();
+          const inner = parseExpr();
+          if (inner === null || typeof inner === "object") return inner;
+          if (!peek() || peek().valor !== ")") return null;
+          consume();
+          return inner;
+        }
+        return null;
+      }
+
+      const resultado = parseExpr();
+      if (resultado === null || typeof resultado === "object") return resultado;
+      return pos === tokens.length ? resultado : null;
+    }
+
+    function prepararExpressaoMatematica(textoOriginal) {
+      let s = textoOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      s = s.replace(/(\d),(\d)/g, "$1.$2");
+
+      if (ultimoResultadoCalc !== null) {
+        const mCont = s.match(/^\s*(?:e\s+)?(?:(\+|mais|soma|somar)|(-|menos|subtrai|subtrair)|(\*|x|vezes|multiplica|multiplicar)|(\/|÷|divide|dividir|dividido))\s*(?:por\s*)?(\d+(?:\.\d+)?)\s*$/);
+        if (mCont) {
+          const op = mCont[2] ? "-" : mCont[3] ? "*" : mCont[4] ? "/" : "+";
+          return {
+            expr: `${ultimoResultadoCalc} ${op} ${mCont[5]}`,
+            exibicao: `${formatarNumeroBR(ultimoResultadoCalc)} ${op.replace("*", "×").replace("/", "÷")} ${mCont[5].replace(".", ",")}`,
+            usouMemoriaCalc: true
+          };
+        }
+      }
+
+      s = s
+        .replace(/\b(quanto\s+e|quanto\s+da|quanto\s+fica|qual\s+e|qual\s+o\s+resultado\s+de|calcula|calcule|calcular|faz\s+a\s+conta|faca\s+a\s+conta|faz\s+essa\s+conta|conta|pra\s+mim|para\s+mim|por\s+favor|pfv|pf)\b/g, " ")
+        .replace(/×/g, "*").replace(/÷/g, "/")
+        .replace(/(\d+(?:\.\d+)?)\s*%\s*de\s*(\d+(?:\.\d+)?)/g, "(($1 / 100) * $2)")
+        .replace(/(\d+(?:\.\d+)?)\s*por\s*cento\s*de\s*(\d+(?:\.\d+)?)/g, "(($1 / 100) * $2)")
+        .replace(/(\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)\s*%/g, "($1 $2 ($1 * ($3 / 100)))")
+        .replace(/\braiz\s+quadrada\s+de\s+(\d+(?:\.\d+)?)/g, "sqrt($1)")
+        .replace(/\braiz\s+de\s+(\d+(?:\.\d+)?)/g, "sqrt($1)")
+        .replace(/\bao\s+quadrado\b/g, "^2").replace(/\bao\s+cubo\b/g, "^3").replace(/\belevado\s+a\b/g, "^")
+        .replace(/\bdividido\s+por\b/g, "/").replace(/\bdividido\b/g, "/")
+        .replace(/\bvezes\b/g, "*").replace(/\bmais\b/g, "+").replace(/\bmenos\b/g, "-")
+        .replace(/(\d+(?:\.\d+)?)\s*[x:]\s*(\d+(?:\.\d+)?)/g, (m, a, b) => (m.includes(":") ? `${a} / ${b}` : `${a} * ${b}`))
+        .replace(/[?!=]/g, " ").replace(/\s+/g, " ").trim();
+
+      if (!s || !/[+\-*/^]|sqrt/.test(s) || !/\d/.test(s)) return null;
+      if (/[^0-9.+\-*/^()\ssqrt]/.test(s)) return null;
+
+      return {
+        expr: s,
+        exibicao: s.replace(/sqrt\(([^)]+)\)/g, "√($1)").replace(/\*/g, "×").replace(/\//g, "÷").replace(/\./g, ","),
+        usouMemoriaCalc: false
+      };
+    }
+
+    function resolverMatematica(textoOriginal, norm) {
+      const semAcento = textoOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const nums = (semAcento.match(/\d+(?:[.,]\d+)?/g) || []).map(parseNumeroBR);
+
+      // A) CÁLCULO AUTOMÁTICO COM OS PREÇOS OFICIAIS DA LOJA
+      const itensLoja = detectarItensLoja(norm);
+      const perguntaSobreCompraOuPreco = /\b(moeda|moedas|laminacoin|laminacoins|comprar|custa|custam|custar|preco|precos|valor|falta|faltam|preciso|juntar|tenho|gratis|graca|zerar|soma|total|\+)\b/.test(semAcento);
+
+      if (itensLoja.length > 0 && perguntaSobreCompraOuPreco) {
+        const operadores = itensLoja.filter((it) => it.operador);
+        const compraveis = itensLoja.filter((it) => !it.operador);
+
+        if (operadores.length > 0 && compraveis.length === 0) {
+          const nomesOp = operadores.map((it) => `**${it.nome}**`).join(" e ");
+          return {
+            intentId: "itens_operador", tag: "Item Exclusivo • Operador", tipoTag: "limit",
+            texto: `${nomesOp} não ${operadores.length > 1 ? "têm" : "tem"} preço na loja pública — ${operadores.length > 1 ? "são itens exclusivos" : "é um item exclusivo"} de operador!`
+          };
+        }
+
+        const precoTotal = compraveis.reduce((acc, it) => acc + it.preco, 0);
+        const nomesLista = compraveis.map((it) => `**${it.nome}**`).join(" + ");
+        const detalheUnico = compraveis.length === 1 ? compraveis[0].detalhe : null;
+        const ehLojaToda = compraveis.length === 1 && Boolean(compraveis[0].ehLojaToda);
+
+        ultimaConsultaLoja = { nome: nomesLista, preco: precoTotal, detalhe: detalheUnico, ehLojaToda };
+
+        const avisoOp = operadores.length > 0
+          ? `\n*(Observação: ${operadores.map((o) => `**${o.nome}**`).join(" e ")} não entra na conta por ser exclusivo de operador.)*`
+          : "";
+
+        if (precoTotal === 0) {
+          ultimoResultadoCalc = 0;
+          return {
+            intentId: "calculo_matematica", tag: "Loja • Grátis", tipoTag: "calc",
+            texto: `${nomesLista} custa **0 LâminaCoins (Grátis)**! Você já começa com acesso sem precisar gastar moedas.${avisoOp}`
+          };
+        }
+
+        const mTenho = semAcento.match(/\b(?:tenho|com|possuo|saldo\s+de|ja\s+tenho)\s*(\d+(?:[.,]\d+)?)/);
+        const tenho = mTenho ? parseNumeroBR(mTenho[1]) : (nums.length === 1 && /\b(falta|faltam|sobra|sobram|da\s+pra\s+comprar)\b/.test(semAcento) ? nums[0] : null);
+
+        let linhaPreco = "";
+        if (compraveis.length > 1) {
+          const somaStr = compraveis.map((it) => `${it.preco} (${it.nome})`).join(" + ");
+          linhaPreco = `• **Soma oficial:** ${somaStr} = **${precoTotal} LâminaCoins**\n`;
+        } else if (compraveis[0].detalhe) {
+          linhaPreco = `• **Cálculo:** \`${compraveis[0].detalhe} = ${precoTotal} LâminaCoins\`\n`;
+        }
+
+        if (tenho !== null) {
+          if (tenho >= precoTotal) {
+            const sobra = tenho - precoTotal;
+            ultimoResultadoCalc = sobra;
+            return {
+              intentId: "calculo_matematica", tag: "Calculadora • Loja", tipoTag: "calc",
+              texto:
+                `Você já consegue comprar ${nomesLista} (**${precoTotal} LâminaCoins**)! 🎉\n` +
+                linhaPreco +
+                `• **Saldo após a compra:** \`${formatarNumeroBR(tenho)} - ${precoTotal} = ${formatarNumeroBR(sobra)}\` LâminaCoins sobrando.${avisoOp}`
+            };
+          }
+
+          const faltam = precoTotal - tenho;
+          const vF = Math.ceil(faltam / 4), vM = Math.ceil(faltam / 6);
+          ultimoResultadoCalc = faltam;
+          return {
+            intentId: "calculo_matematica", tag: "Calculadora • Loja", tipoTag: "calc",
+            texto:
+              `${nomesLista} custa **${precoTotal} LâminaCoins**. Como você já tem **${formatarNumeroBR(tenho)}**, faltam **${formatarNumeroBR(faltam)} LâminaCoins**!\n` +
+              linhaPreco +
+              `• **Conta:** \`${precoTotal} - ${formatarNumeroBR(tenho)} = ${formatarNumeroBR(faltam)}\`\n` +
+              `• **No Bot Fácil (\`+4\`):** **${vF} ${vF === 1 ? "vitória" : "vitórias"}** (${formatarNumeroBR(vF * 4)} moedas).\n` +
+              `• **No Bot Médio (\`+6\`):** **${vM} ${vM === 1 ? "vitória" : "vitórias"}** (${formatarNumeroBR(vM * 6)} moedas).${avisoOp}`
+          };
+        }
+
+        const vF = Math.ceil(precoTotal / 4), vM = Math.ceil(precoTotal / 6);
+        ultimoResultadoCalc = precoTotal;
+        const dicaMissoes = ehLojaToda
+          ? `\n• **Com as 7 Missões (250 moedas):** \`315 - 250 = 65 LâminaCoins\` restantes para zerar a loja!`
+          : `\n*(Dica: se quiser, me diga quantas moedas você já tem que eu calculo exatamente quanto falta!)*`;
+
+        return {
+          intentId: "calculo_matematica", tag: "Calculadora • Loja", tipoTag: "calc",
+          texto:
+            `${nomesLista} custa **${precoTotal} LâminaCoins**!\n` +
+            linhaPreco +
+            `• **Do zero no Bot Fácil (\`+4\`):** **${vF} vitórias** (${vF * 4} moedas).\n` +
+            `• **Do zero no Bot Médio (\`+6\`):** **${vM} vitórias** (${vM * 6} moedas).` +
+            dicaMissoes + avisoOp
+        };
+      }
+
+      // A2) CONTINUAÇÃO COM O ÚLTIMO ITEM DA LOJA QUANDO O JOGADOR INFORMA SEU SALDO
+      if (ultimaConsultaLoja && ultimaConsultaLoja.preco > 0 && nums.length === 1) {
+        const mSaldo = semAcento.match(/^(?:eu\s+)?(?:tenho|possuo|estou\s+com|ja\s+tenho|com|saldo(?:\s+de)?|apenas|so)?\s*(\d+(?:[.,]\d+)?)\s*(?:moedas?|coins?|laminacoins?)?$/);
+        if (mSaldo) {
+          const tenho = parseNumeroBR(mSaldo[1]);
+          const { nome, preco: precoTotal } = ultimaConsultaLoja;
+          if (tenho >= precoTotal) {
+            const sobra = tenho - precoTotal;
+            ultimoResultadoCalc = sobra;
+            return {
+              intentId: "calculo_matematica", tag: "Calculadora • Loja", tipoTag: "calc",
+              texto:
+                `Com **${formatarNumeroBR(tenho)} LâminaCoins**, você já consegue comprar ${nome} (**${precoTotal} LâminaCoins**)! 🎉\n` +
+                `• **Saldo após a compra:** \`${formatarNumeroBR(tenho)} - ${precoTotal} = ${formatarNumeroBR(sobra)}\` LâminaCoins sobrando.`
+            };
+          }
+          const faltam = precoTotal - tenho;
+          const vF = Math.ceil(faltam / 4), vM = Math.ceil(faltam / 6);
+          ultimoResultadoCalc = faltam;
+          return {
+            intentId: "calculo_matematica", tag: "Calculadora • Loja", tipoTag: "calc",
+            texto:
+              `${nome} custa **${precoTotal} LâminaCoins**. Como você tem **${formatarNumeroBR(tenho)}**, faltam **${formatarNumeroBR(faltam)} LâminaCoins**!\n` +
+              `• **Conta:** \`${precoTotal} - ${formatarNumeroBR(tenho)} = ${formatarNumeroBR(faltam)}\`\n` +
+              `• **No Bot Fácil (\`+4\`):** **${vF} ${vF === 1 ? "vitória" : "vitórias"}** (${formatarNumeroBR(vF * 4)} moedas).\n` +
+              `• **No Bot Médio (\`+6\`):** **${vM} ${vM === 1 ? "vitória" : "vitórias"}** (${formatarNumeroBR(vM * 6)} moedas).`
+          };
+        }
+      }
+
+      // B) META GENÉRICA DE MOEDAS COM 2 NÚMEROS
+      if (/\b(moeda|moedas|laminacoin|laminacoins|comprar|custa|custar|preco|falta|faltam|juntar|chegar|preciso)\b/.test(norm) && nums.length >= 2) {
+        const mTenho = semAcento.match(/\b(?:tenho|com|possuo|saldo\s+de)\s*(\d+(?:[.,]\d+)?)/);
+        const mAlvo = semAcento.match(/\b(?:custa|custar|preco\s+de|vale|quero|juntar|chegar\s+(?:a|em)|meta\s+de|preciso\s+de|de)\s*(\d+(?:[.,]\d+)?)/);
+        if (mTenho && mAlvo) {
+          const tenho = parseNumeroBR(mTenho[1]), alvo = parseNumeroBR(mAlvo[1]);
+          if (tenho >= alvo) {
+            const sobra = tenho - alvo;
+            ultimoResultadoCalc = sobra;
+            return {
+              intentId: "calculo_matematica", tag: "Calculadora • LâminaCoins", tipoTag: "calc",
+              texto: `Você já atingiu a meta de **${formatarNumeroBR(alvo)} LâminaCoins**!\n• **Conta:** \`${formatarNumeroBR(tenho)} - ${formatarNumeroBR(alvo)} = ${formatarNumeroBR(sobra)}\` LâminaCoins sobrando.`
+            };
+          }
+          const faltam = alvo - tenho;
+          const vF = Math.ceil(faltam / 4), vM = Math.ceil(faltam / 6);
+          ultimoResultadoCalc = faltam;
+          return {
+            intentId: "calculo_matematica", tag: "Calculadora • LâminaCoins", tipoTag: "calc",
+            texto:
+              `Para chegar a **${formatarNumeroBR(alvo)} LâminaCoins** tendo **${formatarNumeroBR(tenho)}**, faltam **${formatarNumeroBR(faltam)} LâminaCoins**.\n` +
+              `• **Conta:** \`${formatarNumeroBR(alvo)} - ${formatarNumeroBR(tenho)} = ${formatarNumeroBR(faltam)}\`\n` +
+              `• **No Bot Fácil (\`+4\`):** **${vF} vitórias** | **No Bot Médio (\`+6\`):** **${vM} vitórias**.`
+          };
+        }
+      }
+
+      // C) DANO DE COMBATE (ESPADA = 8, ESCUDO = 2)
+      if (/\b(dano|golpe|golpes|ataque|ataques|hit|hits|acertos)\b/.test(norm) && /\b(espada|escudo)\b/.test(norm) && nums.length >= 1) {
+        if (/\b(quantos|quantas)\s+(golpe|golpes|ataque|ataques|hit|hits|acertos)\b/.test(norm)) {
+          const alvoDano = nums[nums.length - 1];
+          if (alvoDano > 0) {
+            const usaEscudo = /\bescudo\b/.test(norm) && !/\bespada\b/.test(norm);
+            const porGolpe = usaEscudo ? 2 : 8;
+            const golpes = Math.ceil(alvoDano / porGolpe);
+            ultimoResultadoCalc = golpes;
+            return {
+              intentId: "calculo_matematica", tag: "Calculadora • Combate", tipoTag: "calc",
+              texto: `Para causar pelo menos **${formatarNumeroBR(alvoDano)} de dano** com **${usaEscudo ? "Escudo" : "Espada"}** (${porGolpe} por golpe), você precisa de **${golpes} ${golpes === 1 ? "golpe" : "golpes"}**.\n• **Conta:** \`${golpes} × ${porGolpe} = ${formatarNumeroBR(golpes * porGolpe)} de dano\`.`
+            };
+          }
+        }
+        const mEsp = semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:golpes?|ataques?|hits?|acertos?)?\s*(?:de|com\s+a?)?\s*espada/);
+        const mEsc = semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:golpes?|ataques?|hits?|acertos?)?\s*(?:de|com\s+o?)?\s*escudo/);
+        if (mEsp || mEsc) {
+          const qEsp = mEsp ? parseNumeroBR(mEsp[1]) : 0, qEsc = mEsc ? parseNumeroBR(mEsc[1]) : 0;
+          const total = qEsp * 8 + qEsc * 2;
+          ultimoResultadoCalc = total;
+          const partes = [];
+          if (qEsp > 0) partes.push(`${formatarNumeroBR(qEsp)} × 8 (Espada) = ${formatarNumeroBR(qEsp * 8)}`);
+          if (qEsc > 0) partes.push(`${formatarNumeroBR(qEsc)} × 2 (Escudo) = ${formatarNumeroBR(qEsc * 2)}`);
+          return {
+            intentId: "calculo_matematica", tag: "Calculadora • Combate", tipoTag: "calc",
+            texto: `O dano total é de **${formatarNumeroBR(total)} de dano**!\n• **Conta:** ${partes.join(" + ")}${partes.length > 1 ? ` → **${formatarNumeroBR(total)}**` : ""}.`
+          };
+        }
+      }
+
+      // D) VITÓRIAS EM BOTS <-> LÂMINACOINS (FÁCIL = +4, MÉDIO = +6)
+      if (/\b(bot|robo|bots|robos)\b/.test(norm) && /\b(facil|medio|dificil|impossivel)\b/.test(norm) && nums.length >= 1) {
+        if (/\b(quantas|quantos)\s+(vitoria|vitorias|partida|partidas|vezes|lutas)\b/.test(norm) && /\b(moeda|moedas|laminacoins|juntar|conseguir|chegar)\b/.test(norm)) {
+          if (/\b(dificil|impossivel)\b/.test(norm) && !/\b(facil|medio)\b/.test(norm)) {
+            return { intentId: "indef_economia_extra", tag: "Calculadora • Bots", tipoTag: "undefined-topic", texto: "Ainda não tenho o ganho exato por vitória comum no **Bot Difícil** ou **Impossível** cadastrado (apenas **Bot Fácil = +4** e **Bot Médio = +6**). Posso calcular para o Fácil ou Médio!" };
+          }
+          const meta = nums[nums.length - 1];
+          if (meta > 0) {
+            const ehMedio = /\bmedio\b/.test(norm) && !/\bfacil\b/.test(norm);
+            const ganho = ehMedio ? 6 : 4;
+            const vits = Math.ceil(meta / ganho);
+            ultimoResultadoCalc = vits;
+            return {
+              intentId: "calculo_matematica", tag: "Calculadora • Bots", tipoTag: "calc",
+              texto: `Para juntar **${formatarNumeroBR(meta)} LâminaCoins** vencendo o **${ehMedio ? "Bot Médio" : "Bot Fácil"}** (\`+${ganho}\`), você precisa de **${vits} ${vits === 1 ? "vitória" : "vitórias"}**.\n• **Conta:** \`${vits} × ${ganho} = ${formatarNumeroBR(vits * ganho)} LâminaCoins\`.`
+            };
+          }
+        }
+        if (/\b(moeda|moedas|laminacoins|ganho|ganha|rende|rendem|total|da|dao)\b/.test(norm)) {
+          const mF = semAcento.match(/(?:bot|robo)\s+facil\s*(\d+(?:[.,]\d+)?)/) || semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:vezes|vitorias?|partidas?)?\s*(?:no|contra\s+o|do)?\s*(?:bot|robo)?\s*facil/);
+          const mM = semAcento.match(/(?:bot|robo)\s+medio\s*(\d+(?:[.,]\d+)?)/) || semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:vezes|vitorias?|partidas?)?\s*(?:no|contra\s+o|do)?\s*(?:bot|robo)?\s*medio/);
+          if (mF || mM) {
+            const qF = mF ? parseNumeroBR(mF[1]) : 0, qM = mM ? parseNumeroBR(mM[1]) : 0;
+            const total = qF * 4 + qM * 6;
+            ultimoResultadoCalc = total;
+            const det = [];
+            if (qF > 0) det.push(`${formatarNumeroBR(qF)} × 4 (Bot Fácil) = ${formatarNumeroBR(qF * 4)}`);
+            if (qM > 0) det.push(`${formatarNumeroBR(qM)} × 6 (Bot Médio) = ${formatarNumeroBR(qM * 6)}`);
+            return {
+              intentId: "calculo_matematica", tag: "Calculadora • Bots", tipoTag: "calc",
+              texto: `Você ganha **${formatarNumeroBR(total)} LâminaCoins**!\n• **Conta:** ${det.join(" + ")}${det.length > 1 ? ` → **${formatarNumeroBR(total)}**` : ""}.`
+            };
+          }
+        }
+      }
+
+      // E) SOMA DAS MISSÕES DA ARENA
+      if (/\b(missao|missoes)\b/.test(norm) && /\b(total|todas|soma|somar|juntas|quantas moedas|quantas laminacoins)\b/.test(norm)) {
+        ultimoResultadoCalc = 250;
+        return {
+          intentId: "calculo_matematica", tag: "Calculadora • Missões", tipoTag: "calc",
+          texto: "Completando todas as **7 Missões da Arena**, você ganha **250 LâminaCoins**!\n• **Conta:** `15 + 15 + 30 + 35 + 45 + 50 + 60 = 250 LâminaCoins`."
+        };
+      }
+      const citadas = MISSOES_DADOS.filter((m) => m.chaves.some((ch) => norm.includes(ch)));
+      if (citadas.length >= 2 && /\b(mais|soma|somar|total|juntas|quanto|quantas|\+)\b/.test(semAcento)) {
+        const soma = citadas.reduce((acc, m) => acc + m.valor, 0);
+        ultimoResultadoCalc = soma;
+        return {
+          intentId: "calculo_matematica", tag: "Calculadora • Missões", tipoTag: "calc",
+          texto: `Essas missões juntas rendem **${soma} LâminaCoins**!\n• **Conta:** ${citadas.map((m) => `${m.valor} (${m.nome})`).join(" + ")} = **${soma}**.`
+        };
+      }
+
+      // F) CALCULADORA GERAL
+      const prep = prepararExpressaoMatematica(textoOriginal);
+      if (prep) {
+        const res = avaliarExpressaoSegura(prep.expr);
+        if (res !== null) {
+          if (typeof res === "object" && res.erroDivZero) return { intentId: "calculo_matematica", tag: "Calculadora", tipoTag: "calc", texto: "Na matemática não dá para dividir por zero! Tenta outro número." };
+          if (typeof res === "object" && res.erroRaizNegativa) return { intentId: "calculo_matematica", tag: "Calculadora", tipoTag: "calc", texto: "Minha calculadora trabalha com números reais, então não calcula raiz de número negativo." };
+          if (typeof res === "number" && Number.isFinite(res)) {
+            ultimoResultadoCalc = res;
+            return {
+              intentId: "calculo_matematica", tag: prep.usouMemoriaCalc ? "Calculadora • Contexto" : "Calculadora", tipoTag: "calc",
+              texto: `O resultado de \`${prep.exibicao}\` é **${formatarNumeroBR(res)}**!`
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 6. DATASET DE TREINO DA REDE NEURAL (MLP)
+    // =========================================================================
+    const DATASET_TREINO = [
+      { intent: "calculadora_info", textos: ["voce tem calculadora", "voce sabe fazer contas", "voce sabe matematica", "como usar sua calculadora", "pode fazer calculos matematicos", "consegue somar multiplicar dividir", "voce calcula moedas e dano"] },
+      { intent: "loja_precos", textos: ["quais os precos da loja", "tabela de precos da loja", "quanto custa cada coisa da loja", "quanto custam os itens da loja", "qual o valor de cada skin", "quanto custa zerar a loja", "precos das espadas escudos e personagens"] },
+      { intent: "quem_e_voce", textos: ["quem e voce", "quem e vc", "pode me falar um pouco sobre voce", "fala um pouco sobre voce", "me fala sobre voce", "fale sobre voce", "me conte sobre voce", "quero te conhecer", "qual e o seu nome", "o que voce e", "se apresente", "qual o seu objetivo", "qual a sua funcao", "pra que voce serve"] },
+      { intent: "reacao_positiva", textos: ["legal", "muito legal", "que legal", "maneiro", "daora", "dahora", "top", "muito top", "massa", "que massa", "show", "show de bola", "bacana", "gostei", "gostei muito", "curti", "muito bom", "bom demais", "interessante", "incrivel", "amei", "brabo", "perfeito"] },
+      { intent: "sobre_criador", textos: ["quem criou o jogo", "quem criou o pvp livre", "quem e o criador do jogo", "quem fez esse jogo", "quem desenvolveu o pvp livre", "quero saber mais sobre a equipe", "me fala sobre nossa equipe", "quem faz parte da equipe", "sobre a equipe do jogo", "fala sobre o criador", "quem e tony"] },
+      { intent: "historia_criacao", textos: ["em que ano ele foi criado", "em que ano o jogo foi criado", "quando o jogo foi criado", "quando o pvp livre foi criado", "quando comecou a ser feito", "qual o ano de criacao do jogo", "como surgiu o pvp livre", "qual a historia do jogo", "como comecou o jogo"] },
+      { intent: "precisa_login", textos: ["o jogo precisa de login para jogar", "precisa de login para jogar", "precisa fazer login", "precisa de conta para jogar", "precisa criar conta para jogar", "e obrigatorio fazer cadastro", "da pra jogar sem login", "da pra jogar sem conta", "so precisa de nome para jogar"] },
+      { intent: "jogo_gratuito", textos: ["o jogo e pago", "pvp livre e pago", "ele e pago", "o jogo e de graca", "o jogo e gratuito", "precisa pagar para jogar", "tem compras no jogo", "tem compras com dinheiro real", "tem microtransacoes", "quanto custa o jogo"] },
+      { intent: "config_sangue_gore", textos: ["da pra desativar o sangue", "tem como desativar o sangue", "da pra tirar o sangue", "como desligar o sangue", "como desativar sangue e ragdoll", "da pra desativar o gore", "como tirar membros decepados", "o jogo tem sangue", "da pra jogar sem sangue"] },
+      { intent: "resumo_jogo", textos: ["pode fazer um resumo do que esse jogo e", "faca um resumo do pvp livre", "faz um resumo do jogo", "resumo do pvp livre", "me resume esse jogo", "o que e esse jogo em resumo", "explica rapido o que e o pvp livre", "me da um resumo do jogo"] },
+      { intent: "detalhado_jogo", textos: ["faz um texto detalhado do que o jogo e", "pode fazer um texto detalhado sobre o jogo", "explica tudo sobre o pvp livre", "me fala em detalhes o que tem no jogo", "descricao detalhada do jogo", "conta tudo sobre o pvp livre", "detalha o jogo inteiro"] },
+      { intent: "visao_geral", textos: ["como acessar o jogo", "da pra jogar no navegador ou no celular", "posso instalar o aplicativo no pc", "onde jogar pvp livre", "da pra jogar sem internet", "como baixar o aplicativo do jogo"] },
+      { intent: "menu_principal", textos: ["pode descrever como e a aba inicial do jogo", "descreva a aba inicial do jogo", "como e a aba inicial", "como e a tela inicial do jogo", "pode descrever a tela inicial", "como e o visual do menu principal", "como e o lobby do jogo", "quais botoes tem no menu principal", "o que aparece na tela inicial do pvp livre"] },
+      { intent: "arena_partida", textos: ["como e o visual da arena durante a luta", "pode descrever como e a arena do jogo", "descreva o cenario da partida", "como e a tela durante o combate", "onde fica a barra de vida na partida", "como funciona a barra de vida e o botao de pausa", "como e o mapa da arena 2d"] },
+      { intent: "modo_online", textos: ["tem modo multiplayer", "tem multiplayer", "existe modo multiplayer", "o jogo tem multiplayer", "da pra jogar multiplayer", "tem modo online", "como eu posso jogar online", "como jogar online", "como jogar online multiplayer", "como criar uma sala", "como entrar em uma sala com codigo de 4 caracteres", "como copiar codigo da sala", "entrar na partida conectar", "jogar com amigo online"] },
+      { intent: "modo_bots", textos: ["como funciona o modo bots", "jogar com o robo", "quais dificuldades de robo existem", "dificuldade do robo", "quais sao os niveis dos bots", "como jogar sem internet contra robo", "bots facil medio dificil impossivel", "modo offline"] },
+      { intent: "bots_comportamento", textos: ["como cada nivel de bot reage na partida", "como cada bot se comporta na luta", "qual a diferenca entre os 4 niveis de bot", "o que muda de um bot para o outro", "qual a diferenca do bot facil pro medio pro dificil e impossivel", "como os bots jogam na arena", "compara os 4 robos do jogo", "como a ia dos bots reage"] },
+      { intent: "bot_facil", textos: ["como o bot facil reage na partida", "como e jogar contra o bot facil", "quantas moedas ganha no bot facil", "fala sobre o bot facil", "como o bot 1 joga"] },
+      { intent: "bot_medio", textos: ["como o bot medio reage na partida", "como e jogar contra o bot medio", "quantas moedas ganha no bot medio", "fala sobre o bot medio", "como o bot 2 joga"] },
+      { intent: "bot_dificil", textos: ["como o bot dificil reage na partida", "como e jogar contra o bot dificil", "o robo dificil e muito agressivo", "como ganhar do bot dificil", "fala sobre o bot dificil", "como o bot 3 joga"] },
+      { intent: "bot_impossivel", textos: ["mais tem tbm o bot inpossivel", "existe bot impossivel", "como o bot impossivel reage na partida", "como e lutar contra o robo impossivel", "fala sobre o bot impossivel", "como ganhar do bot impossivel", "nivel impossivel", "bot 4 impossivel", "desafio impossivel"] },
+      { intent: "combate_controles", textos: ["quais sao os controles do jogo", "como jogar e atacar", "quanto de dano a espada causa", "o que o escudo faz", "com escudo equipado eu levo dano", "qual tecla troca de arma", "como pular andar e pausar no jogo", "dano da espada e do escudo", "tecla q tecla j espaco esc"] },
+      { intent: "loja_geral", textos: ["como funciona a loja", "quais personagens espadas e escudos existem na loja", "posso combinar personagem espada e escudo livremente", "quais abas tem na loja", "como comprar itens com laminacoins", "tudo que tem na loja"] },
+      { intent: "loja_personagens", textos: ["quantos personagens tem no jogo", "quais personagens tem na loja", "lista de personagens do jogo", "guerreiro de armadura", "robo cibernetico personagem", "mago sombrio personagem", "quais skins de personagem existem"] },
+      { intent: "loja_espadas", textos: ["quantas espadas tem no jogo", "quais espadas existem na loja", "lista de espadas", "lamina solar", "espada do guerreiro", "espada do robo cibernetico", "espada do mago sombrio", "espada de diamante"] },
+      { intent: "loja_escudos", textos: ["quantos escudos tem no jogo", "quais escudos existem na loja", "lista de escudos", "escudo de cristal", "escudo do guerreiro", "escudo do robo cibernetico", "escudo do mago sombrio", "escudo azul"] },
+      { intent: "itens_operador", textos: ["quais sao os itens exclusivos de operador", "skin minecraft azul operador", "espada de diamante e escudo azul", "selo de operador no nome", "o que operadores tem de exclusivo"] },
+      { intent: "missoes", textos: ["quais sao todas as missoes da arena", "como funcionam as missoes", "como ganhar laminacoins nas missoes", "aquecimento na arena", "missao mistura louca", "cacador de dificil", "rei da sala", "escada gradual", "dominio do bot medio"] },
+      { intent: "conta_nuvem", textos: ["como funciona a tela conta e nuvem", "como alterar foto do perfil", "o que fica salvo na nuvem", "como sincronizar nuvem", "onde vejo minhas estatisticas e vitorias online", "como sair da conta"] },
+      { intent: "ranking", textos: ["como funciona o ranking global", "quais sao os 7 requisitos do ranking", "como funciona a pontuacao justa", "como subir pontos no ranking", "qual o premio do primeiro e segundo lugar no ranking"] },
+      { intent: "amigos_chat", textos: ["como adicionar amigos usando arroba", "como remover um amigo", "como funciona o chat entre amigos", "qual o limite de caracteres no chat", "pode mandar imagem ou link no chat", "como convidar amigo para sala no chat", "abas amigos recebidos e enviados"] },
+      { intent: "config_clima", textos: ["como que faz pra botar um clima especifico", "como botar um clima especifico", "como colocar um clima especifico", "como mudar o clima do jogo", "como trocar o clima na arena", "onde escolho o clima nevoa da manha", "como ativar chuva e tempestade ou nevoa", "onde muda o clima"] },
+      { intent: "config_geral", textos: ["quais configuracoes existem no jogo", "abas das configuracoes", "o que da pra configurar no pvp livre", "menu de configuracoes"] },
+      { intent: "config_graficos", textos: ["quais configuracoes de graficos existem", "como melhorar o desempenho e tirar lag", "predefinicao automatica de graficos", "resolucao da imagem e limite de fps", "mostrar contador de fps", "sombras particulas brilho bloom granulacao vinheta rastro da lamina tremor de tela numeros de dano suavizar imagem"] },
+      { intent: "config_controles", textos: ["configuracoes de controles", "tipo de controle detectar sozinho", "desativar atacar com clique do mouse", "onde vejo as teclas do teclado nas configuracoes"] },
+      { intent: "config_audio", textos: ["configuracoes de audio e volume", "como ajustar volume geral efeitos e som ambiente", "da pra ajustar o volume gradualmente", "como colocar o jogo no mudo", "como testar som tocar nas configuracoes"] },
+      { intent: "config_jogo", textos: ["configuracoes da aba jogo", "como mudar o nick nome", "onde fica verificacao de idade", "o que e envios por segundo na partida online", "suavizar movimento do rival", "como apagar tudo e recomecar restaurar dados", "ativar selo de operador no nome"] },
+      { intent: "resgate_codigo", textos: ["como resgatar um codigo", "como funciona o resgate de codigo", "como desativar ou remover um codigo com off", "pra que serve o comando <off", "liberar novidades ou personagens por codigo"] },
+      { intent: "limite_jogar", textos: ["pode jogar comigo", "joga comigo no multiplayer", "entra na minha sala", "vamos jogar uma partida juntos", "aceita meu convite pra jogar", "bora x1 no pvp livre"] },
+      { intent: "limite_config", textos: ["pode fazer as alteracoes nas configuracoes para mim", "muda minhas configuracoes pra mim", "desativa as sombras pra mim", "ativa o contador de fps pra mim", "coloca o jogo no mudo pra mim", "desativa o sangue pra mim"] },
+      { intent: "limite_conta", textos: ["mexe na minha conta", "sincroniza minha conta pra mim", "resgata esse codigo na minha conta", "adiciona meu amigo pra mim", "coloca moedas na minha conta", "muda meu nick pra mim"] },
+      { intent: "limite_acesso", textos: ["voce tem acesso ao jogo", "voce pode interagir com minha conta", "voce pode ativar funcoes no meu jogo", "o que voce nao pode fazer"] },
+      { intent: "saudacao", textos: ["oi", "ola", "opa", "opa boa noite", "boa noite", "bom dia", "boa tarde", "eae", "salve", "tudo bem", "tudo bom", "blz", "beleza"] },
+      { intent: "agradecimento", textos: ["obrigado", "obrigada", "valeu", "vlw", "muito obrigado", "ajudou muito", "tmj"] },
+      { intent: "desculpa_usuario", textos: ["desculpa", "desculpe", "foi mal", "perdao", "me desculpa", "malz"] },
+      { intent: "indef_economia_extra", textos: ["itens da loja dao mais dano ou sao cosmeticos", "as missoes sao diarias ou semanais", "quantas moedas ganha no bot dificil ou impossivel", "as skins mudam status"] },
+      { intent: "indef_operador", textos: ["como virar operador do jogo", "como conseguir o cargo de operador", "como ganhar a skin minecraft azul de operador"] },
+      { intent: "indef_regras", textos: ["quanto de vida hp tem o personagem", "qual o tempo limite da partida", "tem matchmaking pareamento automatico", "quais sao os controles touch no celular", "qual o cooldown tempo de recarga do escudo", "quantos jogadores cabem numa sala"] },
+      { intent: "indef_codigos", textos: ["quais codigos estao ativos agora", "me passa um codigo valido", "qual a lista de codigos promocionais funcionando", "quando o codigo expira"] },
+      { intent: "indef_conta_senha", textos: ["esqueci minha senha como recuperar", "como excluir minha conta da nuvem definitivamente", "como trocar meu email de login", "conflito ao sincronizar nuvem"] },
+      { intent: "indef_instalacao", textos: ["quais os requisitos minimos do jogo", "roda no iphone ios ou android", "quais navegadores sao compativeis", "passo a passo para instalar no windows"] },
+      { intent: "indef_chat_extras", textos: ["qual o limite maximo de amigos", "como denunciar ou bloquear alguem no chat", "tem filtro de palavras no chat do jogo"] }
+    ];
+
+    // =========================================================================
+    // 7. NORMALIZAÇÃO + CORRETOR FUZZY + REDE NEURAL (MLP)
+    // =========================================================================
+    const MAPA_ERROS = {
+      oline: "online", onlaine: "online", onine: "online",
+      mutiplayer: "multiplayer", multplayer: "multiplayer", multiplaier: "multiplayer", multiplay: "multiplayer",
+      inpossivel: "impossivel", imposivel: "impossivel", inposivel: "impossivel",
+      dificiu: "dificil", dificel: "dificil", faciu: "facil", fasil: "facil",
+      convesa: "conversa", convesas: "conversas", cohencimento: "conhecimento",
+      laminacoin: "laminacoins", config: "configuracoes", configs: "configuracoes",
+      logim: "login", loguin: "login", neoral: "neural", inportante: "importante"
+    };
+
+    function normalizarBasico(texto) {
+      return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\bon[\s-]+line\b/g, "online").replace(/\blamina\s+coins?\b/g, "laminacoins")
+        .replace(/[^a-z0-9@<>\s]/g, " ").replace(/([aeiou])\1+/g, "$1").replace(/([^aeiours])\1+/g, "$1")
+        .replace(/\s+/g, " ").trim();
+    }
+
+    function dist1(a, b) {
+      const la = a.length, lb = b.length;
+      if (Math.abs(la - lb) > 1) return 2;
+      let i = 0, j = 0, edits = 0;
+      while (i < la && j < lb) {
+        if (a[i] === b[j]) { i++; j++; }
+        else {
+          if (++edits > 1) return 2;
+          if (la > lb) i++;
+          else if (lb > la) j++;
+          else { i++; j++; }
+        }
+      }
+      if (i < la || j < lb) edits++;
+      return edits;
+    }
+
+    const PALAVRAS_CONHECIDAS = new Set();
+    const LISTA_FUZZY = [];
+    for (const g of DATASET_TREINO) {
+      for (const f of g.textos) {
+        for (const w of normalizarBasico(f).split(" ")) if (w) PALAVRAS_CONHECIDAS.add(w);
+      }
+    }
+    for (const w of PALAVRAS_CONHECIDAS) if (w.length >= 5) LISTA_FUZZY.push(w);
+
+    function corrigirPalavra(w) {
+      if (MAPA_ERROS[w]) return MAPA_ERROS[w];
+      if (w.length < 5 || PALAVRAS_CONHECIDAS.has(w)) return w;
+      for (const c of LISTA_FUZZY) {
+        if (c[0] === w[0] && dist1(w, c) === 1) return c;
+      }
+      return w;
+    }
+
+    function normalizar(texto) {
+      const b = normalizarBasico(texto);
+      return b ? b.split(" ").map(corrigirPalavra).join(" ") : "";
+    }
+
+    function extrairFeaturesTexto(texto) {
+      const tokens = normalizar(texto).split(" ").filter(Boolean);
+      const feats = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const w = tokens[i];
+        feats.push("w:" + w);
+        if (i < tokens.length - 1) feats.push("b:" + w + "_" + tokens[i + 1]);
+        if (w.length >= 4) {
+          const pad = "^" + w + "$";
+          for (let j = 0; j <= pad.length - 3; j++) feats.push("c:" + pad.slice(j, j + 3));
+        }
+      }
+      return feats;
+    }
+
+    class RedeNeuralSuporte {
+      constructor(dataset) {
+        this.intents = dataset.map((d) => d.intent);
+        this.vocab = new Map();
+        this.amostras = [];
+        for (let c = 0; c < dataset.length; c++) {
+          for (const frase of dataset[c].textos) {
+            for (const f of extrairFeaturesTexto(frase)) {
+              if (!this.vocab.has(f)) this.vocab.set(f, this.vocab.size);
+            }
+          }
+        }
+        for (let c = 0; c < dataset.length; c++) {
+          for (const frase of dataset[c].textos) {
+            this.amostras.push({ indices: this.vetorizar(frase), classe: c });
+          }
+        }
+        this.numFeatures = this.vocab.size;
+        this.hiddenSize = 58;
+        this.numClasses = this.intents.length;
+        this.inicializarPesos();
+        this.treinar(130, 0.22);
+      }
+
+      vetorizar(texto) {
+        const vistos = new Set(), indices = [];
+        for (const f of extrairFeaturesTexto(texto)) {
+          const idx = this.vocab.get(f);
+          if (idx !== undefined && !vistos.has(idx)) { vistos.add(idx); indices.push(idx); }
+        }
+        return indices;
+      }
+
+      inicializarPesos() {
+        let seed = 2026;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 - 0.5; };
+        const s1 = Math.sqrt(2 / (this.numFeatures + this.hiddenSize));
+        const s2 = Math.sqrt(2 / (this.hiddenSize + this.numClasses));
+        this.W1 = new Float32Array(this.numFeatures * this.hiddenSize);
+        this.b1 = new Float32Array(this.hiddenSize);
+        this.W2 = new Float32Array(this.hiddenSize * this.numClasses);
+        this.b2 = new Float32Array(this.numClasses);
+        for (let i = 0; i < this.W1.length; i++) this.W1[i] = rand() * s1;
+        for (let i = 0; i < this.W2.length; i++) this.W2[i] = rand() * s2;
+      }
+
+      forward(indices) {
+        const H = this.hiddenSize, C = this.numClasses;
+        const h = new Float32Array(H);
+        for (let j = 0; j < H; j++) h[j] = this.b1[j];
+        const nf = indices.length > 0 ? 1 / Math.sqrt(indices.length) : 1;
+        for (let k = 0; k < indices.length; k++) {
+          const base = indices[k] * H;
+          for (let j = 0; j < H; j++) h[j] += this.W1[base + j] * nf;
+        }
+        for (let j = 0; j < H; j++) if (h[j] < 0) h[j] = 0;
+
+        const logits = new Float32Array(C);
+        let maxL = -Infinity;
+        for (let c = 0; c < C; c++) {
+          let sum = this.b2[c];
+          for (let j = 0; j < H; j++) sum += h[j] * this.W2[j * C + c];
+          logits[c] = sum;
+          if (sum > maxL) maxL = sum;
+        }
+        const probs = new Float32Array(C);
+        let expSum = 0;
+        for (let c = 0; c < C; c++) { probs[c] = Math.exp(logits[c] - maxL); expSum += probs[c]; }
+        for (let c = 0; c < C; c++) probs[c] /= expSum;
+        return { h, probs, normFactor: nf };
+      }
+
+      treinar(epocas, taxaInicial) {
+        const H = this.hiddenSize, C = this.numClasses, dH = new Float32Array(H), reg = 0.00035;
+        for (let ep = 0; ep < epocas; ep++) {
+          const lr = taxaInicial / (1 + ep * 0.015);
+          for (let a = 0; a < this.amostras.length; a++) {
+            const { indices, classe } = this.amostras[a];
+            if (!indices.length) continue;
+            const { h, probs, normFactor } = this.forward(indices);
+            for (let j = 0; j < H; j++) dH[j] = 0;
+            for (let c = 0; c < C; c++) {
+              const dLogit = probs[c] - (c === classe ? 1 : 0);
+              this.b2[c] -= lr * dLogit;
+              for (let j = 0; j < H; j++) {
+                const idx = j * C + c;
+                dH[j] += dLogit * this.W2[idx];
+                this.W2[idx] -= lr * (dLogit * h[j] + reg * this.W2[idx]);
+              }
+            }
+            for (let j = 0; j < H; j++) {
+              if (h[j] <= 0) dH[j] = 0;
+              else this.b1[j] -= lr * dH[j];
+            }
+            for (let k = 0; k < indices.length; k++) {
+              const base = indices[k] * H;
+              for (let j = 0; j < H; j++) {
+                if (dH[j] !== 0) this.W1[base + j] -= lr * (dH[j] * normFactor + reg * this.W1[base + j]);
+              }
+            }
+          }
+        }
+      }
+
+      prever(texto) {
+        const indices = this.vetorizar(texto);
+        if (!indices.length) return { intent: null, confianca: 0, ranking: [] };
+        const { probs } = this.forward(indices);
+        const ranking = [];
+        for (let c = 0; c < probs.length; c++) ranking.push({ intent: this.intents[c], confianca: probs[c] });
+        ranking.sort((a, b) => b.confianca - a.confianca);
+        return { intent: ranking[0].intent, confianca: ranking[0].confianca, ranking: ranking.slice(0, 4) };
+      }
+    }
+
+    const redeNeural = new RedeNeuralSuporte(DATASET_TREINO);
+
+    // =========================================================================
+    // 8. RELÓGIO LOCAL, NOME DO JOGADOR, DIVISOR DE PERGUNTAS E MEMÓRIA
+    // =========================================================================
+    const historicoConversa = [];
+    let ultimoTopicoBase = null;
+    let nomeUsuario = null;
+    let perguntouNome = false;
+    let aguardandoNome = false;
+    let turnosDesdeUltimoToque = 0;
+    const ultimoIndiceVariacao = {};
+
+    function obterInfoRelogio() {
+      const agora = new Date();
+      const h = agora.getHours();
+      const m = String(agora.getMinutes()).padStart(2, "0");
+      const horaStr = `${String(h).padStart(2, "0")}:${m}`;
+
+      if (h >= 0 && h < 5) {
+        return { periodo: "madrugada", saudacao: "Boa madrugada", horaStr, ehMadrugada: true };
+      }
+      if (h >= 5 && h < 12) {
+        return { periodo: "manhã", saudacao: "Bom dia", horaStr, ehMadrugada: false };
+      }
+      if (h >= 12 && h < 18) {
+        return { periodo: "tarde", saudacao: "Boa tarde", horaStr, ehMadrugada: false };
+      }
+      return { periodo: "noite", saudacao: "Boa noite", horaStr, ehMadrugada: false };
+    }
+
+    function subsComContextoUsuario(extra = {}) {
+      const rel = obterInfoRelogio();
+      return {
+        nome: nomeUsuario || "duelista",
+        nome_virgula: nomeUsuario ? `, ${nomeUsuario}` : "",
+        saudacao: rel.saudacao,
+        saudacao_certa: rel.saudacao.toLowerCase(),
+        periodo_atual: rel.periodo,
+        hora_str: rel.horaStr,
+        ...extra
+      };
+    }
+
+    function escolherDeLista(chave, lista, subs = {}) {
+      if (!lista || !lista.length) return "";
+      let idx = 0;
+      if (lista.length > 1) {
+        idx = Math.floor(Math.random() * lista.length);
+        if (idx === ultimoIndiceVariacao[chave]) idx = (idx + 1) % lista.length;
+        ultimoIndiceVariacao[chave] = idx;
+      }
+      let texto = lista[idx];
+      const mesclado = subsComContextoUsuario(subs);
+      for (const [k, v] of Object.entries(mesclado)) texto = texto.replaceAll(`{${k}}`, v);
+      return texto;
+    }
+
+    function escolherVariacao(chave, subs = {}) {
+      return escolherDeLista(chave, RESPOSTAS_VARIAVEIS[chave], subs);
+    }
+
+    function atualizarBadgeMemoria() {
+      const qtd = historicoConversa.length;
+      const nomeTag = nomeUsuario ? ` • ${nomeUsuario}` : "";
+      document.getElementById("memoryBadge").textContent = `Memória: ${qtd} ${qtd === 1 ? "msg" : "msgs"}${nomeTag}`;
+    }
+
+    // Detecta e registra o nome do usuário (ex: "meu nome é Lucas", "me chamo Ana", ou resposta direta após pergunta)
+    function verificarCapturaNome(textoOriginal, norm) {
+      const mExplicito = textoOriginal.trim().match(
+        /^(?:oi+|ol[aá]|opa|e\s*a[ií]|bom\s+dia|boa\s+tarde|boa\s+noite)?[\s,!.-]*(?:meu\s+nome\s+[eé]|me\s+chamo|pode\s+me\s+chamar\s+de|sou\s+o|sou\s+a|eu\s+sou\s+o|eu\s+sou\s+a)\s+([A-Za-zÀ-ÿ]{2,20})(?:\s+[A-Za-zÀ-ÿ]{2,20})?[!.]*$/i
+      );
+
+      let candidato = mExplicito ? mExplicito[1] : null;
+
+      if (!candidato && aguardandoNome) {
+        const palavrasOrig = textoOriginal.trim().replace(/[!.,?]+$/g, "").split(/\s+/);
+        const palavrasNorm = norm.split(" ").filter(Boolean);
+        const bloqueadas = new Set([
+          "sim", "nao", "ok", "blz", "beleza", "oi", "ola", "opa", "como", "qual", "quais",
+          "onde", "quando", "quanto", "porque", "quem", "jogo", "loja", "bot", "bots", "online",
+          "conta", "ranking", "amigos", "configuracoes", "missoes", "ajuda", "resumo", "detalha",
+          "nada", "ninguem", "depois", "agora", "hoje", "amanha"
+        ]);
+        if (palavrasOrig.length >= 1 && palavrasOrig.length <= 2 && palavrasNorm.length >= 1 && !bloqueadas.has(palavrasNorm[0]) && /^[A-Za-zÀ-ÿ]{2,18}$/.test(palavrasOrig[0])) {
+          candidato = palavrasOrig[0];
+        }
+      }
+
+      if (candidato) {
+        aguardandoNome = false;
+        nomeUsuario = candidato.charAt(0).toUpperCase() + candidato.slice(1).toLowerCase();
+        atualizarBadgeMemoria();
+        return {
+          intentId: "registro_nome",
+          tag: `Prazer, ${nomeUsuario}!`,
+          tipoTag: "friendly",
+          texto: escolherVariacao("nome_registrado")
+        };
+      }
+
+      aguardandoNome = false;
+      return null;
+    }
+
+    // Saudação consciente do horário local do aparelho
+    function responderSaudacaoComRelogio(norm) {
+      const temBomDia = /\bbom dia\b/.test(norm);
+      const temBoaTarde = /\bboa tarde\b/.test(norm);
+      const temBoaNoite = /\bboa noite\b/.test(norm);
+      const semSaud = norm
+        .replace(/\b(oi|ola|opa|eae|e ai|salve|fala|bom dia|boa tarde|boa noite|boa madrugada|tudo bem|tudo bom|blz|beleza)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!norm || semSaud.length > 0) return null;
+
+      const rel = obterInfoRelogio();
+      const saudacaoErrada =
+        (temBomDia && rel.periodo !== "manhã") ||
+        (temBoaTarde && rel.periodo !== "tarde") ||
+        (temBoaNoite && rel.periodo !== "noite" && rel.periodo !== "madrugada");
+
+      if (saudacaoErrada) {
+        return {
+          intentId: "saudacao",
+          tag: `Relógio • ${rel.horaStr}`,
+          tipoTag: "friendly",
+          texto: escolherVariacao("saudacao_corrigida")
+        };
+      }
+
+      return {
+        intentId: "saudacao",
+        tag: `Suporte Oficial • ${rel.horaStr}`,
+        tipoTag: "friendly",
+        texto: escolherVariacao("saudacao_certa")
+      };
+    }
+
+    // Resumo dinâmico da conversa atual
+    function verificarPedidoResumoConversa(norm) {
+      const pedeResumoChat = /(resum[aeo]\s+(?:a\s+|essa\s+|nossa\s+|da\s+)?conversa|resum[aeo]\s+o\s+que\s+(?:a\s+gente\s+)?falamos|resum[aeo]\s+tudo\s+que\s+falamos|o\s+que\s+(?:a\s+gente\s+)?conversou|o\s+que\s+falamos\s+ate\s+agora|resumo\s+do\s+papo|resumo\s+do\s+chat)/.test(norm);
+      if (!pedeResumoChat) return null;
+
+      const msgsUser = historicoConversa.filter((m) => m.autor === "user");
+      if (!msgsUser.length) {
+        return {
+          intentId: "resumo_conversa",
+          tag: "Resumo da Conversa",
+          tipoTag: "context",
+          texto: `A gente acabou de começar a conversa${nomeUsuario ? `, **${nomeUsuario}**` : ""}! Ainda não tem histórico suficiente para resumir — manda suas dúvidas sobre o **PVP Livre** ou alguma conta que eu vou guardando tudo aqui.`
+        };
+      }
+
+      const topicosUnicos = [];
+      for (const m of historicoConversa) {
+        if (m.topico && BASE[m.topico] && !topicosUnicos.includes(BASE[m.topico].titulo)) {
+          topicosUnicos.push(BASE[m.topico].titulo);
+        }
+      }
+
+      const ultimasPerguntas = msgsUser.slice(-4).map((m) => `• *"${m.texto}"*`).join("\n");
+      const blocoTopicos = topicosUnicos.length
+        ? `• **Assuntos do PVP Livre vistos:** ${topicosUnicos.map((t) => `**${t}**`).join(", ")}.\n`
+        : "";
+      const blocoCalc = ultimoResultadoCalc !== null
+        ? `• **Último valor calculado:** \`${formatarNumeroBR(ultimoResultadoCalc)}\`${ultimaConsultaLoja ? ` (referente a ${ultimaConsultaLoja.nome})` : ""}.\n`
+        : "";
+
+      const intros = [
+        `Aqui vai um resumo rápido do que conversamos até agora${nomeUsuario ? `, **${nomeUsuario}**` : ""}:`,
+        `Fazendo um apanhado do nosso papo nesta sessão${nomeUsuario ? `, **${nomeUsuario}**` : ""}:`,
+        `Resumindo nossa conversa até aqui (${msgsUser.length} ${msgsUser.length === 1 ? "mensagem sua" : "mensagens suas"}):`
+      ];
+
+      return {
+        intentId: "resumo_conversa",
+        tag: "Resumo da Conversa",
+        tipoTag: "context",
+        texto:
+          `${escolherDeLista("resumo_chat_intro", intros)}\n\n` +
+          blocoTopicos +
+          blocoCalc +
+          `• **Suas últimas mensagens:**\n${ultimasPerguntas}`
+      };
+    }
+
+    // Extrai o nome do elemento desconhecido para o fallback natural ("O jogo não possui esse X...")
+    function extrairTermoDesconhecido(textoOriginal) {
+      const limpo = textoOriginal.trim().replace(/[?!.]+$/g, "");
+      const padroes = [
+        /(?:o\s+jogo\s+tem|tem|existe|existem|possui|como\s+funciona\s+o|como\s+funciona\s+a|como\s+usar\s+o|como\s+usar\s+a|como\s+pegar\s+o|como\s+pegar\s+a|como\s+desbloquear\s+o|como\s+desbloquear\s+a|onde\s+fica\s+o|onde\s+fica\s+a|qual\s+[eé]\s+o|qual\s+[eé]\s+a|fala\s+sobre\s+o|fala\s+sobre\s+a)\s+(?:modo\s+|sistema\s+de\s+|mapa\s+|personagem\s+|arma\s+|item\s+)?([A-Za-zÀ-ÿ0-9_-]{3,28}(?:\s+[A-Za-zÀ-ÿ0-9_-]{2,20})?)/i
+      ];
+      for (const rx of padroes) {
+        const m = limpo.match(rx);
+        if (m && m[1]) {
+          const termo = m[1].trim();
+          if (!/^(isso|esse|essa|algo|alguma|coisa|ele|ela|voce|vc|jogo|pvp)$/i.test(termo)) {
+            return termo;
+          }
+        }
+      }
+      return null;
+    }
+
+    // Adiciona toque dinâmico no final (pergunta do nome ou aviso de madrugada) sem poluir toda resposta
+    function aplicarToqueDinamicoFinal(texto, intentId) {
+      if (["registro_nome", "saudacao", "resumo_conversa"].includes(intentId)) return texto;
+      turnosDesdeUltimoToque++;
+      const rel = obterInfoRelogio();
+
+      if (rel.ehMadrugada && turnosDesdeUltimoToque >= 2 && Math.random() < 0.65) {
+        turnosDesdeUltimoToque = 0;
+        return texto + escolherVariacao("madrugada_aviso");
+      }
+
+      if (!nomeUsuario && !perguntouNome && historicoConversa.length >= 2 && turnosDesdeUltimoToque >= 2) {
+        perguntouNome = true;
+        aguardandoNome = true;
+        turnosDesdeUltimoToque = 0;
+        return texto + escolherVariacao("perguntar_nome_extra");
+      }
+
+      return texto;
+    }
+
+    function dividirPerguntas(textoOriginal) {
+      const blocos = textoOriginal.split(/[?\n;]+/).map((s) => s.trim()).filter(Boolean);
+      const regexSegunda =
+        /\s*(?:,|\s)\s*(?:e\s+(?:tamb[eé]m\s+|tbm\s+)?|al[eé]m\s+disso\s*,?\s*|tamb[eé]m\s+|outra\s+(?:d[uú]vida|coisa|pergunta)\s*[:,]?\s*)(?=(?:como|qual|quais|onde|quando|quanto\s+(?:[eé]|d[aá]|fica|custa|falta)|quantos|quantas|quem|por\s*que|porque|o\s+que|tem\s+como|tem\s+modo|d[aá]\s+pra|d[aá]\s+para|pode|consegue|existe|existem|precisa|ele\s+[eé]|o\s+jogo\s+[eé]|fala|me\s+fala|explica|descrev|mostra|quero\s+saber|faz\s+um|fa[cç]a\s+um|calcula|calcule)\b)/i;
+
+      const partes = [];
+      for (const bloco of blocos) {
+        if (/\btenho\s+\d+.*\b(custa|custar|preco|quero|chegar|falta|faltam|comprar)\b/i.test(bloco)) {
+          partes.push(bloco);
+          continue;
+        }
+        for (const sub of bloco.split(regexSegunda).map((s) => s.trim()).filter(Boolean)) {
+          partes.push(sub);
+        }
+      }
+      if (partes.length <= 1) return partes.length === 1 ? partes : [textoOriginal.trim()];
+
+      const limpas = partes.map((p, idx) =>
+        idx > 0 ? p.replace(/^(?:e|tamb[eé]m|tbm|al[eé]m\s+disso|outra\s+coisa|outra\s+d[uú]vida)\s+/i, "").trim() : p
+      ).filter(Boolean);
+      return limpas.length ? limpas.slice(0, 5) : [textoOriginal.trim()];
+    }
+
+    function responderReacaoPositiva() {
+      if (ultimoTopicoBase && BASE[ultimoTopicoBase]) {
+        const ctx = BASE[ultimoTopicoBase].titulo;
+        return { intentId: "reacao_positiva", tag: `Feedback • ${ctx}`, tipoTag: "friendly", texto: escolherVariacao("reacao_positiva_com_contexto", { contexto: ctx }) };
+      }
+      return { intentId: "reacao_positiva", tag: "Obrigado pelo retorno", tipoTag: "friendly", texto: escolherVariacao("reacao_positiva_geral") };
+    }
+
+    function verificarPedidoSobreHistorico(norm) {
+      if (!/(o que a gente falou|qual foi minha ultima pergunta|minha ultima mensagem|o que eu perguntei|voce lembra|vc lembra|historico da conversa|conversas anteriores)/.test(norm)) return null;
+      const perguntas = historicoConversa.filter((m) => m.autor === "user");
+      if (!perguntas.length) {
+        return { intentId: "memoria_historico", tag: "Memória da Conversa", tipoTag: "context", texto: "Ainda estamos começando a conversa — assim que você fizer perguntas, guardo o contexto aqui nesta sessão!" };
+      }
+      const linhas = perguntas.slice(-4).map((item, i) => `• ${i + 1}. "${item.texto}"`).join("\n");
+      const ativo = ultimoTopicoBase && BASE[ultimoTopicoBase] ? `\n\nÚltimo assunto ativo: **${BASE[ultimoTopicoBase].titulo}**.` : "";
+      return { intentId: "memoria_historico", tag: "Memória da Conversa", tipoTag: "context", texto: `Sim, acompanho as mensagens desta conversa! Suas últimas perguntas foram:\n${linhas}${ativo}` };
+    }
+
+    function verificarPerguntaIdentidade(norm) {
+      const sobre = /(sobre voce|sobre vc|quem e voce|quem e vc|quem voce e|quem vc e|te conhecer|se apresente|qual o seu objetivo|qual seu objetivo|qual a sua funcao|qual sua funcao|pra que voce serve|para que voce serve|o que voce e|o que vc e)/.test(norm);
+      const pedeAcao = /(jogar|partida|sala|multiplayer|configurac|minha conta|acesso ao jogo|ativar|desativar|mudar|alterar|resgatar)/.test(norm);
+      return sobre && !pedeAcao;
+    }
+
+    function verificarReacaoCurta(norm, palavras) {
+      if (palavras.length > 5) return false;
+      if (/\b(como|qual|quais|onde|quando|quanto|quantos|porque|por que|quem|pode|consegue|tem|precisa|oi|ola|opa|bom|tarde|noite)\b/.test(norm)) return false;
+      return /\b(legal|maneiro|daora|dahora|top|massa|show|bacana|gostei|curti|amei|brabo|incrivel|perfeito|interessante|entendi|saquei|nice|demais|excelente|otimo|irado)\b/.test(norm);
+    }
+
+    function verificarContinuacaoContextual(norm, palavras) {
+      if (!ultimoTopicoBase || !BASE[ultimoTopicoBase]) return null;
+      const topico = BASE[ultimoTopicoBase];
+      const mencionaGeral = /\b(jogo|pvp livre|esse jogo|do jogo|conversa|papo|chat)\b/.test(norm);
+
+      if (!mencionaGeral && /\b(detalha|detalhe|detalhado|mais detalhes|fala mais|explica melhor|nao entendi|aprofund|completo|mais sobre isso)\b/.test(norm)) {
+        return { intentId: ultimoTopicoBase, tag: `${topico.titulo} • Contexto`, tipoTag: "context", texto: `Certo, detalhando mais sobre **${topico.titulo}**:\n\n${escolherDeLista(ultimoTopicoBase + "_det", topico.detalhados)}`, topicoUsado: ultimoTopicoBase };
+      }
+      if (!mencionaGeral && /\b(resume|resumo|resumir|mais curto|simplifica|em poucas palavras|so o basico)\b/.test(norm)) {
+        return { intentId: ultimoTopicoBase, tag: `${topico.titulo} • Resumo`, tipoTag: "context", texto: `Em resumo sobre **${topico.titulo}**:\n\n${escolherDeLista(ultimoTopicoBase + "_res", topico.resumos)}`, topicoUsado: ultimoTopicoBase };
+      }
+
+      const emBot = ["modo_bots", "bots_comportamento", "bot_facil", "bot_medio", "bot_dificil", "bot_impossivel", "resumo_jogo", "detalhado_jogo"].includes(ultimoTopicoBase);
+      if (emBot && palavras.length <= 6) {
+        if (/\b(impossivel|bot 4)\b/.test(norm) && !/\b(facil|medio|dificil)\b/.test(norm)) return { intentId: "bot_impossivel", tag: "Bot Impossível • Contexto", tipoTag: "context", texto: escolherDeLista("bot_impossivel_det", BASE.bot_impossivel.detalhados), topicoUsado: "bot_impossivel" };
+        if (/\b(dificil|bot 3)\b/.test(norm) && !/\b(facil|medio|impossivel)\b/.test(norm)) return { intentId: "bot_dificil", tag: "Bot Difícil • Contexto", tipoTag: "context", texto: escolherDeLista("bot_dificil_det", BASE.bot_dificil.detalhados), topicoUsado: "bot_dificil" };
+        if (/\b(medio|bot 2)\b/.test(norm) && !/\b(facil|dificil|impossivel)\b/.test(norm)) return { intentId: "bot_medio", tag: "Bot Médio • Contexto", tipoTag: "context", texto: escolherDeLista("bot_medio_det", BASE.bot_medio.detalhados), topicoUsado: "bot_medio" };
+        if (/\b(facil|bot 1)\b/.test(norm) && !/\b(medio|dificil|impossivel)\b/.test(norm)) return { intentId: "bot_facil", tag: "Bot Fácil • Contexto", tipoTag: "context", texto: escolherDeLista("bot_facil_det", BASE.bot_facil.detalhados), topicoUsado: "bot_facil" };
+      }
+      return null;
+    }
+
+    function ehPerguntaTutorialOuDuvida(norm) {
+      if (/\b(pra mim|para mim|por mim|comigo|voce pode alterar|voce pode mudar|voce pode ativar|voce pode desativar|voce pode jogar|vc pode jogar)\b/.test(norm)) return false;
+      return /^(como|onde|qual|quais|da pra|da para|tem como|existe|posso|descrev|pode descrev|o jogo tem|tem modo)\b/.test(norm);
+    }
+
+    function checarSegurancaLimites(norm) {
+      if (ehPerguntaTutorialOuDuvida(norm)) return null;
+      if (/\b(calcul|conta|soma|subtrai|multiplica|divide|quanto)\b/.test(norm) && !/\b(minha conta)\b/.test(norm)) return null;
+      const pediuAcao = /\b(pode|consegue|faz|faca|altera|muda|ativa|desativa|entra|joga|resgata|sincroniza|mexe|coloca|da)\b/.test(norm);
+      const alvoPessoal = /\b(pra mim|para mim|por mim|comigo|minha conta|meu jogo|minhas configuracoes|minha sala|meu convite)\b/.test(norm);
+      if (pediuAcao && alvoPessoal) {
+        if (/\b(joga|jogar|sala|partida|multiplayer|online|duelo|x1|convite)\b/.test(norm)) return "limite_jogar";
+        if (/\b(configurac|sombra|particula|bloom|brilho|fps|audio|mudo|grafico|controle|gore|sangue|clima)\b/.test(norm)) return "limite_config";
+        return "limite_conta";
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 9. MOTOR DE DECISÃO E ORQUESTRADOR MULTI-PERGUNTA
+    // =========================================================================
+    function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
+      const norm = normalizar(perguntaParte);
+      const palavras = norm.split(" ").filter(Boolean);
+
+      if (!modoMultiplo) {
+        const resNome = verificarCapturaNome(perguntaParte, norm);
+        if (resNome) return resNome;
+      }
+
+      const resCalc = resolverMatematica(perguntaParte, norm);
+      if (resCalc) return resCalc;
+
+      const resSaud = responderSaudacaoComRelogio(norm);
+      if (resSaud) return resSaud;
+
+      const resResumoChat = verificarPedidoResumoConversa(norm);
+      if (resResumoChat) return resResumoChat;
+
+      const respHist = verificarPedidoSobreHistorico(norm);
+      if (respHist) return respHist;
+
+      const limite = checarSegurancaLimites(norm);
+      if (limite) return { intentId: limite, tag: "Limite do Assistente", tipoTag: "limit", texto: escolherVariacao(limite) };
+
+      if (verificarPerguntaIdentidade(norm)) return { intentId: "quem_e_voce", tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
+
+      if (!modoMultiplo && verificarReacaoCurta(norm, palavras)) return responderReacaoPositiva();
+
+      const cont = verificarContinuacaoContextual(norm, palavras);
+      if (cont) { ultimoTopicoBase = cont.topicoUsado; return cont; }
+
+      let pred = redeNeural.prever(perguntaParte);
+      let usouContexto = false;
+
+      if (pred.intent && pred.intent.startsWith("limite_") && ehPerguntaTutorialOuDuvida(norm)) {
+        const alt = pred.ranking.find((r) => !r.intent.startsWith("limite_"));
+        if (alt && alt.confianca >= 0.14) pred = { intent: alt.intent, confianca: Math.max(alt.confianca, 0.35), ranking: pred.ranking };
+      }
+
+      if (!modoMultiplo && palavras.length <= 5 && ultimoTopicoBase && BASE[ultimoTopicoBase] && /^(e |mas |mais |tambem |tbm |sobre |dele|dela|disso|nisso|la|nele|qual|quais|como)/.test(norm) && pred.confianca < 0.56) {
+        const predCtx = redeNeural.prever(`${BASE[ultimoTopicoBase].titulo} ${perguntaParte}`);
+        if (predCtx.confianca > pred.confianca + 0.08) { pred = predCtx; usouContexto = true; }
+      }
+
+      const limiar = palavras.length <= 2 ? 0.33 : 0.27;
+      if (!pred.intent || pred.confianca < limiar) {
+        const termo = extrairTermoDesconhecido(perguntaParte);
+        const textoFallback = termo
+          ? escolherVariacao("fallback_natural_com_termo", { termo })
+          : escolherVariacao("fallback_natural_geral");
+        const dica = !modoMultiplo && ultimoTopicoBase && BASE[ultimoTopicoBase]
+          ? `\n\nSe ainda estiver falando sobre **${BASE[ultimoTopicoBase].titulo}**, você pode pedir *"detalha mais"* ou *"resume isso"*.`
+          : "";
+        return {
+          intentId: "fora_mapeamento",
+          tag: "Não mapeado",
+          tipoTag: "undefined-topic",
+          texto: textoFallback + dica
+        };
+      }
+
+      const intent = pred.intent;
+      if (intent === "quem_e_voce") return { intentId: intent, tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
+      if (intent === "reacao_positiva") return responderReacaoPositiva();
+      if (intent === "saudacao") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("saudacao_certa") };
+      if (intent === "agradecimento") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("agradecimento") };
+      if (intent === "desculpa_usuario") return { intentId: intent, tag: "Conversa Saudável", tipoTag: "friendly", texto: escolherVariacao("desculpa_usuario") };
+      if (intent.startsWith("limite_") && RESPOSTAS_VARIAVEIS[intent]) return { intentId: intent, tag: "Limite do Assistente", tipoTag: "limit", texto: escolherVariacao(intent) };
+      if (INDEFINIDOS[intent]) return { intentId: intent, tag: INDEFINIDOS[intent].titulo, tipoTag: "undefined-topic", texto: escolherDeLista(intent, INDEFINIDOS[intent].respostas) };
+
+      if (BASE[intent]) {
+        ultimoTopicoBase = intent;
+        const entrada = BASE[intent];
+        const pediuCurto = modoMultiplo || /\b(resumo|resume|resumir|rapido|curto)\b/.test(norm);
+        const textoFinal =
+          intent === "resumo_jogo" ? escolherDeLista("resumo_jogo_res", entrada.resumos)
+          : intent === "detalhado_jogo" ? escolherDeLista("detalhado_jogo_det", entrada.detalhados)
+          : pediuCurto ? escolherDeLista(intent + "_res", entrada.resumos)
+          : escolherDeLista(intent + "_det", entrada.detalhados);
+
+        const tipoBadge = (intent === "calculadora_info" || intent === "loja_precos") ? "calc" : (usouContexto ? "context" : "");
+        return { intentId: intent, tag: usouContexto ? `${entrada.titulo} • Contexto` : entrada.titulo, tipoTag: tipoBadge, texto: textoFinal };
+      }
+
+      return {
+        intentId: "fora_mapeamento",
+        tag: "Não mapeado",
+        tipoTag: "undefined-topic",
+        texto: escolherVariacao("fallback_natural_geral")
+      };
+    }
+
+    function responderMensagem(perguntaOriginal) {
+      if (verificarDesrespeito(perguntaOriginal)) {
+        return { tags: [{ texto: "Conversa Saudável", tipo: "danger" }], isWarning: true, bloquearMemoria: true, texto: escolherVariacao("filtro_desrespeito") };
+      }
+
+      const partes = dividirPerguntas(perguntaOriginal);
+      if (partes.length <= 1) {
+        const res = responderUnicaPergunta(partes[0], false);
+        const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId);
+        return { tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque };
+      }
+
+      const resultados = [], vistos = new Set();
+      let temSaudacao = false;
+      for (const parte of partes) {
+        const res = responderUnicaPergunta(parte, true);
+        if (res.intentId === "saudacao") { temSaudacao = true; continue; }
+        if (res.intentId !== "fora_mapeamento" && res.intentId !== "calculo_matematica" && vistos.has(res.intentId)) continue;
+        vistos.add(res.intentId);
+        resultados.push(res);
+      }
+
+      if (!resultados.length) {
+        const res = responderUnicaPergunta(partes[0], false);
+        return { tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) };
+      }
+      if (resultados.length === 1) {
+        const u = resultados[0];
+        const rel = obterInfoRelogio();
+        const prefixo = temSaudacao ? `${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! ` : "";
+        return { tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) };
+      }
+
+      const rel = obterInfoRelogio();
+      const tags = [{ texto: `${resultados.length} Perguntas`, tipo: "multi" }];
+      const blocos = temSaudacao ? [`${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! Respondendo a todas as suas perguntas:`] : [];
+      resultados.forEach((res, idx) => {
+        tags.push({ texto: res.tag, tipo: res.tipoTag });
+        blocos.push(`**${idx + 1}. ${res.tag}**\n${res.texto}`);
+      });
+      return { tags, isWarning: false, texto: aplicarToqueDinamicoFinal(blocos.join("\n---DIV---\n"), "multi") };
+    }
+
+    // =========================================================================
+    // 10. INTERFACE E RENDERIZAÇÃO SEGURA (PROTEGE <off E HTML)
+    // =========================================================================
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const btnClear = document.getElementById("btnClear");
+
+    function escaparHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function formatarTextoSeguro(str) {
+      return escaparHtml(str)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`(.+?)`/g, "<code>$1</code>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/\n---DIV---\n/g, '<hr class="multi-divider">')
+        .replace(/\n/g, "<br>");
+    }
+
+    function adicionarMensagem(autor, texto, tags = [], isWarning = false) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${autor}`;
+
+      const sender = document.createElement("div");
+      sender.className = "msg-sender";
+      sender.textContent = autor === "bot" ? "Assistente PVP Livre" : (nomeUsuario || "Você");
+      row.appendChild(sender);
+
+      const bubble = document.createElement("div");
+      bubble.className = isWarning ? "bubble warning-bubble" : "bubble";
+
+      if (autor === "bot" && tags.length) {
+        const metaRow = document.createElement("div");
+        metaRow.className = "meta-row";
+        for (const t of tags) {
+          const badge = document.createElement("span");
+          badge.className = `meta-tag ${t.tipo || ""}`.trim();
+          badge.textContent = t.texto;
+          metaRow.appendChild(badge);
+        }
+        bubble.appendChild(metaRow);
+      }
+
+      const body = document.createElement("div");
+      body.innerHTML = autor === "bot" ? formatarTextoSeguro(texto) : escaparHtml(texto);
+      bubble.appendChild(body);
+
+      row.appendChild(bubble);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function iniciarChat() {
+      chatMessages.innerHTML = "";
+      historicoConversa.length = 0;
+      ultimoTopicoBase = null;
+      ultimoResultadoCalc = null;
+      ultimaConsultaLoja = null;
+      nomeUsuario = null;
+      perguntouNome = false;
+      aguardandoNome = false;
+      turnosDesdeUltimoToque = 0;
+      atualizarBadgeMemoria();
+
+      const rel = obterInfoRelogio();
+      let abertura = escolherVariacao("boas_vindas");
+      if (rel.ehMadrugada) {
+        abertura += escolherVariacao("madrugada_aviso");
+      }
+      adicionarMensagem("bot", abertura, [{ texto: `Suporte Oficial • ${rel.horaStr}`, tipo: "friendly" }]);
+    }
+
+    function enviarPergunta(texto) {
+      const limpo = texto.trim();
+      if (!limpo) return;
+      adicionarMensagem("user", limpo);
+
+      try {
+        const resposta = responderMensagem(limpo);
+        if (!resposta.bloquearMemoria) {
+          historicoConversa.push({ autor: "user", texto: limpo, topico: ultimoTopicoBase });
+          historicoConversa.push({ autor: "bot", texto: resposta.texto, topico: ultimoTopicoBase });
+          if (historicoConversa.length > 24) historicoConversa.splice(0, historicoConversa.length - 24);
+          atualizarBadgeMemoria();
+        }
+        adicionarMensagem("bot", resposta.texto, resposta.tags, resposta.isWarning);
+      } catch (err) {
+        adicionarMensagem(
+          "bot",
+          "Ops, tropecei tentando processar essa mensagem! Tenta mandar de novo com outras palavras.",
+          [{ texto: "Erro Interno", tipo: "undefined-topic" }]
+        );
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      enviarPergunta(userInput.value);
+      userInput.value = "";
+      userInput.focus();
+    });
+
+    btnClear.addEventListener("click", () => {
+      iniciarChat();
+      userInput.focus();
+    });
+
+    iniciarChat();
+  </script>
+</body>
+</html>

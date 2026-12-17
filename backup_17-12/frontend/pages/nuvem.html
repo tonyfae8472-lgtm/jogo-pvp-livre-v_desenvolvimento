@@ -1,0 +1,254 @@
+    <div id="screen-conta" class="screen hidden">
+        <h1>CONTA &amp; NUVEM</h1>
+        <p id="conta-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+
+        <div id="conta-bloco-auth" class="nuvem-card">
+            <div class="conta-abas" role="tablist" aria-label="Opções de conta">
+                <button type="button" class="conta-aba on" data-conta-aba="login" role="tab" aria-selected="true">ENTRAR</button>
+                <button type="button" class="conta-aba" data-conta-aba="cadastro" role="tab" aria-selected="false">CRIAR CONTA</button>
+                <button type="button" class="conta-aba" data-conta-aba="recuperar" role="tab" aria-selected="false">ESQUECI A SENHA</button>
+            </div>
+
+            <div id="conta-painel-login" class="conta-painel" role="tabpanel">
+                <div class="nuvem-campo">
+                    <label for="conta-login-email">E-mail</label>
+                    <input type="email" id="conta-login-email" placeholder="seu@email.com" autocomplete="email">
+                </div>
+                <div class="nuvem-campo">
+                    <label for="conta-login-senha">Senha</label>
+                    <input type="password" id="conta-login-senha" placeholder="Sua senha" autocomplete="current-password">
+                </div>
+                <button type="button" id="btn-conta-esqueci-link" class="btn-link-esqueci">Esqueci minha senha</button>
+                <button type="button" id="btn-conta-entrar" class="btn-destaque nuvem-btn-cheio">ENTRAR</button>
+
+                <div class="nuvem-divisor"><span>ou entre com</span></div>
+                <div class="grupo-btn">
+                    <button type="button" id="btn-conta-google" class="btn-social btn-google">Entrar com Google</button>
+                    <button type="button" id="btn-conta-github" class="btn-social btn-github">Entrar com GitHub</button>
+                </div>
+            </div>
+
+            <div id="conta-painel-cadastro" class="conta-painel hidden" role="tabpanel">
+                <div class="nuvem-campo">
+                    <label for="conta-cad-nome">Nome de exibição</label>
+                    <input type="text" id="conta-cad-nome" placeholder="Como aparece na arena" maxlength="24" autocomplete="nickname">
+                </div>
+                <div class="nuvem-campo">
+                    <label for="conta-cad-id">@identificador único</label>
+                    <input type="text" id="conta-cad-id" placeholder="ex: guerreiro_pro" maxlength="20" autocomplete="username">
+                    <span id="conta-id-status" class="nuvem-ajuda">3 a 20 letras minúsculas, números ou _</span>
+                </div>
+                <div class="nuvem-campo">
+                    <label for="conta-cad-email">E-mail</label>
+                    <input type="email" id="conta-cad-email" placeholder="seu@email.com" autocomplete="email">
+                </div>
+                <div class="nuvem-campo">
+                    <label for="conta-cad-senha">Senha (mínimo 6 caracteres)</label>
+                    <input type="password" id="conta-cad-senha" placeholder="Crie uma senha" autocomplete="new-password">
+                </div>
+                <button type="button" id="btn-conta-cadastrar" class="btn-destaque nuvem-btn-cheio">CRIAR CONTA</button>
+                <button type="button" id="btn-conta-cad-codigo" class="nuvem-btn-secundario nuvem-btn-cheio">CADASTRAR COM CÓDIGO POR E-MAIL</button>
+
+                <div id="conta-bloco-codigo" class="nuvem-subcard hidden">
+                    <p class="nuvem-subtexto">Digite o código de 6 dígitos enviado para o seu e-mail:</p>
+                    <input type="text" id="conta-codigo-input" placeholder="000000" maxlength="6" inputmode="numeric">
+                    <div class="grupo-btn">
+                        <button type="button" id="btn-conta-confirmar-codigo" class="btn-destaque">CONFIRMAR CÓDIGO</button>
+                        <button type="button" id="btn-conta-reenviar-codigo">REENVIAR</button>
+                        <button type="button" id="btn-conta-cancelar-codigo">CANCELAR</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="conta-painel-recuperar" class="conta-painel hidden" role="tabpanel">
+                <p class="nuvem-subtexto">Informe seu e-mail cadastrado para receber o link de redefinição de senha.</p>
+                <div class="nuvem-campo">
+                    <label for="conta-rec-email">E-mail cadastrado</label>
+                    <input type="email" id="conta-rec-email" placeholder="seu@email.com" autocomplete="email">
+                </div>
+                <button type="button" id="btn-conta-recuperar" class="btn-destaque nuvem-btn-cheio">ENVIAR REDEFINIÇÃO</button>
+                <button type="button" id="btn-conta-voltar-login" class="btn-link-esqueci">Voltar para o login</button>
+            </div>
+        </div>
+
+        <div id="conta-bloco-nova-senha" class="nuvem-card hidden">
+            <h2>DEFINIR NOVA SENHA</h2>
+            <div class="nuvem-campo">
+                <label for="conta-nova-senha-input">Nova senha (mínimo 6 caracteres)</label>
+                <input type="password" id="conta-nova-senha-input" placeholder="Nova senha" autocomplete="new-password">
+            </div>
+            <button type="button" id="btn-conta-salvar-nova-senha" class="btn-destaque nuvem-btn-cheio">SALVAR NOVA SENHA</button>
+        </div>
+
+        <div id="conta-bloco-perfil" class="nuvem-card hidden">
+            <div class="perfil-topo">
+                <div class="perfil-avatar-wrap">
+                    <img id="conta-avatar-img" class="perfil-avatar-img hidden" alt="Avatar do jogador">
+                    <span id="conta-avatar-iniciais" class="perfil-avatar-iniciais">?</span>
+                    <input type="file" id="conta-avatar-input" class="hidden" accept="image/png,image/jpeg,image/webp">
+                    <button type="button" id="btn-conta-avatar" class="btn-avatar">ALTERAR FOTO</button>
+                </div>
+                <div class="perfil-dados">
+                    <div id="conta-perfil-nome" class="perfil-nome">Jogador</div>
+                    <div id="conta-perfil-id" class="perfil-id">@sem_identificador</div>
+                    <div id="conta-perfil-email" class="perfil-email"></div>
+                    <div class="perfil-badges">
+                        <span id="conta-status-firebase" class="nuvem-badge">Firebase: —</span>
+                        <span id="conta-status-nuvem" class="nuvem-badge">Nuvem: —</span>
+                        <span id="conta-status-idade" class="nuvem-badge">Idade: —</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="conta-stats" class="conta-stats">
+                <div class="conta-stat"><span class="stat-rot">Pontuação</span><strong id="stat-pontuacao">0</strong></div>
+                <div class="conta-stat"><span class="stat-rot">LâminaCoins</span><strong id="stat-moedas">0</strong></div>
+                <div class="conta-stat"><span class="stat-rot">Vitórias Online</span><strong id="stat-online">0</strong></div>
+                <div class="conta-stat"><span class="stat-rot">Missões</span><strong id="stat-missoes">0</strong></div>
+            </div>
+
+            <div id="conta-bloco-completar" class="nuvem-subcard hidden">
+                <h2>COMPLETAR PERFIL NA NUVEM</h2>
+                <p class="nuvem-subtexto">Escolha seu nome e @identificador único para ativar ranking, amigos e salvamento em nuvem.</p>
+                <div class="nuvem-campo">
+                    <label for="conta-comp-nome">Nome</label>
+                    <input type="text" id="conta-comp-nome" placeholder="Seu nome" maxlength="24">
+                </div>
+                <div class="nuvem-campo">
+                    <label for="conta-comp-id">@identificador</label>
+                    <input type="text" id="conta-comp-id" placeholder="ex: guerreiro_pro" maxlength="20">
+                </div>
+                <button type="button" id="btn-conta-completar" class="btn-destaque nuvem-btn-cheio">ATIVAR PERFIL</button>
+            </div>
+
+            <div id="conta-bloco-vincular-nuvem" class="nuvem-subcard hidden">
+                <h2>ATIVAR PROGRESSO EM NUVEM</h2>
+                <p class="nuvem-subtexto">Você entrou com sua conta Firebase. Crie ou conecte um perfil Supabase para usar ranking, amigos, chat e nuvem.</p>
+                <div class="nuvem-campo">
+                    <label for="conta-vinc-id">@identificador</label>
+                    <input type="text" id="conta-vinc-id" placeholder="ex: guerreiro_pro" maxlength="20">
+                </div>
+                <div class="nuvem-campo">
+                    <label for="conta-vinc-senha">Senha da nuvem (mín. 6 caracteres)</label>
+                    <input type="password" id="conta-vinc-senha" placeholder="Senha para nuvem" autocomplete="new-password">
+                </div>
+                <button type="button" id="btn-conta-vincular-nuvem" class="btn-destaque nuvem-btn-cheio">ATIVAR NUVEM</button>
+            </div>
+
+            <div class="grupo-btn">
+                <button type="button" id="btn-conta-definir-idade">DEFINIR IDADE</button>
+                <button type="button" id="btn-conta-sincronizar">SINCRONIZAR NUVEM</button>
+                <button type="button" id="btn-conta-sair" class="btn-perigo">SAIR DA CONTA</button>
+            </div>
+        </div>
+
+        <button type="button" class="btn-back">VOLTAR</button>
+    </div>
+
+    <div id="screen-idade" class="screen hidden">
+        <h1>VERIFICAÇÃO DE IDADE</h1>
+        <div class="nuvem-card nuvem-card-estreito">
+            <p class="nuvem-subtexto">
+                Informe sua idade real. Essa definição pode ser feita <strong>uma única vez</strong> e não pode ser alterada depois.
+            </p>
+            <p class="nuvem-aviso-idade">
+                Jogadores com menos de <strong>16 anos</strong> têm <strong>sangue, ragdoll e gore desativados e travados permanentemente</strong> (também no banco de dados).
+            </p>
+            <div class="nuvem-campo">
+                <label for="idade-input">Sua idade (5 a 120 anos)</label>
+                <input type="number" id="idade-input" min="5" max="120" placeholder="Ex: 16" inputmode="numeric">
+            </div>
+            <p id="idade-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+            <div class="grupo-btn">
+                <button type="button" id="btn-idade-confirmar" class="btn-destaque">CONFIRMAR IDADE</button>
+                <button type="button" id="btn-idade-depois">AGORA NÃO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-ranking" class="screen hidden">
+        <h1>RANKING GLOBAL</h1>
+        <div id="ranking-meu-resumo" class="nuvem-card ranking-resumo">
+            <div class="ranking-resumo-topo">
+                <span>Sua pontuação justa:</span>
+                <strong id="ranking-minha-pontuacao">0</strong>
+            </div>
+            <p class="nuvem-ajuda">A pontuação sobe apenas quando TODOS os 7 requisitos sobem juntos:</p>
+            <div id="ranking-pilares" class="ranking-pilares"></div>
+        </div>
+
+        <div id="ranking-podio" class="ranking-podio"></div>
+        <p id="ranking-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+        <div id="ranking-lista" class="ranking-lista"></div>
+
+        <div class="grupo-btn">
+            <button type="button" id="btn-ranking-atualizar" class="btn-destaque">ATUALIZAR</button>
+            <button type="button" class="btn-back">VOLTAR</button>
+        </div>
+    </div>
+
+    <div id="screen-amigos" class="screen hidden">
+        <h1>AMIGOS &amp; CHAT</h1>
+        <div class="nuvem-card amigos-busca-card">
+            <div class="amigos-busca-linha">
+                <input type="text" id="amigo-busca-input" placeholder="@identificador" maxlength="21" autocomplete="off">
+                <button type="button" id="btn-amigo-adicionar" class="btn-destaque">ADICIONAR</button>
+            </div>
+            <p id="amigo-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="amigos-abas" role="tablist" aria-label="Listas de amigos">
+            <button type="button" class="amigos-aba on" data-amigos-aba="amigos" role="tab" aria-selected="true">AMIGOS</button>
+            <button type="button" class="amigos-aba" data-amigos-aba="recebidos" role="tab" aria-selected="false">
+                RECEBIDOS <span id="amigos-rec-cont" class="amigos-aba-cont hidden">0</span>
+            </button>
+            <button type="button" class="amigos-aba" data-amigos-aba="enviados" role="tab" aria-selected="false">ENVIADOS</button>
+        </div>
+
+        <div id="amigos-sem-conta" class="nuvem-card hidden">
+            <p class="nuvem-subtexto">Entre na sua conta em nuvem para adicionar amigos, conversar em tempo real e enviar convites de partida.</p>
+            <button type="button" id="btn-amigos-ir-conta" class="btn-destaque">ENTRAR NA CONTA</button>
+        </div>
+
+        <div id="amigos-lista" class="amigos-lista"></div>
+
+        <div class="grupo-btn">
+            <button type="button" id="btn-amigos-atualizar">ATUALIZAR</button>
+            <button type="button" class="btn-back">VOLTAR</button>
+        </div>
+    </div>
+
+    <div id="painel-chat" class="painel-chat hidden" role="dialog" aria-modal="true" aria-labelledby="chat-amigo-nome">
+        <div class="chat-caixa">
+            <div class="chat-topo">
+                <div class="chat-topo-info">
+                    <h2 id="chat-amigo-nome">Amigo</h2>
+                    <span id="chat-amigo-id" class="chat-amigo-id">@identificador</span>
+                </div>
+                <div class="chat-topo-acoes">
+                    <button type="button" id="btn-chat-convidar" class="btn-destaque">⚔️ CONVIDAR</button>
+                    <button type="button" id="btn-fechar-chat" class="btn-fechar-chat" aria-label="Fechar chat">✕</button>
+                </div>
+            </div>
+
+            <div id="chat-mensagens" class="chat-mensagens"></div>
+
+            <p class="chat-regras">Somente texto simples até 300 caracteres. Links não são permitidos.</p>
+            <p id="chat-erro" class="nuvem-msg erro hidden" role="status" aria-live="polite"></p>
+
+            <form id="chat-form" class="chat-form">
+                <input type="text" id="chat-input" maxlength="300" placeholder="Digite sua mensagem..." autocomplete="off">
+                <button type="submit" id="btn-chat-enviar" class="btn-destaque">ENVIAR</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="screen-punicao" class="screen hidden">
+        <h1 class="error-title">ACESSO BLOQUEADO</h1>
+        <div class="nuvem-card nuvem-card-estreito">
+            <p id="punicao-tipo" class="punicao-tipo">PUNIÇÃO ATIVA</p>
+            <p id="punicao-motivo" class="punicao-motivo">Violação das regras do jogo.</p>
+            <p id="punicao-restante" class="punicao-restante">Tempo restante: —</p>
+            <p class="nuvem-ajuda">Esta verificação é aplicada por conta, dispositivo e IP conforme as regras de moderação do PvP Livre.</p>
+        </div>
+    </div>

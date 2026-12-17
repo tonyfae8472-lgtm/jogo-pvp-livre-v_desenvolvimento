@@ -28,3 +28,17 @@ export const me = asyncHandler(async (req, res) => {
   const usuario = await authService.obterPerfilAutenticado(req.usuarioAuth);
   res.status(200).json({ usuario });
 });
+
+export const sincronizarFirebase = asyncHandler(async (req, res) => {
+  const resultado = await authService.sincronizarUsuarioFirebase({
+    uid: req.body?.uid,
+    email: req.body?.email,
+    nome: req.body?.nome,
+    fotoUrl: req.body?.fotoUrl,
+    provedor: req.body?.provedor,
+    identificador: req.body?.identificador,
+    supabaseId: req.body?.supabaseId,
+    skin: req.body?.skin
+  });
+  res.status(200).json(resultado);
+});

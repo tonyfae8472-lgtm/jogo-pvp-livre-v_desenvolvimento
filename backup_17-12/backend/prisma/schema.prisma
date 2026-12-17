@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Perfil {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firebaseUid         String?  @unique @map("firebase_uid")
+  identificador       String   @unique
+  nome                String
+  avatarUrl           String?  @map("avatar_url")
+  idade               Int?
+  menor16             Boolean  @default(false) @map("menor_16")
+  operador            Boolean  @default(false)
+  moedas              Int      @default(0)
+  vitoriasMultiplayer Int      @default(0) @map("vitorias_multiplayer")
+  vitoriasBot1        Int      @default(0) @map("vitorias_bot_1")
+  vitoriasBot2        Int      @default(0) @map("vitorias_bot_2")
+  vitoriasBot3        Int      @default(0) @map("vitorias_bot_3")
+  vitoriasBot4        Int      @default(0) @map("vitorias_bot_4")
+  missoesConcluidas   Int      @default(0) @map("missoes_concluidas")
+  itens               Json     @default("{\"armas\":[\"espada_ferro\"],\"escudos\":[\"escudo_madeira\"],\"skins\":[]}")
+  equipados           Json     @default("{\"arma\":\"espada_ferro\",\"escudo\":\"escudo_madeira\"}")
+  missoes             Json     @default("{}")
+  configuracoes       Json     @default("{}")
+  pontuacao           Int      @default(dbgenerated())
+  criadoEm            DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm        DateTime @default(now()) @map("atualizado_em") @db.Timestamptz(6)
+
+  amizadesSolicitadas Amizade[]        @relation("Solicitante")
+  amizadesRecebidas   Amizade[]        @relation("Destinatario")
+  mensagensEnviadas   Mensagem[]       @relation("Remetente")
+  mensagensRecebidas  Mensagem[]       @relation("DestinatarioMensagem")
+  entregasRanking     EntregaRanking[]
+
+  @@index([pontuacao(sort: Desc), criadoEm(sort: Asc)], map: "perfis_ranking_idx")
+  @@map("perfis")
+}
+
+model Amizade {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  solicitante  String   @db.Uuid
+  destinatario String   @db.Uuid
+  status       String   @default("pendente")
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  perfilSolicitante  Perfil @relation("Solicitante", fields: [solicitante], references: [id], onDelete: Cascade)
+  perfilDestinatario Perfil @relation("Destinatario", fields: [destinatario], references: [id], onDelete: Cascade)
+
+  @@index([destinatario], map: "amizades_dest_idx")
+  @@map("amizades")
+}
+
+model Mensagem {
+  id       BigInt   @id @default(autoincrement())
+  de       String   @db.Uuid
+  para     String   @db.Uuid
+  tipo     String   @default("texto")
+  conteudo String
+  criadaEm DateTime @default(now()) @map("criada_em") @db.Timestamptz(6)
+
+  remetente    Perfil @relation("Remetente", fields: [de], references: [id], onDelete: Cascade)
+  destinatario Perfil @relation("DestinatarioMensagem", fields: [para], references: [id], onDelete: Cascade)
+
+  @@index([de, para, criadaEm(sort: Desc)], map: "mensagens_conversa_idx")
+  @@index([para, criadaEm(sort: Desc)], map: "mensagens_para_idx")
+  @@map("mensagens")
+}
+
+model Punicao {
+  id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId   String?   @map("user_id") @db.Uuid
+  ip       String?
+  deviceId String?   @map("device_id")
+  tipo     String
+  motivo   String    @default("Violação das regras do jogo.")
+  expiraEm DateTime? @map("expira_em") @db.Timestamptz(6)
+  ativa    Boolean   @default(true)
+  criadaEm DateTime  @default(now()) @map("criada_em") @db.Timestamptz(6)
+
+  @@index([userId], map: "punicoes_user_idx")
+  @@index([ip], map: "punicoes_ip_idx")
+  @@index([deviceId], map: "punicoes_device_idx")
+  @@map("punicoes")
+}
+
+model Dispositivo {
+  userId   String   @map("user_id") @db.Uuid
+  ip       String?
+  deviceId String   @map("device_id")
+  vistoEm  DateTime @default(now()) @map("visto_em") @db.Timestamptz(6)
+
+  @@id([userId, deviceId])
+  @@map("dispositivos")
+}
+
+model RecompensaRanking {
+  posicao Int @id
+  moedas  Int
+
+  @@map("recompensas_ranking")
+}
+
+model EntregaRanking {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  posicao    Int
+  moedas     Int
+  pontuacao  Int
+  entregueEm DateTime @default(now()) @map("entregue_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("entregas_ranking")
+}
+
+model ItemCatalogo {
+  id          String   @id
+  categoria   String
+  nome        String
+  descricao   String
+  dano        Int?
+  alcance     Int?
+  danoAtaque  Int?     @map("dano_ataque")
+  reducaoDano Float?   @map("reducao_dano")
+  preco       Int      @default(0)
+  raridade    String   @default("comum")
+  inicial     Boolean  @default(false)
+  criadoEm    DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  @@index([categoria], map: "catalogo_itens_categoria_idx")
+  @@map("catalogo_itens")
+}
+
+model Usuario {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome         String   @unique
+  email        String?  @unique
+  senhaHash    String?  @map("senha_hash")
+  skin         String   @default("guerreiro")
+  moedas       Int      @default(0)
+  inventario   Json     @default("{\"armas\":[\"espada_ferro\"],\"escudos\":[\"escudo_madeira\"],\"equipado\":{\"arma\":\"espada_ferro\",\"escudo\":\"escudo_madeira\"}}")
+  estatisticas Json     @default("{\"partidas\":0,\"vitorias\":0,\"derrotas\":0}")
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  @@map("usuarios")
+}
+
+model PacoteOperador {
+  id             String   @id
+  nome           String
+  htmlPersonagem String   @map("html_personagem")
+  htmlEspada     String   @map("html_espada")
+  htmlEscudo     String   @map("html_escudo")
+  css            String
+  js             String
+  seloToken      String   @map("selo_token")
+  ativo          Boolean  @default(true)
+  atualizadoEm   DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  @@map("pacotes_operador")
+}

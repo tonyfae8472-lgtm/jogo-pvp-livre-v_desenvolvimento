@@ -12,6 +12,7 @@ const router = Router();
 
 router.post('/registrar', limitadorAuth, authController.registrar);
 router.post('/login', limitadorAuth, authController.login);
+router.post('/firebase-sync', limitadorAuth, authController.sincronizarFirebase);
 router.get('/me', exigirAuth, authController.me);
 
 export default router;
