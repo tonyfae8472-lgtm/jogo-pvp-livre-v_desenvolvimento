@@ -14,6 +14,27 @@ export const RAIZ_FRONTEND = resolve(__dirname, '..');
 
 dotenv.config({ path: join(RAIZ_FRONTEND, '.env') });
 
+const CHAVES_PUBLICAS_ENV = [
+  'API_BASE_URL',
+  'SUPABASE_URL',
+  'SUPABASE_ANON_KEY',
+  'FIREBASE_API_KEY',
+  'FIREBASE_AUTH_DOMAIN',
+  'FIREBASE_PROJECT_ID',
+  'FIREBASE_STORAGE_BUCKET',
+  'FIREBASE_MESSAGING_SENDER_ID',
+  'FIREBASE_APP_ID',
+  'FIREBASE_MEASUREMENT_ID'
+];
+
+function gerarScriptEnvPublico() {
+  const envPublico = {};
+  for (const chave of CHAVES_PUBLICAS_ENV) {
+    if (process.env[chave]) envPublico[chave] = process.env[chave];
+  }
+  return `window.__PVP_ENV__ = Object.assign({}, window.__PVP_ENV__ || {}, ${JSON.stringify(envPublico)});\n`;
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -34,6 +55,13 @@ const MIME_TYPES = {
 export function criarServidorFrontend() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+
+    if (url.pathname === '/env.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      res.end(gerarScriptEnvPublico());
+      return;
+    }
+
     const relativo = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
     const caminhoSeguro = resolve(RAIZ_FRONTEND, normalize(relativo));
 
@@ -46,8 +74,12 @@ export function criarServidorFrontend() {
     try {
       const info = await stat(caminhoSeguro);
       const destino = info.isDirectory() ? join(caminhoSeguro, 'index.html') : caminhoSeguro;
-      const conteudo = await readFile(destino);
+      let conteudo = await readFile(destino);
       const ext = extname(destino).toLowerCase();
+      if (relativo === 'pages/jogo.html') {
+        const html = conteudo.toString('utf8').replace('</head>', '<script src="../env.js"></script>\n</head>');
+        conteudo = Buffer.from(html, 'utf8');
+      }
       res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
       res.end(conteudo);
     } catch {

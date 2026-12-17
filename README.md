@@ -42,7 +42,7 @@ curso-js.prisma/
 │   ├── dist/                    # Bundles gerados por `npm run build`
 │   └── tests/
 │       └── frontend.test.js     # Testes automatizados do frontend
-├── docs/                        # Documentação técnica (ARCHITECTURE.md, API.md, DATABASE.md, PRD.md, DESIGN.md, RULES.md)
+├── docs/                        # Documentação técnica (ARCHITECTURE.md, API.md, DATABASE.md, PRD.md, DESIGN.md)
 ├── package.json                 # Orquestrador raiz (sem node_modules na raiz)
 ├── .gitignore                   # Regras globais do Git
 ├── README.md                    # Guia principal

@@ -14,7 +14,9 @@ backend/
     └── migrations/
         ├── migration_lock.toml
         ├── 20261215000001_init/migration.sql
-        └── 20261215000002_add_catalogo_e_usuarios/migration.sql
+        ├── 20261215000002_add_catalogo_e_usuarios/migration.sql
+        ├── 20261215000003_corrigir_tabela_perfis/migration.sql
+        └── 20261215000004_pacote_operador_exclusivo/migration.sql
 ```
 
 ---
@@ -25,13 +27,14 @@ backend/
 | :--- | :--- | :--- |
 | `catalogo_itens` | `ItemCatalogo` | Catálogo oficial de armas e escudos (`espada_ferro`, `escudo_madeira`, etc.). |
 | `usuarios` | `Usuario` | Contas da API (`nome`, `email`, `senhaHash` bcrypt, `skin`, `moedas`, `inventario`, `estatisticas`). |
-| `perfis` | `Perfil` | Progresso em nuvem do jogo, `firebase_uid`, idade/trava `< 16`, itens, configurações e `pontuacao` gerada (`least(...)`). |
+| `perfis` | `Perfil` | Progresso em nuvem do jogo, `firebase_uid`, flag `operador`, idade/trava `< 16`, itens, missões, configurações e `pontuacao` gerada (`least(...)`). |
 | `amizades` | `Amizade` | Solicitações e amizades aceitas entre jogadores. |
 | `mensagens` | `Mensagem` | Mensagens de texto simples (até 300 chars, sem links) e convites de partida (Realtime). |
 | `punicoes` | `Punicao` | Banimentos, suspensões com expiração e expulsões por `user_id`, `ip` ou `device_id`. |
 | `dispositivos` | `Dispositivo` | Vínculo entre `user_id`, `ip` e `device_id` para moderação. |
 | `recompensas_ranking` | `RecompensaRanking` | Premiação em moedas para Top 1 (`500`), 2 (`300`) e 3 (`150`). |
 | `entregas_ranking` | `EntregaRanking` | Histórico de recompensas entregues ao Top 3. |
+| `pacotes_operador` | `PacoteOperador` | Pacote visual exclusivo entregue somente para contas com `perfis.operador = true` via RLS. |
 
 ---
 
@@ -59,9 +62,14 @@ backend/
 - **Verificar status das migrations**: `npm --prefix backend run db:migrate:status`
 - **Executar seed idempotente**: `npm --prefix backend run db:seed` (`node prisma/seed.js`)
   - Popula `recompensas_ranking`, todos os itens de `catalogo_itens` e cria o usuário inicial de demonstração (`Guardiao` / `guardiao@pvplivre.local`) com senha criptografada via `bcrypt`.
-- **Segurança**: o campo `senha_hash` (`senhaHash`) de `usuarios` nunca é retornado pelas respostas HTTP (`sanitizarUsuario()`), e a tabela `usuarios` mantém RLS habilitado no Supabase para impedir leitura direta via chave `anon` no cliente.
+- **Segurança**: o campo `senha_hash` (`senhaHash`) de `usuarios` nunca é retornado pelas respostas HTTP (`sanitizarUsuario()`), e as tabelas `usuarios` e `pacotes_operador` mantêm RLS habilitado no Supabase para bloquear leitura anônima via chave `anon` no cliente.
 
 ---
 
 ## 5. Persistência no Navegador (`localStorage`)
-O cliente (`frontend/scripts/script.js`) persiste preferências de jogo localmente em `pvp_livre_v3`, a loja/moedas em `pvp_livre_loja_v1` e o identificador de dispositivo Supabase em `pvp_device_id`.
+O cliente armazena cinco chaves distintas no `localStorage`:
+- `pvp_livre_v3` (`frontend/scripts/script.js`): preferências de vídeo, controles, áudio, rede, nick e skin selecionada.
+- `pvp_livre_usuario_v1` (`frontend/scripts/firebase-auth.js` e `frontend/scripts/script.js`): dados públicos da sessão do usuário logado (`uid`, `supabaseId`, `email`, `nome`, `identificador`, `fotoUrl`, `provedor`).
+- `pvp_livre_loja_v1` (`frontend/scripts/moeda.js`): saldo de LâminaCoins e itens da loja desbloqueados/equipados.
+- `pvp_livre_missoes_v1` (`frontend/scripts/missoes.js`): progresso das missões e recompensas resgatadas.
+- `pvp_device_id` (`frontend/scripts/supabase-client.js`): identificador aleatório do dispositivo para verificação de punições.

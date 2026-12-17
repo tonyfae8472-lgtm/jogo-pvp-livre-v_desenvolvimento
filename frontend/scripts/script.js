@@ -1089,7 +1089,7 @@ function respingo(x,y){
               cor:'200,228,245',dec:.06,tipo:'faisca'});
     }
 }
-function anel(x,y,cor){ if(escalaPart()>0) addP({x,y,vx:0,vy:0,g:0,tam:8,cor,dec:.07,tipo:'anel'}); }
+function anel(x,y,cor){ if(escalaPart()>0) addP({x,y,vx:0,vy:0,g:0,tam:8,cor,dec:.04,tipo:'anel'}); }
 function textoDano(x,y,v,forte){ if(C.video.numerosDano) flutuantes.push({x,y,v,t:0,forte}); }
 function textoBloqueio(x,y){ if(C.video.numerosDano) flutuantes.push({x,y,v:0,t:0,forte:false,txt:'BLOQUEOU!',cor:'#7fdcff'}); }
 
@@ -1212,11 +1212,11 @@ const SKINS={
    pano:'#4b2a78', panoEsc:'#1e0f33', couro:'#31194a',
    emissivo:'#c77dff', capa:true, capuz:true, penacho:null }
 };
-const SPR_W=400, SPR_H=340, SPR_PES=286;
+const SPR_W=400, SPR_H=340, SPR_PES=286, ANIM_ATAQUE_DUR=18;
 
 function initEntidade(e){
     e.fase=Math.random()*TAU; e.mov=0; e.prevX=e.x; e.velVis=0; e.flash=0;
-    e.trail=[]; e.squash=1; e.arAnt=0; e.passoLado=0;
+    e.animAtaque=0; e.trail=[]; e.squash=1; e.arAnt=0; e.passoLado=0;
     e.alvoX=e.x; e.alvoY=e.y; e.feridas=[];
     return e;
 }
@@ -1474,8 +1474,11 @@ function capa(c,S,e,h){
 }
 
 function anguloBraco(e){
-    if(!e.atacando) return -0.35 + Math.sin(tempo*.04+e.fase)*.05 + e.mov*.22;
-    const p=clamp(1-(e.cooldownAtaque/9),0,1);
+    const ativo=e.animAtaque>0;
+    if(!ativo&&!e.atacando) return -0.35 + Math.sin(tempo*.04+e.fase)*.05 + e.mov*.22;
+    const p=ativo
+        ? clamp(1-(e.animAtaque/ANIM_ATAQUE_DUR),0,1)
+        : clamp(1-(e.cooldownAtaque/9),0,1);
     if(p<.3)  return lerp(-0.35,-2.05,p/.3);
     if(p<.62) return lerp(-2.05, 0.95,(p-.3)/.32);
     return lerp(0.95,-0.35,(p-.62)/.38);
@@ -1569,17 +1572,20 @@ function desenharCorpo(c,e){
     else desenharEspadaDe(c,e,S,h/130,true);
     c.restore();
 
-    if(e.atacando && !usaEscudo){
+    const atacVis=e.animAtaque>0||e.atacando;
+    if(atacVis && !usaEscudo){
         const k=h/130, ar=ang+1.55;
         e.trail.push({bx:maoX,by:maoY,
             tx:maoX+Math.cos(ar-Math.PI/2)*112*k, ty:maoY+Math.sin(ar-Math.PI/2)*112*k});
-        if(e.trail.length>7) e.trail.shift();
+        if(e.trail.length>10) e.trail.shift();
     } else if(e.trail.length){ e.trail.shift(); }
 
-    if(e.atacando && !usaEscudo){
-        const p=clamp(1-(e.cooldownAtaque/9),0,1);
-        if(p>.3&&p<.75){
-            const k=(p-.3)/.45;
+    if(atacVis && !usaEscudo){
+        const p=e.animAtaque>0
+            ? clamp(1-(e.animAtaque/ANIM_ATAQUE_DUR),0,1)
+            : clamp(1-(e.cooldownAtaque/9),0,1);
+        if(p>.25&&p<.8){
+            const k=(p-.25)/.55;
             c.save(); c.globalCompositeOperation='lighter'; c.globalAlpha=(1-k)*.55;
             c.strokeStyle='rgba(225,242,255,1)'; c.lineWidth=h*.06*(1-k*.6); c.lineCap='round';
             c.beginPath(); c.arc(h*.05,-h*.5,h*1.05,-1.5+k*2.2,-1.1+k*2.2); c.stroke();
@@ -1674,7 +1680,8 @@ function atualizarAnim(e){
     const vel=Math.abs(dx);
     e.mov=lerp(e.mov,clamp(vel/VEL_ANDAR,0,1),.22);
     if(!e.noChao) e.fase+=.1; else e.fase+=.028+vel*.052;
-    if(e.flash>0) e.flash-=.09;
+    if(e.animAtaque>0) e.animAtaque--;
+    if(e.flash>0) e.flash=Math.max(0,e.flash-.055);
 
     const ar=clamp((Y_CHAO-e.height-e.y)/220,0,1);
     if(e.arAnt>.2 && ar<.02){ e.squash=1.18; poeira(e.x+e.width/2,Y_CHAO+4,7,1.3); }
@@ -1780,7 +1787,7 @@ function entityYCollision(ent,target){ return ent.y < target.y+target.height; }
 let ultimoGolpe={dir:1,dano:8};
 function executarAtaque(entidade){
     if(entidade.cooldownAtaque<=0){
-        entidade.atacando=true; entidade.cooldownAtaque=9; entidade.trail=[]; somAtaque();
+        entidade.atacando=true; entidade.cooldownAtaque=9; entidade.animAtaque=ANIM_ATAQUE_DUR; entidade.trail=[]; somAtaque();
 
         const alcance=155;
         const hitX=entityDirectionX(entidade,alcance);
@@ -1933,7 +1940,7 @@ function setupSocketEvents(){
             }
             if(p.tipo==="sync"){
                 if(p.atacando&&!oponente.atacando){
-                    somAtaque(); oponente.trail=[]; oponente.cooldownAtaque=9; oponente.atacando=true;
+                    somAtaque(); oponente.trail=[]; oponente.cooldownAtaque=9; oponente.animAtaque=ANIM_ATAQUE_DUR; oponente.atacando=true;
                     if(window.PvpEfeitos && p.slotAtivo===1 && C.video.rastro!==false){
                         PvpEfeitos.rastroEspada(oponente,{forte:!oponente.noChao});
                     }
@@ -1995,8 +2002,8 @@ function startGame(){
     jogador.direcao = isHost?1:-1; oponente.direcao = isHost?-1:1;
     jogador.prevX=jogador.x; oponente.prevX=oponente.x;
     jogador.trail=[]; oponente.trail=[]; jogador.flash=0; oponente.flash=0;
-    jogador.slotAtivo=1; jogador.atacando=false; jogador.cooldownAtaque=0;
-    oponente.atacando=false; oponente.cooldownAtaque=0;
+    jogador.slotAtivo=1; jogador.atacando=false; jogador.cooldownAtaque=0; jogador.animAtaque=0;
+    oponente.atacando=false; oponente.cooldownAtaque=0; oponente.animAtaque=0;
     jogador.skin=C.skin||"guerreiro";
     jogador.espada=jogador.espada||'guerreiro'; jogador.escudo=jogador.escudo||'guerreiro';
     jogador.morto=false; oponente.morto=false; rag=null; manchas=[]; limparSangue(); lente=[]; jorros=[]; jogador.feridas=[]; oponente.feridas=[]; ultimoGolpe={dir:1,dano:8};
@@ -2259,7 +2266,8 @@ function renderPreviews(){
         e.espada=jogador.espada; e.escudo=jogador.escudo;
         e.fase+=.03; e.mov=0;
         e.espera--;
-        if(e.espera<=0){ e.espera=rnd(110,260); e.atacando=true; e.cooldownAtaque=9; e.trail=[]; }
+        if(e.espera<=0){ e.espera=rnd(110,260); e.atacando=true; e.cooldownAtaque=9; e.animAtaque=ANIM_ATAQUE_DUR; e.trail=[]; }
+        if(e.animAtaque>0) e.animAtaque--;
         if(e.cooldownAtaque>0){ e.cooldownAtaque--; if(e.cooldownAtaque===0) e.atacando=false; }
         e.x=0; e.y=0; e.prevX=0; e.velVis=0; e.squash=1;
         renderPersonagem(e);
@@ -2613,6 +2621,7 @@ const OPC=[
  {a:'jogo',t:'sec',r:'Dados'},
  {a:'jogo',t:'acao',r:'Apagar tudo e recomeçar',b:'RESTAURAR',s:()=>{
      try{ localStorage.removeItem(CHAVE_SALVA); }catch(e){}
+     limparSessaoLocal();
      if(window.LaminaCoin) LaminaCoin.resetar();
      if(window.Missoes) Missoes.resetar();
      toast('Tudo restaurado. Recarregando...');
@@ -3060,9 +3069,52 @@ document.querySelectorAll('.btn-bot-choose').forEach(btn=>{
 /* ==================================================================
    CONTA, NUVEM (SUPABASE + FIREBASE), IDADE, RANKING, AMIGOS E CHAT
    ================================================================== */
+const CHAVE_USUARIO_LOCAL='pvp_livre_usuario_v1';
 let abaConta='login', abaAmigos='amigos';
 let dadosAmigosCache={ amigos:[], recebidos:[], enviados:[] };
 let naoLidasChat={}, chatAmigoAtual=null, timerCheckId=null;
+
+function lerSessaoLocal(){
+    try{
+        const bruto=localStorage.getItem(CHAVE_USUARIO_LOCAL);
+        if(!bruto) return null;
+        const dados=JSON.parse(bruto);
+        return (dados&&typeof dados==='object') ? dados : null;
+    }catch(e){ return null; }
+}
+function salvarSessaoLocal(parcial){
+    if(!parcial||typeof parcial!=='object') return null;
+    const atual=lerSessaoLocal()||{};
+    const novo={
+        uid: String(parcial.uid!==undefined?parcial.uid:(atual.uid||'')),
+        supabaseId: String(parcial.supabaseId!==undefined?parcial.supabaseId:(atual.supabaseId||'')),
+        email: String(parcial.email!==undefined?parcial.email:(atual.email||'')),
+        nome: String(parcial.nome!==undefined?parcial.nome:(atual.nome||'')).replace(/\u2714\uFE0F?/g,'').trim().slice(0,24),
+        identificador: String(parcial.identificador!==undefined?parcial.identificador:(atual.identificador||'')),
+        fotoUrl: String(parcial.fotoUrl!==undefined?parcial.fotoUrl:(atual.fotoUrl||'')),
+        provedor: String(parcial.provedor!==undefined?parcial.provedor:(atual.provedor||'')),
+        atualizadoEm: new Date().toISOString()
+    };
+    try{ localStorage.setItem(CHAVE_USUARIO_LOCAL, JSON.stringify(novo)); }catch(e){}
+    return novo;
+}
+function limparSessaoLocal(){
+    try{ localStorage.removeItem(CHAVE_USUARIO_LOCAL); }catch(e){}
+    if(window.PvpFirebaseAuth&&typeof PvpFirebaseAuth.limparUsuarioLocal==='function'){
+        PvpFirebaseAuth.limparUsuarioLocal();
+    }
+}
+function obterSessaoLocalAtiva(){
+    const s=lerSessaoLocal();
+    if(!s) return null;
+    return (s.uid||s.supabaseId||s.email) ? s : null;
+}
+function rotuloProvedorFirebase(provedor){
+    if(provedor==='google.com') return 'Google';
+    if(provedor==='github.com') return 'GitHub';
+    if(provedor==='password') return 'E-mail e senha';
+    return 'Conectado';
+}
 
 function msgBox(id, texto, ehErro){
     const el=$(id); if(!el) return;
@@ -3181,6 +3233,17 @@ async function hidratarDaNuvem(perfil){
         PvpNuvem.salvarProgresso(montarSnapshotNuvem());
     }
     if(C.nome&&$('username-input')) $('username-input').value=C.nome;
+    const nuvemUser=window.PvpNuvem&&PvpNuvem.usuario;
+    const fbUser=window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario;
+    salvarSessaoLocal({
+        uid: (fbUser&&fbUser.uid)||perfil.firebase_uid||'',
+        supabaseId: perfil.id||'',
+        email: (nuvemUser&&nuvemUser.email)||(fbUser&&fbUser.email)||'',
+        nome: perfil.nome||C.nome||'',
+        identificador: perfil.identificador||'',
+        fotoUrl: perfil.avatar_url||(fbUser&&fbUser.fotoUrl)||'',
+        provedor: (fbUser&&fbUser.provedor)||'supabase'
+    });
     atualizarNomes();
     equiparJogador();
     atualizarLoja();
@@ -3198,6 +3261,7 @@ function atualizarContaBarra(){
     const nuvemUser=window.PvpNuvem&&PvpNuvem.usuario;
     const perfil=window.PvpNuvem&&PvpNuvem.perfil;
     const fbUser=window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario;
+    const sessLocal=obterSessaoLocalAtiva();
 
     av.textContent='';
     if(perfil){
@@ -3210,15 +3274,19 @@ function atualizarContaBarra(){
         }
         txt.textContent=perfil.nome||(C.nome||'Jogador');
         st.textContent='@'+perfil.identificador+(ehMenor16()?' • <16':'');
-    } else if(nuvemUser||fbUser){
-        const nomeExib=(fbUser&&fbUser.nome)||C.nome||'Conta conectada';
-        if(fbUser&&fbUser.fotoUrl){
+    } else if(nuvemUser||fbUser||sessLocal){
+        const nomeExib=(fbUser&&fbUser.nome)||(sessLocal&&sessLocal.nome)||C.nome||'Conta conectada';
+        const fotoExib=(fbUser&&fbUser.fotoUrl)||(sessLocal&&sessLocal.fotoUrl)||'';
+        const provExib=(fbUser&&fbUser.provedor)||(sessLocal&&sessLocal.provedor)||'';
+        if(fotoExib){
             const img=document.createElement('img');
-            img.src=fbUser.fotoUrl; img.alt=nomeExib;
+            img.src=fotoExib; img.alt=nomeExib;
             av.appendChild(img);
         } else av.textContent=iniciaisNome(nomeExib);
         txt.textContent=nomeExib;
-        st.textContent=nuvemUser?'• Completar perfil':'• Firebase (ativar nuvem)';
+        if(nuvemUser) st.textContent='• Completar perfil';
+        else if(sessLocal&&sessLocal.identificador) st.textContent='@'+sessLocal.identificador;
+        else st.textContent='• Firebase ('+rotuloProvedorFirebase(provExib)+')';
     } else {
         av.textContent=iniciaisNome(C.nome||'?');
         txt.textContent=C.nome||'Modo Convidado';
@@ -3254,18 +3322,20 @@ function atualizarContaUI(){
     const nuvemUser=window.PvpNuvem&&PvpNuvem.usuario;
     const perfil=window.PvpNuvem&&PvpNuvem.perfil;
     const fbUser=window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario;
-    const logado=!!(nuvemUser||fbUser);
+    const sessLocal=obterSessaoLocalAtiva();
+    const logado=!!(nuvemUser||fbUser||sessLocal);
 
     if($('conta-bloco-auth')) $('conta-bloco-auth').classList.toggle('hidden', logado);
     if($('conta-bloco-perfil')) $('conta-bloco-perfil').classList.toggle('hidden', !logado);
     if(!logado) return;
 
-    const nome=(perfil&&perfil.nome)||(fbUser&&fbUser.nome)||C.nome||'Jogador';
-    const foto=(perfil&&perfil.avatar_url)||(fbUser&&fbUser.fotoUrl)||'';
-    const email=(nuvemUser&&nuvemUser.email)||(fbUser&&fbUser.email)||'';
+    const nome=(perfil&&perfil.nome)||(fbUser&&fbUser.nome)||(sessLocal&&sessLocal.nome)||C.nome||'Jogador';
+    const foto=(perfil&&perfil.avatar_url)||(fbUser&&fbUser.fotoUrl)||(sessLocal&&sessLocal.fotoUrl)||'';
+    const email=(nuvemUser&&nuvemUser.email)||(fbUser&&fbUser.email)||(sessLocal&&sessLocal.email)||'';
+    const ident=(perfil&&perfil.identificador)||(sessLocal&&sessLocal.identificador)||'';
 
     if($('conta-perfil-nome')) $('conta-perfil-nome').textContent=nome;
-    if($('conta-perfil-id')) $('conta-perfil-id').textContent=perfil?('@'+perfil.identificador):'Sem @identificador na nuvem';
+    if($('conta-perfil-id')) $('conta-perfil-id').textContent=ident?('@'+ident):'Sem @identificador na nuvem';
     if($('conta-perfil-email')) $('conta-perfil-email').textContent=email;
 
     const img=$('conta-avatar-img'), ini=$('conta-avatar-iniciais');
@@ -3276,11 +3346,12 @@ function atualizarContaUI(){
     if($('btn-conta-avatar')) $('btn-conta-avatar').classList.toggle('hidden', !perfil);
 
     const stFb=$('conta-status-firebase'), stNv=$('conta-status-nuvem'), stId=$('conta-status-idade');
+    const temFb=!!(fbUser||(sessLocal&&sessLocal.uid));
+    const provFb=(fbUser&&fbUser.provedor)||(sessLocal&&sessLocal.provedor)||'';
     if(stFb){
-        stFb.classList.toggle('hidden', !fbUser);
-        if(fbUser){
-            const prov=fbUser.provedor==='github.com'?'GitHub':(fbUser.provedor==='google.com'?'Google':'Social');
-            stFb.textContent='Social (Firebase): '+prov;
+        stFb.classList.toggle('hidden', !temFb);
+        if(temFb){
+            stFb.textContent='Firebase: '+rotuloProvedorFirebase(provFb);
             stFb.className='nuvem-badge ativo';
         }
     }
@@ -3300,7 +3371,7 @@ function atualizarContaUI(){
     if($('stat-missoes')) $('stat-missoes').textContent=String(perfil?(perfil.missoes_concluidas||0):((window.Missoes&&Missoes.contarResgatadas)?Missoes.contarResgatadas():0));
 
     if($('conta-bloco-completar')) $('conta-bloco-completar').classList.toggle('hidden', !(nuvemUser&&!perfil));
-    if($('conta-bloco-vincular-nuvem')) $('conta-bloco-vincular-nuvem').classList.toggle('hidden', !(fbUser&&!nuvemUser));
+    if($('conta-bloco-vincular-nuvem')) $('conta-bloco-vincular-nuvem').classList.toggle('hidden', !(temFb&&!nuvemUser));
     if($('btn-conta-definir-idade')) $('btn-conta-definir-idade').classList.toggle('hidden', idade!=null);
     if($('btn-conta-sincronizar')) $('btn-conta-sincronizar').classList.toggle('hidden', !perfil);
     if($('conta-comp-nome')&&!$('conta-comp-nome').value) $('conta-comp-nome').value=nome;
@@ -3367,14 +3438,27 @@ async function inicializarServicosNuvem(){
     if(window.Missoes&&Missoes.aoAlterar) Missoes.aoAlterar(agendarSyncNuvem);
 
     if(window.PvpFirebaseAuth&&PvpFirebaseAuth.aoMudarEstado){
-        PvpFirebaseAuth.aoMudarEstado(async ()=>{
+        PvpFirebaseAuth.aoMudarEstado(async (user)=>{
+            if(user){
+                salvarSessaoLocal({
+                    uid: user.uid||'',
+                    email: user.email||'',
+                    nome: user.nome||C.nome||'',
+                    fotoUrl: user.fotoUrl||'',
+                    provedor: user.provedor||'password'
+                });
+                if(user.nome&&!C.nome){
+                    C.nome=String(user.nome).replace(/\u2714\uFE0F?/g,'').trim().slice(0,24);
+                    salvar(); atualizarNomes();
+                }
+            }
             await sincronizarFirebaseComNuvem();
             atualizarContaUI();
         });
     }
 
     if(!window.PvpNuvem){
-        atualizarContaBarra();
+        atualizarContaUI();
         return;
     }
 
@@ -3448,6 +3532,14 @@ if($('conta-cad-id')){
 async function finalizarPosLoginNuvem(res){
     if(res&&res.dados&&res.dados.perfil) await hidratarDaNuvem(res.dados.perfil);
     else if(window.PvpNuvem&&PvpNuvem.perfil) await hidratarDaNuvem(PvpNuvem.perfil);
+    else if(window.PvpNuvem&&PvpNuvem.usuario){
+        salvarSessaoLocal({
+            supabaseId: PvpNuvem.usuario.id||'',
+            email: PvpNuvem.usuario.email||'',
+            nome: C.nome||'',
+            provedor: 'supabase'
+        });
+    }
     await sincronizarFirebaseComNuvem();
     await iniciarEscutaSocial();
     atualizarContaUI();
@@ -3455,17 +3547,78 @@ async function finalizarPosLoginNuvem(res){
     if(precisaIdade) abrirIdade(true);
 }
 
+function aplicarPosLoginSocial(r, label){
+    if(!r||!r.ok){ msgBox('conta-msg',(r&&r.erro)||'Não foi possível entrar.',true); return false; }
+    if(r.dados&&r.dados.redirecionando){
+        msgBox('conta-msg','Redirecionando para login com '+label+'...',false);
+        return true;
+    }
+    const u=r.dados||{};
+    salvarSessaoLocal({
+        uid: u.uid||'',
+        email: u.email||'',
+        nome: u.nome||C.nome||'',
+        fotoUrl: u.fotoUrl||'',
+        provedor: u.provedor||(label==='Google'?'google.com':'github.com')
+    });
+    if(u.nome&&!C.nome){
+        C.nome=String(u.nome).replace(/\u2714\uFE0F?/g,'').trim();
+        salvar(); atualizarNomes();
+    }
+    return true;
+}
+
 if($('btn-conta-entrar')){
     $('btn-conta-entrar').addEventListener('click', async ()=>{
-        if(!window.PvpNuvem){ msgBox('conta-msg','Supabase indisponível no modo offline.',true); return; }
+        if(!window.PvpFirebaseAuth&&!window.PvpNuvem){
+            msgBox('conta-msg','Serviços de autenticação indisponíveis no modo offline.',true);
+            return;
+        }
         const email=($('conta-login-email')&&$('conta-login-email').value||'').trim();
         const senha=$('conta-login-senha')?$('conta-login-senha').value:'';
         if(!email||!senha){ msgBox('conta-msg','Preencha e-mail e senha.',true); return; }
         msgBox('conta-msg','Entrando...',false);
-        const rNv=await PvpNuvem.entrar(email,senha);
-        if(!rNv.ok){ msgBox('conta-msg',rNv.erro||'Não foi possível entrar.',true); return; }
-        msgBox('conta-msg','Login efetuado com sucesso!',false);
-        await finalizarPosLoginNuvem(rNv);
+
+        const [rFb, rNv] = await Promise.all([
+            window.PvpFirebaseAuth ? PvpFirebaseAuth.entrarComEmail(email, senha) : Promise.resolve(null),
+            window.PvpNuvem ? PvpNuvem.entrar(email, senha) : Promise.resolve(null)
+        ]);
+
+        let fbOk=!!(rFb&&rFb.ok&&rFb.dados);
+        let fbDados=fbOk?rFb.dados:null;
+        const nvOk=!!(rNv&&rNv.ok);
+
+        if(nvOk&&!fbOk&&window.PvpFirebaseAuth){
+            const nomePerfil=(PvpNuvem.perfil&&PvpNuvem.perfil.nome)||C.nome||'';
+            const rFbCad=await PvpFirebaseAuth.cadastrarComEmail(email, senha, nomePerfil);
+            if(rFbCad&&rFbCad.ok&&rFbCad.dados){ fbOk=true; fbDados=rFbCad.dados; }
+        }
+
+        if(fbOk&&fbDados){
+            salvarSessaoLocal({
+                uid: fbDados.uid||'',
+                email: fbDados.email||email,
+                nome: fbDados.nome||C.nome||'',
+                fotoUrl: fbDados.fotoUrl||'',
+                provedor: fbDados.provedor||'password'
+            });
+            if(fbDados.nome&&!C.nome){
+                C.nome=String(fbDados.nome).replace(/\u2714\uFE0F?/g,'').trim();
+                salvar(); atualizarNomes();
+            }
+        }
+
+        if(nvOk){
+            await finalizarPosLoginNuvem(rNv);
+            msgBox('conta-msg','Login efetuado com sucesso!',false);
+            return;
+        }
+        if(fbOk){
+            atualizarContaUI();
+            msgBox('conta-msg','Login efetuado com sucesso no Firebase!',false);
+            return;
+        }
+        msgBox('conta-msg',(rFb&&rFb.erro)||(rNv&&rNv.erro)||'E-mail ou senha incorretos.',true);
     });
 }
 
@@ -3474,11 +3627,8 @@ if($('btn-conta-google')){
         if(!window.PvpFirebaseAuth){ msgBox('conta-msg','Firebase indisponível no modo offline.',true); return; }
         msgBox('conta-msg','Abrindo login com Google...',false);
         const r=await PvpFirebaseAuth.entrarComGoogle();
-        if(!r.ok){ msgBox('conta-msg',r.erro,true); return; }
-        if(r.dados&&r.dados.nome&&!C.nome){
-            C.nome=String(r.dados.nome).replace(/\u2714\uFE0F?/g,'').trim();
-            salvar(); atualizarNomes();
-        }
+        if(!aplicarPosLoginSocial(r,'Google')) return;
+        if(r.dados&&r.dados.redirecionando) return;
         await sincronizarFirebaseComNuvem();
         atualizarContaUI();
         msgBox('conta-msg',(window.PvpNuvem&&PvpNuvem.perfil)
@@ -3492,11 +3642,8 @@ if($('btn-conta-github')){
         if(!window.PvpFirebaseAuth){ msgBox('conta-msg','Firebase indisponível no modo offline.',true); return; }
         msgBox('conta-msg','Abrindo login com GitHub...',false);
         const r=await PvpFirebaseAuth.entrarComGithub();
-        if(!r.ok){ msgBox('conta-msg',r.erro,true); return; }
-        if(r.dados&&r.dados.nome&&!C.nome){
-            C.nome=String(r.dados.nome).replace(/\u2714\uFE0F?/g,'').trim();
-            salvar(); atualizarNomes();
-        }
+        if(!aplicarPosLoginSocial(r,'GitHub')) return;
+        if(r.dados&&r.dados.redirecionando) return;
         await sincronizarFirebaseComNuvem();
         atualizarContaUI();
         msgBox('conta-msg',(window.PvpNuvem&&PvpNuvem.perfil)
@@ -3507,7 +3654,10 @@ if($('btn-conta-github')){
 
 if($('btn-conta-cadastrar')){
     $('btn-conta-cadastrar').addEventListener('click', async ()=>{
-        if(!window.PvpNuvem){ msgBox('conta-msg','Supabase indisponível no modo offline.',true); return; }
+        if(!window.PvpFirebaseAuth&&!window.PvpNuvem){
+            msgBox('conta-msg','Serviços indisponíveis no modo offline.',true);
+            return;
+        }
         const nome=($('conta-cad-nome')&&$('conta-cad-nome').value||'').trim();
         const identificador=($('conta-cad-id')&&$('conta-cad-id').value||'').trim();
         const idLimpo=identificador.replace(/^@/,'').toLowerCase();
@@ -3525,11 +3675,51 @@ if($('btn-conta-cadastrar')){
             msgBox('conta-msg','Informe um e-mail válido.',true);
             return;
         }
-        msgBox('conta-msg','Criando conta no Supabase...',false);
-        const rNv=await PvpNuvem.cadastrarDireto({ nome, identificador: idLimpo, email, senha });
-        if(!rNv.ok){ msgBox('conta-msg',rNv.erro,true); return; }
-        msgBox('conta-msg','Conta criada com sucesso!',false);
-        await finalizarPosLoginNuvem(rNv);
+        msgBox('conta-msg','Criando conta...',false);
+
+        let firebaseUid=null;
+        let fbOk=false;
+        let rFb=null;
+        if(window.PvpFirebaseAuth){
+            rFb=await PvpFirebaseAuth.cadastrarComEmail(email, senha, nome);
+            if(!rFb.ok && /já está cadastrado/i.test(rFb.erro||'')){
+                rFb=await PvpFirebaseAuth.entrarComEmail(email, senha);
+            }
+            if(rFb.ok&&rFb.dados){
+                fbOk=true;
+                firebaseUid=rFb.dados.uid||null;
+                salvarSessaoLocal({
+                    uid: firebaseUid||'',
+                    email: rFb.dados.email||email,
+                    nome: rFb.dados.nome||nome,
+                    identificador: idLimpo,
+                    fotoUrl: rFb.dados.fotoUrl||'',
+                    provedor: rFb.dados.provedor||'password'
+                });
+                if(!C.nome){
+                    C.nome=nome.replace(/\u2714\uFE0F?/g,'').trim();
+                    salvar(); atualizarNomes();
+                }
+            }
+        }
+
+        let rNv=null;
+        if(window.PvpNuvem){
+            rNv=await PvpNuvem.cadastrarDireto({ nome, identificador: idLimpo, email, senha, firebaseUid });
+        }
+
+        if(rNv&&rNv.ok){
+            await finalizarPosLoginNuvem(rNv);
+            msgBox('conta-msg',fbOk?'Conta criada e salva no Firebase e na nuvem!':'Conta criada com sucesso!',false);
+            return;
+        }
+        if(fbOk){
+            atualizarContaUI();
+            const avisoNv=rNv&&rNv.erro?(' (Nuvem: '+rNv.erro+')'):'';
+            msgBox('conta-msg','Conta salva no Firebase!'+avisoNv,false);
+            return;
+        }
+        msgBox('conta-msg',(rNv&&rNv.erro)||(rFb&&rFb.erro)||'Não foi possível criar a conta.',true);
     });
 }
 
@@ -3552,9 +3742,26 @@ if($('btn-conta-confirmar-codigo')){
     $('btn-conta-confirmar-codigo').addEventListener('click', async ()=>{
         if(!window.PvpNuvem) return;
         const cod=($('conta-codigo-input')&&$('conta-codigo-input').value||'').trim();
+        const nome=($('conta-cad-nome')&&$('conta-cad-nome').value||'').trim();
+        const email=($('conta-cad-email')&&$('conta-cad-email').value||'').trim();
+        const senha=$('conta-cad-senha')?$('conta-cad-senha').value:'';
         msgBox('conta-msg','Validando código...',false);
         const r=await PvpNuvem.confirmarCodigo(cod);
         if(!r.ok){ msgBox('conta-msg',r.erro,true); return; }
+        if(window.PvpFirebaseAuth&&email&&senha.length>=6){
+            let rFb=await PvpFirebaseAuth.cadastrarComEmail(email, senha, nome);
+            if(!rFb.ok && /já está cadastrado/i.test(rFb.erro||'')){
+                rFb=await PvpFirebaseAuth.entrarComEmail(email, senha);
+            }
+            if(rFb.ok&&rFb.dados){
+                salvarSessaoLocal({
+                    uid: rFb.dados.uid||'',
+                    email: rFb.dados.email||email,
+                    nome: rFb.dados.nome||nome,
+                    provedor: rFb.dados.provedor||'password'
+                });
+            }
+        }
         if($('conta-bloco-codigo')) $('conta-bloco-codigo').classList.add('hidden');
         msgBox('conta-msg','Conta verificada e criada!',false);
         await finalizarPosLoginNuvem(r);
@@ -3576,14 +3783,48 @@ if($('btn-conta-cancelar-codigo')){
     });
 }
 
+if($('btn-conta-esqueci-link')){
+    $('btn-conta-esqueci-link').addEventListener('click',()=>{
+        somClique();
+        trocarAbaConta('recuperar');
+        msgBox('conta-msg','');
+        const loginEmail=($('conta-login-email')&&$('conta-login-email').value||'').trim();
+        if(loginEmail&&$('conta-rec-email')&&!$('conta-rec-email').value){
+            $('conta-rec-email').value=loginEmail;
+        }
+        if($('conta-rec-email')) $('conta-rec-email').focus();
+    });
+}
+
+if($('btn-conta-voltar-login')){
+    $('btn-conta-voltar-login').addEventListener('click',()=>{
+        somClique();
+        trocarAbaConta('login');
+        msgBox('conta-msg','');
+    });
+}
+
 if($('btn-conta-recuperar')){
     $('btn-conta-recuperar').addEventListener('click', async ()=>{
-        if(!window.PvpNuvem){ msgBox('conta-msg','Supabase indisponível no modo offline.',true); return; }
+        if(!window.PvpFirebaseAuth&&!window.PvpNuvem){
+            msgBox('conta-msg','Serviços indisponíveis no modo offline.',true);
+            return;
+        }
         const email=($('conta-rec-email')&&$('conta-rec-email').value||'').trim();
-        if(!email){ msgBox('conta-msg','Informe seu e-mail.',true); return; }
-        const rNv=await PvpNuvem.esqueciSenha(email);
-        if(rNv.ok) msgBox('conta-msg','E-mail de redefinição enviado! Verifique sua caixa de entrada.',false);
-        else msgBox('conta-msg',rNv.erro||'Não foi possível enviar a redefinição.',true);
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+            msgBox('conta-msg','Informe um e-mail válido.',true);
+            return;
+        }
+        msgBox('conta-msg','Enviando e-mail de redefinição...',false);
+        const [rFb, rNv] = await Promise.all([
+            window.PvpFirebaseAuth ? PvpFirebaseAuth.redefinirSenha(email) : Promise.resolve(null),
+            window.PvpNuvem ? PvpNuvem.esqueciSenha(email) : Promise.resolve(null)
+        ]);
+        if((rFb&&rFb.ok)||(rNv&&rNv.ok)){
+            msgBox('conta-msg','E-mail de redefinição enviado para '+email+'! Verifique sua caixa de entrada e spam.',false);
+        } else {
+            msgBox('conta-msg',(rFb&&rFb.erro)||(rNv&&rNv.erro)||'Não foi possível enviar a redefinição.',true);
+        }
     });
 }
 
@@ -3667,6 +3908,7 @@ if($('btn-conta-sincronizar')){
 if($('btn-conta-sair')){
     $('btn-conta-sair').addEventListener('click', async ()=>{
         removerPacoteOperador();
+        limparSessaoLocal();
         if(window.PvpNuvem) await PvpNuvem.sair();
         if(window.PvpFirebaseAuth) await PvpFirebaseAuth.sair();
         dadosAmigosCache={ amigos:[], recebidos:[], enviados:[] };
@@ -4052,6 +4294,11 @@ function iniciar(){
     equiparJogador();
     marcarSkin();
 
+    const sessLocal=obterSessaoLocalAtiva();
+    if(!C.nome&&sessLocal&&sessLocal.nome){
+        C.nome=String(sessLocal.nome).replace(/\u2714\uFE0F?/g,'').trim();
+        salvarLocal();
+    }
     if(C.nome){
         $('username-input').value=C.nome.replace(/✔️/g,"").trim();
         atualizarNomes();

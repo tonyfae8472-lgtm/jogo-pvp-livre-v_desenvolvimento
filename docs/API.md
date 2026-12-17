@@ -2,8 +2,8 @@
 
 O **PvP Livre** possui quatro frentes de comunicação:
 1. **API REST Express (`backend/src/`)**: servidor Node.js + Express conectado **100% ao Supabase PostgreSQL** via **Prisma ORM** e **`@supabase/supabase-js`**, protegido por **express-rate-limit**, **JWT** e **bcrypt**.
-2. **Autenticação Firebase (`frontend/scripts/firebase-auth.js` → `window.PvpFirebaseAuth`)**: login com e-mail/senha, recuperação de senha e login social (Google e GitHub).
-3. **Cliente Supabase Direto (`frontend/scripts/supabase-client.js` → `window.PvpNuvem`)**: integração front-end com PostgreSQL, Realtime e Storage (`avatares`), complementada pelo **Prisma ORM** (`backend/prisma/schema.prisma`).
+2. **Autenticação Firebase (`frontend/scripts/firebase-auth.js` → `window.PvpFirebaseAuth`)**: login com e-mail/senha, cadastro, recuperação de senha (*forgot password*), login social (Google e GitHub), Firebase Analytics e persistência da sessão do usuário em `localStorage` (`pvp_livre_usuario_v1`).
+3. **Cliente Supabase Direto (`frontend/scripts/supabase-client.js` → `window.PvpNuvem`)**: integração front-end com PostgreSQL, Realtime (`mensagens`, `amizades`), Storage (`avatares`), RPCs e carregamento condicional de `pacotes_operador` via RLS.
 4. **Protocolo Multiplayer Online (`frontend/scripts/script.js`)**: comunicação 1v1 em tempo real via WebSocket utilizando PieSocket.
 
 ---
@@ -17,9 +17,9 @@ Inicialização padrão: `npm --prefix backend start` (ou `npm start` na raiz; p
 - **Rate Limit de Autenticação (`limitadorAuth`)**: aplicado a `POST /api/auth/registrar` e `POST /api/auth/login` (padrão `20` tentativas por janela, via `AUTH_RATE_LIMIT_MAX`).
 - **Hashing de Senhas**: `bcrypt` (10 rounds) em `backend/src/lib/senha.js`; o campo `senhaHash` nunca é retornado pelas respostas da API.
 - **Tokens JWT**: assinados com `JWT_SECRET` (`backend/.env`) e validados pelo middleware `exigirAuth` (`Authorization: Bearer <token>`).
-- **Supabase RLS**: rotas de `perfis`, `ranking`, `amizades`, `mensagens` e `punicoes` aceitam `Authorization: Bearer <supabase_access_token>` opcional para respeitar políticas RLS do Postgres no contexto do usuário autenticado.
+- **Supabase RLS**: rotas de `perfis`, `ranking`, `amizades`, `mensagens` e `punicoes` aceitam `Authorization: Bearer <supabase_access_token>` opcional (`authOpcional`) para respeitar políticas RLS do Postgres no contexto do usuário autenticado.
 
-### 1.2. Endpoints de Saúde, Autenticação e Catálogo Local
+### 1.2. Endpoints de Saúde, Autenticação, Catálogo e Usuários (Supabase/Prisma)
 
 | Método | Rota | Segurança | Descrição |
 | :--- | :--- | :--- | :--- |
@@ -58,9 +58,27 @@ Inicialização padrão: `npm --prefix backend start` (ou `npm start` na raiz; p
 
 ---
 
-## 2. Protocolo Multiplayer Online (WebSocket — `frontend/scripts/script.js`)
+## 2. Cliente Firebase Auth (`frontend/scripts/firebase-auth.js`)
 
-### 2.1. Endpoint de Conexão
+Exposto em `window.PvpFirebaseAuth`, lê as variáveis públicas de `frontend/.env` via `window.__PVP_ENV__` (servido em `/env.js` pelo `dev-server.mjs`) com fallback para a configuração web do projeto `pvp-livre`:
+
+- **Persistência**: ativa `firebase.auth.Auth.Persistence.LOCAL` e sincroniza automaticamente o usuário normalizado (`{ uid, supabaseId, email, nome, identificador, fotoUrl, provedor, emailVerificado, origem, salvoEm }`) na chave `localStorage` `pvp_livre_usuario_v1` — nunca armazenando senhas.
+- **Métodos expostos**:
+  - `entrarComEmail(email, senha)` — `signInWithEmailAndPassword`
+  - `cadastrarComEmail(email, senha, nome)` — `createUserWithEmailAndPassword` + `updateProfile({ displayName })`
+  - `redefinirSenha(email)` — `sendPasswordResetEmail` (*forgot password*)
+  - `entrarComGoogle()` — `GoogleAuthProvider` (`signInWithPopup` com fallback `signInWithRedirect`)
+  - `entrarComGithub()` — `GithubAuthProvider` (`signInWithPopup` com fallback `signInWithRedirect`)
+  - `sair()` — limpa `pvp_livre_usuario_v1` e executa `auth.signOut()`
+  - `obterToken()` — retorna o ID Token JWT do Firebase do usuário atual
+  - `aoMudarEstado(fn)` — registra listener para mudanças em `onAuthStateChanged`
+  - `obterUsuarioLocal()`, `salvarUsuarioLocal(dados)`, `limparUsuarioLocal()` — manipulação direta do cache local de sessão
+
+---
+
+## 3. Protocolo Multiplayer Online (WebSocket — `frontend/scripts/script.js`)
+
+### 3.1. Endpoint de Conexão
 ```text
 wss://free.blr2.piesocket.com/v3/room_<SALA_ID>?api_key=<API_KEY>&notify_self=0
 ```
@@ -68,7 +86,7 @@ wss://free.blr2.piesocket.com/v3/room_<SALA_ID>?api_key=<API_KEY>&notify_self=0
 - `CLUSTER_ID`: `"free.blr2"`
 - `SALA_ID`: código alfanumérico de 4 caracteres (`[A-Z0-9]{4}`).
 
-### 2.2. Fluxo de Handshake e Sincronização
+### 3.2. Fluxo de Handshake e Sincronização
 
 ```mermaid
 sequenceDiagram
@@ -79,10 +97,10 @@ sequenceDiagram
     Host->>WS: Conecta à sala room_XXXX e aguarda em #screen-host-wait
     Client->>WS: Conecta à sala room_XXXX
     loop A cada 500ms até confirm_host
-        Client->>WS: {"tipo":"ready","rivalName":...,"rivalSkin":...,"selo":...}
+        Client->>WS: {"tipo":"ready","rivalName":...,"rivalSkin":...,"rivalEspada":...,"rivalEscudo":...,"selo":...}
         WS-->>Host: ready
     end
-    Host->>WS: {"tipo":"confirm_host","rivalName":...,"rivalSkin":...,"selo":...}
+    Host->>WS: {"tipo":"confirm_host","rivalName":...,"rivalSkin":...,"rivalEspada":...,"rivalEscudo":...,"selo":...}
     Host->>Host: startGame() (x = 300)
     WS-->>Client: confirm_host
     Client->>Client: startGame() (x = 1535)
@@ -92,17 +110,21 @@ sequenceDiagram
     end
 ```
 
-### 2.3. Mensagens JSON
-- **`ready` (Client → Host)**: `{ "tipo": "ready", "rivalName": "...", "rivalSkin": "...", "selo": "..." }`
-- **`confirm_host` (Host → Client)**: `{ "tipo": "confirm_host", "rivalName": "...", "rivalSkin": "...", "selo": "..." }`
+### 3.3. Mensagens JSON
+- **`ready` (Client → Host)**: `{ "tipo": "ready", "rivalName": "...", "rivalSkin": "...", "rivalEspada": "...", "rivalEscudo": "...", "selo": "..." }`
+- **`confirm_host` (Host → Client)**: `{ "tipo": "confirm_host", "rivalName": "...", "rivalSkin": "...", "rivalEspada": "...", "rivalEscudo": "...", "selo": "..." }`
 - **`sync` (Bidirecional)**: `{ "tipo": "sync", "x": 450.5, "y": 777.2, "atacando": true, "direcao": 1, "slotAtivo": 1, "seuHp": 92 }`
 
-### 2.4. Validação de Selo e Falhas
-- O remetente envia `seloEnvio()` (`C.seloToken` quando operador com selo ativo); o receptor valida em `aplicarSeloRival()` comparando com `SELO_TOKEN`.
+### 3.4. Validação de Selo e Falhas
+- O remetente envia `seloEnvio()` (`C.seloToken` quando operador com selo ativo); o receptor valida em `aplicarSeloRival()` comparando com `seloTokenOperador` (carregado exclusivamente do Supabase via RLS).
 - Em `socket.onerror` ou `socket.onclose` antes do fim da partida (`!fim`), executa `encerrarConexao()` e abre `#screen-error`.
 
 ---
 
-## 3. Persistência no Navegador (`localStorage`)
-- **Configurações do cliente (`frontend/scripts/script.js`)**: chave `pvp_livre_v3`.
+## 4. Persistência no Navegador (`localStorage`)
+- **`pvp_livre_v3`** (`frontend/scripts/script.js`): configurações de vídeo, controles, áudio, rede, nick e skin selecionada (sem `operador`/`seloToken`).
+- **`pvp_livre_usuario_v1`** (`frontend/scripts/firebase-auth.js` e `frontend/scripts/script.js`): sessão persistida do usuário logado (`uid`, `supabaseId`, `email`, `nome`, `identificador`, `fotoUrl`, `provedor`, sem senhas).
+- **`pvp_livre_loja_v1`** (`frontend/scripts/moeda.js`): saldo de LâminaCoins, itens desbloqueados e espada/escudo equipados.
+- **`pvp_livre_missoes_v1`** (`frontend/scripts/missoes.js`): progresso das 7 missões e missões já resgatadas.
+- **`pvp_device_id`** (`frontend/scripts/supabase-client.js`): identificador aleatório do dispositivo usado na verificação de punições.
 - **Resgate de códigos (`frontend/scripts/script.js`)**: hash `sha256('pvp|' + CODIGO)` comparado a `CODIGOS_RESGATE`, remoção por sufixo `<OFF` e bloqueio de 15s após 5 erros seguidos.

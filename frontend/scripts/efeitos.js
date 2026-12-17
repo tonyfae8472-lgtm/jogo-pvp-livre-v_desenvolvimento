@@ -125,7 +125,7 @@
         };
 
         el.addEventListener('animationend', encerrar, { once: true });
-        global.setTimeout(encerrar, fallbackMs || 650);
+        global.setTimeout(encerrar, fallbackMs || 1050);
     }
 
     function iniciar() {
@@ -180,7 +180,7 @@
         arco.style.setProperty('--fx-y', paraPctY(cy));
         arco.style.setProperty('--fx-dir', String(dir));
         arco.appendChild(criarRastroSvg(forte));
-        registrarNoTemporario(arco, forte ? 360 : 280);
+        registrarNoTemporario(arco, forte ? 620 : 500);
     }
 
     function propulsaoDash(entidade, tipo) {
@@ -198,14 +198,14 @@
         if (modo !== 'pulo') {
             cone.style.setProperty('--fx-dir', String(dir));
         }
-        registrarNoTemporario(cone, 320);
+        registrarNoTemporario(cone, modo === 'pulo' ? 560 : 520);
 
         if (modo === 'pulo') {
             const anel = document.createElement('div');
             anel.className = 'fx-dash-anel';
             anel.style.setProperty('--fx-x', paraPctX(origemX));
             anel.style.setProperty('--fx-y', paraPctY(baseY));
-            registrarNoTemporario(anel, 320);
+            registrarNoTemporario(anel, 560);
         }
 
         const totalParticulas = 11;
@@ -217,14 +217,14 @@
             const deslocX = origemX + aleatorio(-12, 12);
             const deslocY = baseY + aleatorio(-16, 16);
             const dist = Math.round(aleatorio(55, 135));
-            const dur = aleatorio(0.18, 0.3).toFixed(2) + 's';
+            const dur = aleatorio(0.36, 0.54).toFixed(2) + 's';
 
             p.style.setProperty('--fx-x', paraPctX(deslocX));
             p.style.setProperty('--fx-y', paraPctY(deslocY));
             p.style.setProperty('--rot', angulo.toFixed(1) + 'deg');
             p.style.setProperty('--dist', dist + 'px');
             p.style.setProperty('--dur', dur);
-            registrarNoTemporario(p, 350);
+            registrarNoTemporario(p, 620);
         }
     }
 
@@ -238,7 +238,7 @@
         pulso.className = 'fx-dano-pulso' + (critico ? ' fx-dano-critico' : '');
         pulso.style.setProperty('--fx-x', paraPctX(x));
         pulso.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(pulso, 260);
+        registrarNoTemporario(pulso, 480);
 
         const qtd = critico ? 12 : 8;
         for (let i = 0; i < qtd; i++) {
@@ -253,8 +253,8 @@
             f.style.setProperty('--ang', ang.toFixed(1) + 'deg');
             f.style.setProperty('--dist', dist + 'px');
             f.style.setProperty('--tam', aleatorio(0.75, 1.35).toFixed(2));
-            f.style.setProperty('--dur', aleatorio(0.22, 0.34).toFixed(2) + 's');
-            registrarNoTemporario(f, 380);
+            f.style.setProperty('--dur', aleatorio(0.38, 0.56).toFixed(2) + 's');
+            registrarNoTemporario(f, 640);
         }
     }
 
@@ -267,19 +267,19 @@
         clarao.className = 'fx-clarao-radial';
         clarao.style.setProperty('--fx-x', paraPctX(x));
         clarao.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(clarao, 480);
+        registrarNoTemporario(clarao, 800);
 
         const onda1 = document.createElement('div');
         onda1.className = 'fx-onda-choque';
         onda1.style.setProperty('--fx-x', paraPctX(x));
         onda1.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(onda1, 510);
+        registrarNoTemporario(onda1, 860);
 
         const onda2 = document.createElement('div');
         onda2.className = 'fx-onda-choque-interna';
         onda2.style.setProperty('--fx-x', paraPctX(x));
         onda2.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(onda2, 460);
+        registrarNoTemporario(onda2, 780);
 
         for (let i = 0; i < qtdFaiscas; i++) {
             const faisca = document.createElement('div');
@@ -290,7 +290,7 @@
             const ang = (i / qtdFaiscas) * 360 + aleatorio(-9, 9);
             const dist = Math.round(aleatorio(170, 460));
             const tam = aleatorio(1.0, 2.35).toFixed(2);
-            const dur = aleatorio(0.34, 0.6).toFixed(2) + 's';
+            const dur = aleatorio(0.58, 0.92).toFixed(2) + 's';
 
             faisca.style.setProperty('--fx-x', paraPctX(x));
             faisca.style.setProperty('--fx-y', paraPctY(y));
@@ -298,7 +298,7 @@
             faisca.style.setProperty('--dist', dist + 'px');
             faisca.style.setProperty('--tam', tam);
             faisca.style.setProperty('--dur', dur);
-            registrarNoTemporario(faisca, 660);
+            registrarNoTemporario(faisca, 1000);
         }
     }
 
@@ -326,8 +326,8 @@
 
         if (!reduzido) {
             estado.hitstopInicio = performance.now();
-            estado.hitstopCongelaMs = Number(cfg.congelamentoMs) || 110;
-            estado.hitstopRecuperaMs = Number(cfg.recuperacaoMs) || 290;
+            estado.hitstopCongelaMs = Number(cfg.congelamentoMs) || 160;
+            estado.hitstopRecuperaMs = Number(cfg.recuperacaoMs) || 420;
             estado.hitstopEscalaMin = limitar(Number(cfg.escalaMinima) || 0.08, 0.05, 0.6);
 
             estado.camada.classList.remove('fx-hitstop-pulso');
@@ -338,7 +338,8 @@
         if (cfg.tremor === false || reduzido) return;
 
         const alvos = [estado.canvas, estado.camada];
-        const atrasoShake = Math.min(estado.hitstopCongelaMs || 110, 125);
+        const atrasoShake = Math.min(estado.hitstopCongelaMs || 160, 180);
+        const duracaoShakeMs = cfg.forte !== false ? 600 : 480;
         global.clearTimeout(estado.shakeTimer);
 
         estado.shakeTimer = global.setTimeout(() => {
@@ -346,7 +347,7 @@
             estado.shakeTimer = global.setTimeout(() => {
                 removerClasseShake(alvos);
                 if (estado.camada) estado.camada.classList.remove('fx-hitstop-pulso');
-            }, 410);
+            }, duracaoShakeMs);
         }, atrasoShake);
     }
 
