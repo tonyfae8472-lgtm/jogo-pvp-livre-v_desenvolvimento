@@ -1,0 +1,425 @@
+/* =====================================================================
+   PvP Livre — Adaptação Responsiva Completa para Celular (Nível App/PC)
+   Ativada via data-mobile="1", data-orientacao, data-compacto e
+   data-teclado-aberto sem alterar o layout clássico no Desktop.
+   ===================================================================== */
+
+/* Previne zoom automático no iOS Safari em campos de texto sem quebrar sliders */
+#game-container[data-mobile="1"] input[type="text"],
+#game-container[data-mobile="1"] input[type="email"],
+#game-container[data-mobile="1"] input[type="password"],
+#game-container[data-mobile="1"] input[type="number"],
+#game-container[data-mobile="1"] select {
+    font-size: max(16px, calc(var(--ui) * 1.02));
+    min-height: 44px;
+}
+
+#game-container[data-mobile="1"] input[type="range"]::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
+}
+
+#game-container[data-mobile="1"] input[type="range"]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+}
+
+#game-container[data-mobile="1"] #toast {
+    bottom: calc(6% + var(--sab));
+    max-width: min(92%, 440px);
+}
+
+/* ---------- Clearance do topo no Menu Principal e Loja ---------- */
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-main,
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-loja {
+    padding-top: calc(var(--ui) * 6.3 + var(--sat));
+}
+
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-main,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] #screen-loja {
+    padding-top: calc(var(--ui) * 3.7 + var(--sat));
+}
+
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .moeda-nome,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .missoes-rotulo {
+    display: none;
+}
+
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .btn-suporte-ia,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .btn-tela-cheia {
+    top: calc(var(--ui) * 3.2 + var(--sat));
+}
+
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .btn-suporte-ia {
+    padding: calc(var(--ui) * 0.32) calc(var(--ui) * 0.68);
+    font-size: calc(var(--ui) * 0.84);
+}
+
+/* ---------- Retrato Mobile: Menus, Botões, Inputs e Navegação ---------- */
+#game-container[data-mobile="1"][data-orientacao="retrato"] .screen > button,
+#game-container[data-mobile="1"][data-orientacao="retrato"] .screen > .btn-back,
+#game-container[data-mobile="1"][data-orientacao="retrato"] .screen > .btn-cancel-online {
+    width: min(340px, 100%);
+    min-width: 0;
+    min-height: 46px;
+    padding: calc(var(--ui) * 0.68) calc(var(--ui) * 1.1);
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] #conta-barra {
+    width: min(340px, 100%);
+    justify-content: center;
+    min-height: 42px;
+    padding: 6px 12px;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .menu-social-grupo {
+    width: min(340px, 100%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: calc(var(--ui) * 0.22) 0;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .menu-social-grupo button {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    min-height: 44px;
+    padding: calc(var(--ui) * 0.45) 4px;
+    font-size: calc(var(--ui) * 0.78);
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .grupo-btn:not(.menu-social-grupo) {
+    width: min(360px, 100%);
+    gap: 8px;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .grupo-btn:not(.menu-social-grupo) button {
+    flex: 1 1 140px;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-name input,
+#game-container[data-mobile="1"][data-orientacao="retrato"] #screen-codigo input {
+    width: min(340px, 100%);
+}
+
+/* ---------- Paisagem Compacto: Menus cabendo confortável sem rolagem longa ---------- */
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] h1 {
+    font-size: calc(var(--ui) * 1.75);
+    margin-bottom: calc(var(--ui) * 0.4);
+}
+
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .screen > button,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .screen > .btn-back,
+#game-container[data-mobile="1"][data-orientacao="paisagem"][data-compacto="1"] .screen > .btn-cancel-online {
+    min-width: min(270px, 46vw);
+    min-height: 40px;
+    padding: calc(var(--ui) * 0.48) calc(var(--ui) * 1.0);
+    margin: calc(var(--ui) * 0.16);
+}
+
+/* ---------- Teclado Virtual Aberto ---------- */
+#game-container[data-mobile="1"][data-teclado-aberto="1"] .screen {
+    padding-top: calc(var(--ui) * 0.65 + var(--sat)) !important;
+    padding-bottom: calc(var(--ui) * 0.65 + var(--sab));
+}
+
+#game-container[data-mobile="1"][data-teclado-aberto="1"] h1 {
+    font-size: calc(var(--ui) * 1.4);
+    margin-bottom: calc(var(--ui) * 0.35);
+}
+
+#game-container[data-mobile="1"][data-teclado-aberto="1"] .chat-regras {
+    display: none;
+}
+
+/* ---------- Loja: Abas fixas e Cards Fluidos ---------- */
+#game-container[data-mobile="1"] .loja-abas {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    width: min(560px, 100%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 0;
+    background: rgba(5, 8, 14, 0.92);
+    border-radius: 0 0 12px 12px;
+}
+
+#game-container[data-mobile="1"] .loja-aba {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    min-height: 42px;
+    padding: calc(var(--ui) * 0.42) 4px;
+    font-size: calc(var(--ui) * 0.8);
+}
+
+#game-container[data-mobile="1"] .loja-paineis {
+    width: min(760px, 100%);
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+#game-container[data-mobile="1"][data-orientacao="paisagem"] .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+#game-container[data-mobile="1"] .btn-skin,
+#game-container[data-mobile="1"] .loja-item {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.48) calc(var(--ui) * 0.42) calc(var(--ui) * 0.62);
+}
+
+#game-container[data-mobile="1"] .btn-skin canvas {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 380 / 320;
+}
+
+#game-container[data-mobile="1"] .item-canvas {
+    width: 76%;
+    max-width: 118px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+}
+
+#game-container[data-mobile="1"] .skin-nome,
+#game-container[data-mobile="1"] .skin-tag {
+    line-height: 1.25;
+}
+
+@media (max-width: 340px) {
+    #game-container[data-mobile="1"][data-orientacao="retrato"] .skin-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Configurações ---------- */
+#game-container[data-mobile="1"] #cfg-abas {
+    width: 100%;
+    max-width: 660px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    padding: 6px 4px;
+}
+
+#game-container[data-mobile="1"] .tab {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: calc(var(--ui) * 0.78);
+}
+
+#game-container[data-mobile="1"] #cfg-corpo {
+    width: 100%;
+    max-width: 660px;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .linha {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: calc(var(--ui) * 0.48) 0;
+}
+
+#game-container[data-mobile="1"] .ctl {
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+#game-container[data-mobile="1"] .ctl select,
+#game-container[data-mobile="1"] .ctl button {
+    min-width: calc(var(--ui) * 7.6);
+    min-height: 38px;
+}
+
+#game-container[data-mobile="1"] input[type="range"] {
+    width: min(145px, 38vw);
+}
+
+/* ---------- Missões ---------- */
+#game-container[data-mobile="1"] .painel-missoes {
+    padding: calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));
+}
+
+#game-container[data-mobile="1"] .missoes-caixa {
+    width: 100%;
+    max-width: 660px;
+    height: 100%;
+    max-height: 94%;
+    padding: calc(var(--ui) * 0.75);
+}
+
+#game-container[data-mobile="1"] .btn-fechar-missoes {
+    min-width: 38px;
+    min-height: 38px;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .missao-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .missao-acoes {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+#game-container[data-mobile="1"] .btn-resgatar-missao {
+    min-height: 40px;
+    padding: 8px 14px;
+}
+
+/* ---------- Conta, Idade, Ranking, Amigos, Chat e Punição ---------- */
+#game-container[data-mobile="1"] .nuvem-card,
+#game-container[data-mobile="1"] .nuvem-msg,
+#game-container[data-mobile="1"] .ranking-podio,
+#game-container[data-mobile="1"] .ranking-lista,
+#game-container[data-mobile="1"] .amigos-lista {
+    width: 100%;
+    max-width: 640px;
+}
+
+#game-container[data-mobile="1"] .conta-abas,
+#game-container[data-mobile="1"] .amigos-abas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    max-width: 640px;
+}
+
+#game-container[data-mobile="1"] .conta-aba,
+#game-container[data-mobile="1"] .amigos-aba {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 6px 4px;
+    font-size: calc(var(--ui) * 0.74);
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .btn-social {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+    min-height: 44px;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .conta-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .ranking-podio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+@media (max-width: 340px) {
+    #game-container[data-mobile="1"][data-orientacao="retrato"] .ranking-podio {
+        grid-template-columns: 1fr;
+    }
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .amigo-card {
+    flex-wrap: wrap;
+}
+
+#game-container[data-mobile="1"][data-orientacao="retrato"] .amigo-acoes {
+    width: 100%;
+    justify-content: flex-end;
+}
+
+#game-container[data-mobile="1"] .amigo-acoes button,
+#game-container[data-mobile="1"] .amigos-busca-linha button {
+    min-height: 40px;
+}
+
+#game-container[data-mobile="1"] .painel-chat {
+    padding: var(--sat) var(--sar) var(--sab) var(--sal);
+}
+
+#game-container[data-mobile="1"] .chat-caixa {
+    width: 100%;
+    max-width: 680px;
+    height: 100%;
+    max-height: none;
+    border-radius: 10px;
+}
+
+#game-container[data-mobile="1"] .chat-form input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#game-container[data-mobile="1"] .chat-form button {
+    min-width: 82px;
+    min-height: 44px;
+}
+
+/* ---------- Modal Suporte 24h (IA) ---------- */
+#game-container[data-mobile="1"] .painel-suporte {
+    padding: var(--sat) var(--sar) var(--sab) var(--sal);
+}
+
+#game-container[data-mobile="1"] .suporte-modal-caixa {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+}
+
+#game-container[data-mobile="1"] .suporte-modal-cabecalho {
+    padding: 8px 12px;
+}
+
+#game-container[data-mobile="1"] .suporte-btn-fechar {
+    min-width: 38px;
+    min-height: 38px;
+}
+
+/* ---------- HUD e Controles In-Game Mobile ---------- */
+#game-container[data-mobile="1"][data-compacto="1"] .player-info {
+    padding: calc(var(--ui) * 0.35) calc(var(--ui) * 0.5);
+    border-radius: 10px;
+}
+
+#game-container[data-mobile="1"][data-compacto="1"] .slot {
+    width: calc(var(--ui) * 2.0);
+    height: calc(var(--ui) * 2.0);
+}
+
+#game-container[data-mobile="1"] #btn-pausa {
+    min-width: 38px;
+    min-height: 38px;
+    width: calc(var(--ui) * 2.55);
+    height: calc(var(--ui) * 2.55);
+}
+
+#game-container[data-mobile="1"] #btn-tela-cheia {
+    min-width: 34px;
+    min-height: 34px;
+}

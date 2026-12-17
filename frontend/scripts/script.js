@@ -82,10 +82,10 @@ const CFG_PADRAO = {
   modoControle:"auto",
   teclas:{left:"KeyA",right:"KeyD",jump:"Space",swap:"KeyQ",atacar:"KeyJ"},
   mouseAtaque:true,
-  toque:{ tamanho:140, opacidade:.5, vibrar:true, botaoAtaque:false, toqueAtaca:true,
-    pos:{ left:{left:"4%",bottom:"6%"}, right:{left:"21%",bottom:"6%"},
-          jump:{right:"4%",bottom:"6%"}, swap:{right:"21%",bottom:"6%"},
-          atacar:{right:"12%",bottom:"36%"} } },
+  toque:{ tamanho:140, opacidade:.5, vibrar:true, botaoAtaque:true, toqueAtaca:true,
+    pos:{ left:{left:"3.5%",bottom:"7%"}, right:{left:"17%",bottom:"7%"},
+          atacar:{right:"3.5%",bottom:"7%"}, jump:{right:"17%",bottom:"11%"},
+          swap:{right:"11%",bottom:"34%"} } },
   video:{ preset:"auto", resolucao:.88, fps:60, mostrarFps:false, clima:"auto",
     bloom:true, grao:true, vinheta:true, sombras:"suave", particulas:1,
     chuva:true, nevoa:true, raiosLuz:true, nuvens:true,
@@ -356,13 +356,47 @@ function aplicarSuavizacao(){
     ctx.imageSmoothingQuality='high';
 }
 
+const ehCelular = (window.matchMedia && matchMedia('(any-pointer: coarse)').matches)
+               || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const elsSoCelular=[], elsSoOperador=[];
+
+function suporteTelaCheia(){
+    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+function estaEmTelaCheia(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+function atualizarBotaoTelaCheia(){
+    const btn=$('btn-tela-cheia'); if(!btn) return;
+    const visivel=(ehCelular||usarToque()) && suporteTelaCheia() && (telaAtual==='screen-main'||telaAtual==='game');
+    btn.classList.toggle('hidden',!visivel);
+    const ativo=estaEmTelaCheia();
+    btn.classList.toggle('ativo',ativo);
+    btn.textContent=ativo?'✕':'⛶';
+    btn.title=ativo?'Sair da tela cheia':'Tela cheia';
+}
 function aplicarLayout(){
-    const vw=Math.round(window.innerWidth), vh=Math.round(window.innerHeight);
-    const girar = usarToque() && vh>vw;
+    const vv=window.visualViewport;
+    const vw=Math.round(vv?vv.width:window.innerWidth);
+    const vh=Math.round(vv?vv.height:window.innerHeight);
+    const telaCombate=(typeof modoEdicao!=='undefined'&&modoEdicao)||(typeof telaAtual!=='undefined'&&telaAtual==='game');
+    const usarT=typeof usarToque==='function'?usarToque():false;
+    const girar=usarT && telaCombate && vh>vw;
+
     container.style.width =(girar?vh:vw)+'px';
     container.style.height=(girar?vw:vh)+'px';
+    if(vv && !girar){
+        container.style.left=Math.round(vv.offsetLeft + vw/2)+'px';
+        container.style.top =Math.round(vv.offsetTop  + vh/2)+'px';
+    } else {
+        container.style.left='50%';
+        container.style.top ='50%';
+    }
     container.style.transform='translate(-50%,-50%)'+(girar?' rotate(90deg)':'');
     container.dataset.girado = girar?'1':'0';
+    container.dataset.mobile = (ehCelular||usarT||Math.min(vw,vh)<=560)?'1':'0';
+    container.dataset.tecladoAberto = (vv && (window.innerHeight - vv.height) > 140)?'1':'0';
+    container.dataset.tela = typeof telaAtual!=='undefined'?telaAtual:'screen-main';
     redimensionar();
 }
 function redimensionar(){
@@ -380,9 +414,18 @@ function redimensionar(){
     container.style.setProperty('--jy',Math.round((ch-ih)/2)+'px');
     container.style.setProperty('--jw',Math.round(iw)+'px');
     container.style.setProperty('--jh',Math.round(ih)+'px');
-    container.style.setProperty('--ui',clamp(ch/40,10.5,20).toFixed(2)+'px');
+
+    const retrato=ch>cw;
+    container.dataset.orientacao=retrato?'retrato':'paisagem';
+    container.dataset.compacto=(ch<=500||cw<=480)?'1':'0';
+    const ui = retrato
+        ? clamp(Math.min(cw/26.5, ch/46), 12.5, 16.5)
+        : (ch<=500 ? clamp(Math.min(ch/29, cw/56), 11.8, 15.5) : clamp(ch/40, 13, 20));
+    container.style.setProperty('--ui',ui.toFixed(2)+'px');
     atualizarEscala();
     if(window.PvpEfeitos) PvpEfeitos.atualizarDimensoes();
+    if(typeof aplicarEstiloBotoes==='function') aplicarEstiloBotoes();
+    atualizarBotaoTelaCheia();
 }
 function atualizarEscala(forcar){
     const fit=Math.min(canvas.width/V_WIDTH, canvas.height/V_HEIGHT);
@@ -391,8 +434,15 @@ function atualizarEscala(forcar){
     if(forcar||Math.abs(e-ESC)>1e-6||!buf){ ESC=e; criarCamadas(); }
 }
 let tempoResize=null;
-window.addEventListener('resize',()=>{ clearTimeout(tempoResize); tempoResize=setTimeout(aplicarLayout,120); });
-window.addEventListener('orientationchange',()=>{ clearTimeout(tempoResize); tempoResize=setTimeout(aplicarLayout,220); });
+window.addEventListener('resize',()=>{ clearTimeout(tempoResize); tempoResize=setTimeout(aplicarLayout,100); });
+window.addEventListener('orientationchange',()=>{ clearTimeout(tempoResize); tempoResize=setTimeout(aplicarLayout,200); });
+if(window.visualViewport){
+    const aoMudarVV=()=>{ clearTimeout(tempoResize); tempoResize=setTimeout(aplicarLayout,70); };
+    window.visualViewport.addEventListener('resize',aoMudarVV);
+    window.visualViewport.addEventListener('scroll',aoMudarVV);
+}
+document.addEventListener('fullscreenchange',atualizarBotaoTelaCheia);
+document.addEventListener('webkitfullscreenchange',atualizarBotaoTelaCheia);
 
 /* ==================================================================
    CLIMA / ATMOSFERA
@@ -1739,7 +1789,9 @@ function trocarEntrada(nova){
 function showScreen(id){
     if(contaBloqueada && id!=='screen-punicao') id='screen-punicao';
     else if(!contaBloqueada && idadeObrigatoria && id!=='screen-idade' && id!=='screen-punicao') id='screen-idade';
+    const telaAnterior=telaAtual;
     telaAtual=id;
+    container.dataset.tela=id;
     document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
     const hud=$('hud'), ctr=$('mobile-controls'), pb=$('btn-pausa');
     if(id!=='game'){
@@ -1756,6 +1808,13 @@ function showScreen(id){
     $('fps').classList.toggle('hidden',!C.video.mostrarFps);
     if(window.LaminaCoin) LaminaCoin.mostrar(id==='screen-main'||id==='screen-loja');
     if(window.Missoes) Missoes.mostrar(id==='screen-main'||id==='screen-loja');
+    const mostrarSuporte=(id==='screen-main'||id==='screen-loja');
+    if($('btn-suporte-ia')) $('btn-suporte-ia').classList.toggle('hidden',!mostrarSuporte);
+    if(!mostrarSuporte&&$('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){
+        if(typeof fecharSuporteIA==='function') fecharSuporteIA();
+    }
+    if((telaAnterior==='game')!==(id==='game')) aplicarLayout();
+    else atualizarBotaoTelaCheia();
     if(typeof atualizarContaBarra==='function') atualizarContaBarra();
 }
 let toastT=null;
@@ -2332,12 +2391,27 @@ const bLeft=$('btn-left'), bRight=$('btn-right'), bJump=$('btn-jump'),
 const botoesToque=[bLeft,bRight,bJump,bSwap,bAtk];
 const CHAVE_BOTAO={ 'btn-left':'left','btn-right':'right','btn-jump':'jump','btn-swap':'swap','btn-atacar':'atacar' };
 
+function obterTamanhoBotaoEfetivo(){
+    const ch=container.clientHeight||window.innerHeight||620;
+    const cw=container.clientWidth||window.innerWidth||1000;
+    const fator=clamp(Math.min(ch/620, cw/980), 0.52, 1.05);
+    return Math.round(clamp(C.toque.tamanho*fator, 54, 156));
+}
+
 function aplicarEstiloBotoes(){
-    const tam=C.toque.tamanho+'px';
+    const baseTam=obterTamanhoBotaoEfetivo();
     botoesToque.forEach(b=>{
+        const ehAtaque=b.id==='btn-atacar';
+        const ehPulo=b.id==='btn-jump';
+        const ehTroca=b.id==='btn-swap';
+        const tamNum=ehAtaque?Math.round(baseTam*1.12):(ehTroca?Math.round(baseTam*0.88):baseTam);
+        const tam=tamNum+'px';
         b.style.width=tam; b.style.height=tam;
         b.style.opacity=modoEdicao?1:C.toque.opacidade;
-        b.style.fontSize=(C.toque.tamanho*.28)+'px';
+        b.style.fontSize=Math.round(tamNum*.3)+'px';
+        b.classList.toggle('mobile-btn-acao',ehAtaque);
+        b.classList.toggle('mobile-btn-pulo',ehPulo);
+        b.classList.toggle('mobile-btn-troca',ehTroca);
         const p=C.toque.pos[CHAVE_BOTAO[b.id]]||{};
         b.style.left  = p.left   || 'auto';
         b.style.right = p.right  || 'auto';
@@ -2349,6 +2423,51 @@ function aplicarEstiloBotoes(){
 function restaurarPosicoes(){
     C.toque.pos=JSON.parse(JSON.stringify(CFG_PADRAO.toque.pos));
     aplicarEstiloBotoes(); salvar(); toast('Posições restauradas.');
+}
+
+let dpadPointerId=null;
+function atualizarDpadPorPonto(clientX,clientY){
+    const rL=bLeft.getBoundingClientRect(), rR=bRight.getBoundingClientRect();
+    const girado=container.dataset.girado==='1';
+    const cL=girado?(rL.top+rL.height/2):(rL.left+rL.width/2);
+    const cR=girado?(rR.top+rR.height/2):(rR.left+rR.width/2);
+    const meio=(cL+cR)/2;
+    const coord=girado?clientY:clientX;
+    const irEsq=cL<=cR ? coord<meio : coord>meio;
+    inputs.left=irEsq; inputs.right=!irEsq;
+    bLeft.classList.toggle('press',irEsq);
+    bRight.classList.toggle('press',!irEsq);
+}
+function encerrarDpad(){
+    dpadPointerId=null;
+    inputs.left=false; inputs.right=false;
+    bLeft.classList.remove('press');
+    bRight.classList.remove('press');
+}
+function ligarDpad(el,direcao){
+    el.addEventListener('pointerdown',e=>{
+        e.preventDefault();
+        if(e.pointerType==='touch') trocarEntrada('toque');
+        if(modoEdicao){ arrastando=el; try{el.setPointerCapture(e.pointerId);}catch(err){} return; }
+        dpadPointerId=e.pointerId;
+        initAudio();
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        if(direcao==='left'){ inputs.left=true; inputs.right=false; bLeft.classList.add('press'); bRight.classList.remove('press'); }
+        else                { inputs.right=true; inputs.left=false; bRight.classList.add('press'); bLeft.classList.remove('press'); }
+    });
+    const moverDpad=e=>{
+        if(modoEdicao||dpadPointerId===null||e.pointerId!==dpadPointerId) return;
+        e.preventDefault();
+        atualizarDpadPorPonto(e.clientX,e.clientY);
+    };
+    const soltarDpad=e=>{
+        if(modoEdicao){ arrastando=null; return; }
+        if(dpadPointerId===null||e.pointerId===dpadPointerId) encerrarDpad();
+    };
+    el.addEventListener('pointermove',moverDpad);
+    el.addEventListener('pointerup',soltarDpad);
+    el.addEventListener('pointercancel',soltarDpad);
+    el.addEventListener('lostpointercapture',soltarDpad);
 }
 
 function ligarBotao(el,aoPressionar,aoSoltar){
@@ -2370,11 +2489,36 @@ function ligarBotao(el,aoPressionar,aoSoltar){
     el.addEventListener('pointercancel',soltar);
     el.addEventListener('lostpointercapture',soltar);
 }
-ligarBotao(bLeft ,()=>inputs.left=true ,()=>inputs.left=false);
-ligarBotao(bRight,()=>inputs.right=true,()=>inputs.right=false);
+ligarDpad(bLeft,'left');
+ligarDpad(bRight,'right');
 ligarBotao(bJump ,()=>inputs.jump=true ,()=>inputs.jump=false);
 ligarBotao(bSwap ,()=>{ if(emPartida&&!pausado) swapSlot(); });
 ligarBotao(bAtk  ,()=>{ if(emPartida&&!pausado) executarAtaque(jogador); });
+
+if($('p1-s1')) $('p1-s1').addEventListener('pointerdown',e=>{
+    e.stopPropagation();
+    if(emPartida&&!pausado&&jogador.slotAtivo!==1){ initAudio(); swapSlot(); }
+});
+if($('p1-s2')) $('p1-s2').addEventListener('pointerdown',e=>{
+    e.stopPropagation();
+    if(emPartida&&!pausado&&jogador.slotAtivo!==2){ initAudio(); swapSlot(); }
+});
+if($('btn-tela-cheia')) $('btn-tela-cheia').addEventListener('click',async()=>{
+    initAudio(); somClique();
+    try{
+        if(!estaEmTelaCheia()){
+            if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+            else if(document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();
+            if(telaAtual==='game'&&screen.orientation&&screen.orientation.lock){
+                screen.orientation.lock('landscape').catch(()=>{});
+            }
+        } else {
+            if(document.exitFullscreen) await document.exitFullscreen();
+            else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+    }catch(err){}
+    setTimeout(aplicarLayout,80);
+});
 
 /* arrastar botões no modo de edição */
 let arrastando=null;
@@ -2399,6 +2543,7 @@ function entrarEdicao(){
     modoEdicao=true; arrastando=null;
     inputs.left=inputs.right=inputs.jump=false;
     $('screen-config').classList.add('hidden');
+    aplicarLayout();
     $('mobile-controls').classList.remove('hidden');
     $('btn-edit-done').classList.remove('hidden');
     bAtk.classList.toggle('hidden',!C.toque.botaoAtaque);
@@ -2410,7 +2555,7 @@ $('btn-edit-done').addEventListener('click',()=>{
     $('btn-edit-done').classList.add('hidden');
     $('mobile-controls').classList.add('hidden');
     botoesToque.forEach(b=>b.classList.remove('editando'));
-    salvar(); aplicarEstiloBotoes();
+    salvar(); aplicarLayout(); aplicarEstiloBotoes();
     showScreen('screen-config');
     toast('Layout salvo.');
 });
@@ -2442,6 +2587,7 @@ window.addEventListener('keydown',e=>{
     }
     trocarEntrada('teclado');
     if(e.code==='Escape'){
+        if($('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){ if(typeof fecharSuporteIA==='function') fecharSuporteIA(); return; }
         if($('painel-chat')&&!$('painel-chat').classList.contains('hidden')){ if(typeof fecharChat==='function') fecharChat(); return; }
         if(telaAtual==='screen-punicao') return;
         if(telaAtual==='screen-idade'&&idadeObrigatoria) return;
@@ -2469,7 +2615,7 @@ window.addEventListener('pointerdown',e=>{
     if(modoEdicao) return;
     if(e.pointerType==='touch') trocarEntrada('toque');
     const alvo=e.target;
-    if(alvo&&alvo.closest&&(alvo.closest('.mobile-btn')||alvo.closest('button')||
+    if(alvo&&alvo.closest&&(alvo.closest('.mobile-btn')||alvo.closest('button')||alvo.closest('.slot')||
        alvo.tagName==='INPUT'||alvo.tagName==='SELECT')) return;
     if(telaAtual!=='game') return;
     initAudio();
@@ -2641,10 +2787,7 @@ function trocarAba(id){
 }
 function sincronizarUI(){ sincronizadores.forEach(f=>f()); }
 
-/* Opções dos botões na tela: só aparecem em celular/tablet (tela de toque) */
-const ehCelular = (window.matchMedia && matchMedia('(any-pointer: coarse)').matches)
-               || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-const elsSoCelular=[], elsSoOperador=[];
+/* Opções dos botões na tela movidas para cima em celular dentro de construirConfig() */
 function atualizarOperador(){
     const on=C.operador===true && operadorPacoteAtivo;
     document.querySelectorAll('[data-operador-injetado="1"]').forEach(card=>card.classList.toggle('hidden',!on));
@@ -2773,7 +2916,14 @@ function construirConfig(){
         p.className='painel'+(i?' hidden':''); p.id='painel-'+id;
         corpo.appendChild(p);
     });
-    OPC.forEach(o=>{
+    const opcoesOrdenadas=ehCelular?(()=>{
+        const moveis=OPC.filter(o=>o.a==='controles'&&o.m);
+        const resto=OPC.filter(o=>!(o.a==='controles'&&o.m));
+        const idxTeclado=resto.findIndex(o=>o.a==='controles'&&o.t==='sec'&&o.r==='Teclado');
+        if(idxTeclado>=0) resto.splice(idxTeclado,0,...moveis);
+        return resto;
+    })():OPC;
+    opcoesOrdenadas.forEach(o=>{
         const p=$('painel-'+o.a); if(!p) return;
         if(o.t==='sec'){ const h=document.createElement('div'); h.className='sec'; h.textContent=o.r; p.appendChild(h); if(o.m) elsSoCelular.push(h); return; }
         if(o.t==='txt'){ const h=document.createElement('div'); h.className='dica'; h.textContent=o.r; p.appendChild(h); return; }
@@ -4319,6 +4469,29 @@ if($('btn-fechar-chat')) $('btn-fechar-chat').addEventListener('click', fecharCh
 if($('painel-chat')){
     $('painel-chat').addEventListener('click',e=>{ if(e.target===$('painel-chat')) fecharChat(); });
 }
+
+function abrirSuporteIA(){
+    const painel=$('painel-suporte-ia'), iframe=$('iframe-suporte-ia');
+    if(!painel) return;
+    if(iframe&&(!iframe.getAttribute('src')||iframe.getAttribute('src')==='about:blank')){
+        iframe.setAttribute('src','../chat/suporte.html');
+    }
+    painel.classList.remove('hidden');
+}
+
+function fecharSuporteIA(){
+    const painel=$('painel-suporte-ia');
+    if(painel) painel.classList.add('hidden');
+}
+
+if($('btn-suporte-ia')) $('btn-suporte-ia').addEventListener('click',()=>{ somClique(); abrirSuporteIA(); });
+if($('btn-fechar-suporte')) $('btn-fechar-suporte').addEventListener('click',()=>{ somClique(); fecharSuporteIA(); });
+if($('painel-suporte-ia')){
+    $('painel-suporte-ia').addEventListener('click',e=>{ if(e.target===$('painel-suporte-ia')) fecharSuporteIA(); });
+}
+window.addEventListener('message',e=>{
+    if(e&&e.data&&e.data.tipo==='pvp_fechar_suporte') fecharSuporteIA();
+});
 
 if($('chat-form')){
     $('chat-form').addEventListener('submit', async e=>{

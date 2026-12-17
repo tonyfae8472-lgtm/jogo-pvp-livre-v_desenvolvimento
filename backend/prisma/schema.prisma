@@ -37,6 +37,7 @@ model Perfil {
   mensagensEnviadas   Mensagem[]       @relation("Remetente")
   mensagensRecebidas  Mensagem[]       @relation("DestinatarioMensagem")
   entregasRanking     EntregaRanking[]
+  cotasSuporteIa      SuporteIaCota[]
 
   @@index([pontuacao(sort: Desc), criadoEm(sort: Asc)], map: "perfis_ranking_idx")
   @@map("perfis")
@@ -165,4 +166,45 @@ model PacoteOperador {
   atualizadoEm   DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 
   @@map("pacotes_operador")
+}
+
+model SuporteIaCota {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chaveJogador   String   @unique @map("chave_jogador")
+  userId         String?  @map("user_id") @db.Uuid
+  firebaseUid    String?  @map("firebase_uid")
+  deviceId       String?  @map("device_id")
+  ipHash         String?  @map("ip_hash")
+  tokensDia      Int      @default(0) @map("tokens_dia")
+  tokensSemana   Int      @default(0) @map("tokens_semana")
+  diaReferencia  DateTime @default(dbgenerated("((now() AT TIME ZONE 'America/Sao_Paulo'::text))::date")) @map("dia_referencia") @db.Date
+  semanaInicio   DateTime @default(dbgenerated("((now() AT TIME ZONE 'America/Sao_Paulo'::text))::date")) @map("semana_inicio") @db.Date
+  totalConsumido BigInt   @default(0) @map("total_consumido")
+  totalMensagens Int      @default(0) @map("total_mensagens")
+  criadoEm       DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm   DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  logs   SuporteIaLog[]
+
+  @@index([firebaseUid], map: "suporte_ia_cotas_firebase_idx")
+  @@index([userId], map: "suporte_ia_cotas_user_idx")
+  @@index([deviceId], map: "suporte_ia_cotas_device_idx")
+  @@index([ipHash], map: "suporte_ia_cotas_ip_idx")
+  @@map("suporte_ia_cotas")
+}
+
+model SuporteIaLog {
+  id               BigInt   @id @default(autoincrement())
+  cotaId           String   @map("cota_id") @db.Uuid
+  chaveJogador     String   @map("chave_jogador")
+  tokensGastos     Int      @map("tokens_gastos")
+  tokensDiaApos    Int      @map("tokens_dia_apos")
+  tokensSemanaApos Int      @map("tokens_semana_apos")
+  criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  cota SuporteIaCota @relation(fields: [cotaId], references: [id], onDelete: Cascade)
+
+  @@index([cotaId, criadoEm(sort: Desc)], map: "suporte_ia_logs_cota_idx")
+  @@map("suporte_ia_logs")
 }

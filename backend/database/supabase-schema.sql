@@ -384,6 +384,44 @@ create policy pacotes_operador_select on public.pacotes_operador
   );
 
 -- ---------------------------------------------------------------------
+-- 10. SUPORTE IA 24H — COTAS ANTI-BURLA (10.000/dia e 100.000/semana)
+-- ---------------------------------------------------------------------
+create table if not exists public.suporte_ia_cotas (
+  id              uuid primary key default gen_random_uuid(),
+  chave_jogador   text not null unique,
+  user_id         uuid references public.perfis(id) on delete set null,
+  firebase_uid    text,
+  device_id       text,
+  ip_hash         text,
+  tokens_dia      int not null default 0 check (tokens_dia >= 0),
+  tokens_semana   int not null default 0 check (tokens_semana >= 0),
+  dia_referencia  date not null default ((now() at time zone 'America/Sao_Paulo')::date),
+  semana_inicio   date not null default ((now() at time zone 'America/Sao_Paulo')::date),
+  total_consumido bigint not null default 0 check (total_consumido >= 0),
+  total_mensagens int not null default 0 check (total_mensagens >= 0),
+  criado_em       timestamptz not null default now(),
+  atualizado_em   timestamptz not null default now()
+);
+create index if not exists suporte_ia_cotas_firebase_idx on public.suporte_ia_cotas (firebase_uid);
+create index if not exists suporte_ia_cotas_user_idx on public.suporte_ia_cotas (user_id);
+create index if not exists suporte_ia_cotas_device_idx on public.suporte_ia_cotas (device_id);
+create index if not exists suporte_ia_cotas_ip_idx on public.suporte_ia_cotas (ip_hash);
+
+create table if not exists public.suporte_ia_logs (
+  id                 bigserial primary key,
+  cota_id            uuid not null references public.suporte_ia_cotas(id) on delete cascade,
+  chave_jogador      text not null,
+  tokens_gastos      int not null check (tokens_gastos > 0),
+  tokens_dia_apos    int not null,
+  tokens_semana_apos int not null,
+  criado_em          timestamptz not null default now()
+);
+create index if not exists suporte_ia_logs_cota_idx on public.suporte_ia_logs (cota_id, criado_em desc);
+
+alter table public.suporte_ia_cotas enable row level security;
+alter table public.suporte_ia_logs enable row level security;
+
+-- ---------------------------------------------------------------------
 -- EXEMPLOS DE PUNIÇÃO (execute à parte quando precisar):
 --   insert into punicoes (user_id, tipo, motivo) values ('UUID', 'banido', 'Uso de trapaça');
 --   insert into punicoes (ip, tipo, motivo, expira_em) values ('200.1.2.3','suspenso','Ofensas', now() + interval '3 days');

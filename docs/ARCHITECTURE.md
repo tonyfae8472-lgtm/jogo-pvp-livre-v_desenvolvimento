@@ -16,7 +16,7 @@ curso-js.prisma/
 │   ├── prisma/
 │   │   ├── schema.prisma         # Modelos Prisma ORM mapeados para o PostgreSQL do Supabase
 │   │   ├── seed.js               # Seed idempotente (catálogo, recompensas e usuário inicial)
-│   │   └── migrations/           # 4 migrations SQL aplicadas no Supabase
+│   │   └── migrations/           # 5 migrations SQL aplicadas no Supabase (inclui suporte_ia_cotas)
 │   ├── database/
 │   │   └── supabase-schema.sql   # DDL completo de referência para o Supabase (inclui RLS e Storage)
 │   ├── tests/
@@ -40,8 +40,15 @@ curso-js.prisma/
 │   ├── manifest.webmanifest      # Manifesto PWA
 │   ├── sw.js                     # Service Worker (cache offline)
 │   ├── icons/                    # Ícones PNG e SVG do PWA
+│   ├── chat/                     # Suporte 24h (IA) modularizado (acessado pelo botão abaixo das moedas)
+│   │   ├── suporte.html          # Interface principal do suporte (injetada via iframe em #painel-suporte-ia)
+│   │   ├── css/suporte.css       # Estilo visual da arena e badges de cota/memória
+│   │   ├── data/                 # base-conhecimento.js e dataset-treino.js
+│   │   ├── engine/               # filtro-respeito.js, calculadora.js, rede-neural.js, memoria-contexto.js, motor-decisao.js
+│   │   ├── services/             # cotas-suporte.js (validação anti-burla no Supabase: 10k/dia e 100k/semana)
+│   │   └── ui/                   # interface-chat.js (renderização segura e bloqueio por cota)
 │   ├── pages/                    # jogo.html + 12 fragmentos HTML modulares (hud, botoes, loja, config, nuvem, etc.)
-│   ├── css/                      # style.css + 14 módulos CSS (base, botoes, hud, nuvem, efeitos, moeda, missoes, etc.)
+│   ├── css/                      # style.css + 15 módulos CSS (base, botoes, hud, nuvem, efeitos, moeda, missoes, responsivo-mobile, etc.)
 │   ├── scripts/
 │   │   ├── firebase-auth.js      # Firebase Auth (E-mail/Senha, Google, GitHub, Forgot Password, localStorage)
 │   │   ├── supabase-client.js    # Cliente Supabase (perfis, ranking, amizades, chat realtime, punições, operador)
