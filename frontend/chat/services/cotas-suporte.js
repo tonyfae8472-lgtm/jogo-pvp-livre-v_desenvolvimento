@@ -8,8 +8,6 @@
 (function () {
   'use strict';
 
-  const SUPABASE_URL_PADRAO = 'https://lbrgsbokfhijgeiuvimr.supabase.co';
-  const SUPABASE_ANON_KEY_PADRAO = 'sb_publishable_HF0iDWrTobTvfAMdLmSwyw_ngKDhsIt';
   const CHAVE_SESSAO_LOCAL = 'pvp_livre_usuario_v1';
   const CHAVE_DEVICE = 'pvp_device_id';
   const REGEX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,7 +35,7 @@
     if (typeof window !== 'undefined' && window.location) {
       const proto = window.location.protocol;
       const porta = window.location.port;
-      if ((proto === 'http:' || proto === 'https:') && porta !== '5173') {
+      if ((proto === 'http:' || proto === 'https:') && porta !== '5173' && porta !== '5500') {
         urls.push(window.location.origin.replace(/\/+$/, '') + '/api');
       }
     }
@@ -53,8 +51,9 @@
       return null;
     }
     const env = obterEnv();
-    const url = env.SUPABASE_URL || SUPABASE_URL_PADRAO;
-    const anonKey = env.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY_PADRAO;
+    const url = String(env.SUPABASE_URL || '').trim();
+    const anonKey = String(env.SUPABASE_ANON_KEY || '').trim();
+    if (!url || !anonKey) return null;
     clienteSupabase = window.supabase.createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -173,8 +172,13 @@
   async function tentarApi(caminho, opcoes) {
     const urls = obterUrlsApi();
     for (let i = 0; i < urls.length; i++) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
       try {
-        const res = await fetch(urls[i] + caminho, opcoes);
+        const res = await fetch(
+          urls[i] + caminho,
+          Object.assign({}, opcoes || {}, ctrl ? { signal: ctrl.signal } : {})
+        );
         if (res.status === 200 || res.status === 429) {
           const json = await res.json();
           if (json && (typeof json.permitido === 'boolean' || typeof json.bloqueado === 'boolean')) {
@@ -183,6 +187,8 @@
         }
       } catch (_err) {
         // Tenta próxima URL ou RPC direta do Supabase
+      } finally {
+        if (timer !== null) clearTimeout(timer);
       }
     }
     return null;

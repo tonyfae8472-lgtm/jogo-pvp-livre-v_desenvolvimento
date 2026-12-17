@@ -6,11 +6,16 @@
 import dotenv from 'dotenv';
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: resolve(__dirname, '../.env') });
+const caminhoEnvFront = resolve(__dirname, '../../frontend/.env');
+if (existsSync(caminhoEnvFront)) {
+  dotenv.config({ path: caminhoEnvFront, override: false });
+}
 
 const prisma = new PrismaClient();
 
@@ -163,8 +168,52 @@ async function executarSeed() {
     }
   });
 
+  const configuracoesApp = [];
+  if (process.env.PIESOCKET_CLUSTER_ID && process.env.PIESOCKET_API_KEY) {
+    configuracoesApp.push({
+      chave: 'piesocket',
+      publica: true,
+      valor: {
+        clusterId: process.env.PIESOCKET_CLUSTER_ID.trim(),
+        apiKey: process.env.PIESOCKET_API_KEY.trim()
+      }
+    });
+  }
+  if (process.env.DOACAO_PIX_CHAVE) {
+    configuracoesApp.push({
+      chave: 'doacao_pix',
+      publica: true,
+      valor: {
+        chave: process.env.DOACAO_PIX_CHAVE.trim()
+      }
+    });
+  }
+  if (process.env.FIREBASE_API_KEY && process.env.FIREBASE_PROJECT_ID) {
+    configuracoesApp.push({
+      chave: 'firebase_web',
+      publica: true,
+      valor: {
+        apiKey: process.env.FIREBASE_API_KEY.trim(),
+        authDomain: (process.env.FIREBASE_AUTH_DOMAIN || '').trim(),
+        projectId: process.env.FIREBASE_PROJECT_ID.trim(),
+        storageBucket: (process.env.FIREBASE_STORAGE_BUCKET || '').trim(),
+        messagingSenderId: (process.env.FIREBASE_MESSAGING_SENDER_ID || '').trim(),
+        appId: (process.env.FIREBASE_APP_ID || '').trim(),
+        measurementId: (process.env.FIREBASE_MEASUREMENT_ID || '').trim()
+      }
+    });
+  }
+
+  for (const cfg of configuracoesApp) {
+    await prisma.configuracaoApp.upsert({
+      where: { chave: cfg.chave },
+      update: { valor: cfg.valor, publica: cfg.publica },
+      create: cfg
+    });
+  }
+
   console.log(
-    `[Seed] Concluído no Supabase: ${RECOMPENSAS.length} recompensas, ${ITENS_CATALOGO.length} itens de catálogo e usuário inicial verificados.`
+    `[Seed] Concluído no Supabase: ${RECOMPENSAS.length} recompensas, ${ITENS_CATALOGO.length} itens de catálogo, ${configuracoesApp.length} configurações de app e usuário inicial verificados.`
   );
 }
 

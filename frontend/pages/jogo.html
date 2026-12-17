@@ -105,6 +105,15 @@
         }
     }
 
+    try {
+        await carregarScript('../scripts/config-nuvem.js');
+        if (window.PvpConfigNuvem && typeof window.PvpConfigNuvem.carregar === 'function') {
+            await window.PvpConfigNuvem.carregar();
+        }
+    } catch (_err) {
+        // Segue em modo local caso config-nuvem falhe
+    }
+
     for (const src of scripts) {
         await carregarScript(src);
     }

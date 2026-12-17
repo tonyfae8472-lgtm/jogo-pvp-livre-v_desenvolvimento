@@ -4,6 +4,8 @@
  */
 
 import { asyncHandler } from '../lib/erros.js';
+import { verificarIdTokenFirebase } from '../lib/firebase-token.js';
+import { extrairBearerToken } from '../lib/validacao.js';
 import * as authService from '../services/auth.service.js';
 
 export const registrar = asyncHandler(async (req, res) => {
@@ -30,12 +32,15 @@ export const me = asyncHandler(async (req, res) => {
 });
 
 export const sincronizarFirebase = asyncHandler(async (req, res) => {
+  const token = extrairBearerToken(req);
+  const verificado = await verificarIdTokenFirebase(token);
+
   const resultado = await authService.sincronizarUsuarioFirebase({
-    uid: req.body?.uid,
-    email: req.body?.email,
-    nome: req.body?.nome,
-    fotoUrl: req.body?.fotoUrl,
-    provedor: req.body?.provedor,
+    uid: verificado.uid,
+    email: verificado.email,
+    nome: req.body?.nome || verificado.nome,
+    fotoUrl: req.body?.fotoUrl || verificado.fotoUrl,
+    provedor: req.body?.provedor || verificado.provedor,
     identificador: req.body?.identificador,
     supabaseId: req.body?.supabaseId,
     skin: req.body?.skin

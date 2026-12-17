@@ -81,6 +81,26 @@
     font-size: calc(var(--ui) * 1.25);
 }
 
+.missoes-topo-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.missoes-tickets-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: calc(var(--ui) * 0.28) calc(var(--ui) * 0.68);
+    border-radius: 999px;
+    border: 1px solid rgba(110, 225, 255, 0.45);
+    background: rgba(16, 36, 52, 0.85);
+    color: #9bf4ff;
+    font-size: calc(var(--ui) * 0.82);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
 .btn-fechar-missoes {
     min-width: 0;
     margin: 0;
@@ -130,6 +150,44 @@
 .missao-card.resgatada {
     opacity: 0.68;
     border-color: rgba(255, 255, 255, 0.08);
+}
+
+.missao-card.reciclada {
+    border-color: rgba(110, 225, 255, 0.45);
+    background: linear-gradient(180deg, rgba(18, 38, 56, 0.62), rgba(12, 22, 34, 0.68));
+}
+
+.missao-card.reciclada.pronta {
+    border-color: rgba(120, 245, 180, 0.75);
+    background: rgba(24, 112, 74, 0.24);
+}
+
+.missao-card.reciclada.em-cooldown {
+    opacity: 0.82;
+    border-color: rgba(255, 195, 110, 0.35);
+    background: rgba(34, 28, 18, 0.42);
+}
+
+.missao-tag-reciclada {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.72em;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #9bf4ff;
+    background: rgba(30, 95, 128, 0.45);
+    border: 1px solid rgba(110, 225, 255, 0.45);
+    vertical-align: middle;
+}
+
+.missao-cooldown-txt {
+    color: #ffd089;
+}
+
+.missao-recompensa.tickets {
+    color: #9bf4ff;
 }
 
 .missao-info {

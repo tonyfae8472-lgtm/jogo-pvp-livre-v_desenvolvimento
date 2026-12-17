@@ -12,13 +12,13 @@
   var ENV = window.__PVP_ENV__ || {};
 
   var FIREBASE_CONFIG = {
-    apiKey: ENV.FIREBASE_API_KEY || 'AIzaSyDbQtBqNRcKLBr0S9UCHDuhl-lDXVa3vb0',
-    authDomain: ENV.FIREBASE_AUTH_DOMAIN || 'pvp-livre.firebaseapp.com',
-    projectId: ENV.FIREBASE_PROJECT_ID || 'pvp-livre',
-    storageBucket: ENV.FIREBASE_STORAGE_BUCKET || 'pvp-livre.firebasestorage.app',
-    messagingSenderId: ENV.FIREBASE_MESSAGING_SENDER_ID || '1030694692205',
-    appId: ENV.FIREBASE_APP_ID || '1:1030694692205:web:7e492394113cf130a1a664',
-    measurementId: ENV.FIREBASE_MEASUREMENT_ID || 'G-8XEZ5MRPSL'
+    apiKey: ENV.FIREBASE_API_KEY || '',
+    authDomain: ENV.FIREBASE_AUTH_DOMAIN || '',
+    projectId: ENV.FIREBASE_PROJECT_ID || '',
+    storageBucket: ENV.FIREBASE_STORAGE_BUCKET || '',
+    messagingSenderId: ENV.FIREBASE_MESSAGING_SENDER_ID || '',
+    appId: ENV.FIREBASE_APP_ID || '',
+    measurementId: ENV.FIREBASE_MEASUREMENT_ID || ''
   };
 
   function lerUsuarioLocal() {
@@ -57,8 +57,8 @@
     try { localStorage.removeItem(CHAVE_USUARIO_LOCAL); } catch (e) {}
   }
 
-  if (!window.firebase || !window.firebase.auth) {
-    console.warn('[PvpFirebaseAuth] SDK compat do Firebase não carregado.');
+  if (!window.firebase || !window.firebase.auth || !FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
+    console.warn('[PvpFirebaseAuth] SDK ou configuração pública do Firebase não carregados.');
     return;
   }
 

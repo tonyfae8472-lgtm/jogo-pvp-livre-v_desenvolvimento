@@ -12,6 +12,7 @@ const PASTA_DIST = join(RAIZ, 'dist');
 
 const ARQUIVOS_CSS = ['css/style.css'];
 const ARQUIVOS_JS = [
+  'scripts/config-nuvem.js',
   'scripts/firebase-auth.js',
   'scripts/supabase-client.js',
   'scripts/moeda.js',

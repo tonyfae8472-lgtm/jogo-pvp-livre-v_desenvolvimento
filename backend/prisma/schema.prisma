@@ -208,3 +208,12 @@ model SuporteIaLog {
   @@index([cotaId, criadoEm(sort: Desc)], map: "suporte_ia_logs_cota_idx")
   @@map("suporte_ia_logs")
 }
+
+model ConfiguracaoApp {
+  chave        String   @id
+  valor        Json
+  publica      Boolean  @default(false)
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  @@map("configuracoes_app")
+}

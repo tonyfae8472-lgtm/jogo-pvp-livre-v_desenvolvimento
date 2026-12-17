@@ -59,6 +59,7 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
   const pagina = await fetch(`${baseUrl}/pages/jogo.html`);
   assert.equal(pagina.status, 200);
   const paginaHtml = await pagina.text();
+  assert.match(paginaHtml, /\.\.\/scripts\/config-nuvem\.js/);
   assert.match(paginaHtml, /\.\.\/scripts\/script\.js/);
   assert.match(paginaHtml, /\.\.\/scripts\/firebase-auth\.js/);
   assert.match(paginaHtml, /\.\.\/scripts\/supabase-client\.js/);
@@ -75,7 +76,7 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
 
   for (const rota of [
     '/css/style.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
-    '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
+    '/scripts/config-nuvem.js', '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
     '/scripts/moeda.js', '/scripts/missoes.js',
     '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/script.js',
     '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'
@@ -97,9 +98,17 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   assert.match(motor, /pvp_livre_v3/);
 
   const hud = await readFile(join(raizFrontend, 'pages/hud.html'), 'utf8');
-  for (const id of ['hp-p1', 'hp-p2', 'name-p1', 'name-p2', 'p1-s1', 'p1-s2', 'p2-s1', 'p2-s2', 'btn-tela-cheia']) {
+  for (const id of ['hp-p1', 'hp-p2', 'name-p1', 'name-p2', 'p1-s1', 'p1-s2', 'p2-s1', 'p2-s2', 'btn-tela-cheia', 'btn-pular-fim']) {
     assert.ok(hud.includes(`id="${id}"`), `ID ausente no HUD: ${id}`);
   }
+
+  const hudCss = await readFile(join(raizFrontend, 'css/hud.css'), 'utf8');
+  assert.match(hudCss, /\.btn-pular-fim\s*\{/);
+
+  assert.match(motor, /FIM_DURACAO_MS\s*=\s*10000/);
+  assert.match(motor, /FIM_BLOQUEIO_MS\s*=\s*3000/);
+  assert.match(motor, /function\s+limparTimersFim/);
+  assert.match(motor, /btn-pular-fim/);
 
   const styleCss = await readFile(join(raizFrontend, 'css/style.css'), 'utf8');
   assert.match(styleCss, /responsivo-mobile\.css/);
@@ -132,6 +141,21 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
 
   const nuvemHtml = await readFile(join(raizFrontend, 'pages/nuvem.html'), 'utf8');
   assert.ok(nuvemHtml.includes('id="btn-conta-esqueci-link"'));
+
+  const botoesHtml = await readFile(join(raizFrontend, 'pages/botoes.html'), 'utf8');
+  assert.ok(botoesHtml.includes('id="btn-comprar-ticket"'));
+  assert.ok(botoesHtml.includes('data-ticket-saldo'));
+
+  const moedaHtml = await readFile(join(raizFrontend, 'pages/moeda.html'), 'utf8');
+  assert.ok(moedaHtml.includes('data-ticket-saldo'));
+
+  const missoesJs = await readFile(join(raizFrontend, 'scripts/missoes.js'), 'utf8');
+  assert.match(missoesJs, /tipo:\s*'reciclada'/);
+  assert.match(missoesJs, /24 \* 60 \* 60 \* 1000/);
+
+  assert.match(motor, /ticketDescontadoNaPartida/);
+  assert.match(motor, /sem_ticket/);
+  assert.match(motor, /verificarTicketOnline/);
 });
 
 test('pacote exclusivo de operador não existe no frontend nem no bundle público', async () => {
@@ -172,6 +196,31 @@ test('pacote exclusivo de operador não existe no frontend nem no bundle públic
     const conteudo = await readFile(caminho, 'utf8');
     for (const termo of proibidos) {
       assert.equal(conteudo.includes(termo), false, `Termo restrito encontrado em ${caminho}`);
+    }
+  }
+});
+
+test('código-fonte público do frontend não contém chaves literais ou dados sensíveis hardcoded', async () => {
+  const padroesChaves = [
+    ['AIza', 'Sy'].join(''),
+    ['bGCBKT', '2f'].join(''),
+    ['713cf2f2', '-4771'].join(''),
+    ['sb_sec', 'ret_'].join(''),
+    ['pvp-livre-dev-jwt-', 'secret-local'].join('')
+  ];
+
+  const destinos = [
+    ...(await listarJs(join(raizFrontend, 'scripts'))),
+    ...(await listarJs(join(raizFrontend, 'chat', 'services'))),
+    ...(await listarJs(join(raizFrontend, 'chat', 'ui'))),
+    join(raizFrontend, 'pages', 'telas-info.html'),
+    join(raizFrontend, 'dist', 'bundle.min.js')
+  ].filter(p => existsSync(p));
+
+  for (const arq of destinos) {
+    const texto = await readFile(arq, 'utf8');
+    for (const p of padroesChaves) {
+      assert.equal(texto.includes(p), false, `Dado sensível hardcoded encontrado em ${arq}`);
     }
   }
 });

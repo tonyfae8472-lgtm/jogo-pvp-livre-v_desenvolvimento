@@ -14,6 +14,7 @@ import amizadesRoutes from './amizades.routes.js';
 import mensagensRoutes from './mensagens.routes.js';
 import punicoesRoutes from './punicoes.routes.js';
 import suporteRoutes from './suporte.routes.js';
+import configRoutes from './config.routes.js';
 
 const router = Router();
 
@@ -27,5 +28,6 @@ router.use('/amizades', amizadesRoutes);
 router.use('/mensagens', mensagensRoutes);
 router.use('/punicoes', punicoesRoutes);
 router.use('/suporte', suporteRoutes);
+router.use('/config', configRoutes);
 
 export default router;

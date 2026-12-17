@@ -6,12 +6,14 @@
 (function(){
     const CHAVE_LOJA = 'pvp_livre_loja_v1';
     const MAX_POR_VITORIA = 10;
+    const PRECO_TICKET = 10;
     const CATEGORIAS = { personagem:'personagens', espada:'espadas', escudo:'escudos' };
     const RECOMPENSA_BASE = { 'fácil':4, 'médio':6, 'difícil':8, 'impossível':10, online:8 };
 
     function dadosPadrao(){
         return {
             saldo: 0,
+            tickets: 0,
             personagens: ['guerreiro'],
             espadas: ['guerreiro'],
             escudos: ['guerreiro'],
@@ -24,6 +26,11 @@
         return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.length > 0 && x.length <= 32) : [];
     }
 
+    function normalizarInteiroNaoNegativo(valor, limite){
+        const n = parseInt(valor, 10);
+        return Number.isFinite(n) && n > 0 ? Math.min(n, limite || 999999) : 0;
+    }
+
     function carregar(){
         const d = dadosPadrao();
         try{
@@ -31,8 +38,8 @@
             if(!bruto) return d;
             const s = JSON.parse(bruto);
             if(s && typeof s === 'object'){
-                const saldo = parseInt(s.saldo, 10);
-                d.saldo = Number.isFinite(saldo) && saldo > 0 ? Math.min(saldo, 999999) : 0;
+                d.saldo = normalizarInteiroNaoNegativo(s.saldo, 999999);
+                d.tickets = normalizarInteiroNaoNegativo(s.tickets, 999999);
                 ['personagens','espadas','escudos'].forEach(k => {
                     listaValida(s[k]).forEach(id => { if(!d[k].includes(id)) d[k].push(id); });
                 });
@@ -65,6 +72,7 @@
     function exportar(){
         return {
             saldo: dados.saldo,
+            tickets: dados.tickets,
             personagens: dados.personagens.slice(),
             espadas: dados.espadas.slice(),
             escudos: dados.escudos.slice(),
@@ -76,8 +84,8 @@
     function hidratar(novos){
         if(!novos || typeof novos !== 'object') return exportar();
         const d = dadosPadrao();
-        const saldoVal = parseInt(novos.saldo, 10);
-        d.saldo = Number.isFinite(saldoVal) && saldoVal > 0 ? Math.min(saldoVal, 999999) : 0;
+        d.saldo = normalizarInteiroNaoNegativo(novos.saldo, 999999);
+        d.tickets = normalizarInteiroNaoNegativo(novos.tickets, 999999);
         ['personagens','espadas','escudos'].forEach(k => {
             listaValida(novos[k]).forEach(id => { if(!d[k].includes(id)) d[k].push(id); });
             if(!d[k].includes('guerreiro')) d[k].unshift('guerreiro');
@@ -98,10 +106,12 @@
 
     function saldo(){ return dados.saldo; }
 
+    function tickets(){ return dados.tickets; }
+
     function ganhar(qtd){
         const n = Math.max(0, Math.floor(Number(qtd) || 0));
         if(n === 0) return 0;
-        dados.saldo += n;
+        dados.saldo = Math.min(999999, dados.saldo + n);
         salvarLoja();
         atualizarVisores();
         animarGanho(n);
@@ -115,6 +125,63 @@
         salvarLoja();
         atualizarVisores();
         return true;
+    }
+
+    function ganharTickets(qtd){
+        const n = Math.max(0, Math.floor(Number(qtd) || 0));
+        if(n <= 0) return 0;
+        dados.tickets = Math.min(999999, dados.tickets + n);
+        salvarLoja();
+        atualizarVisores();
+        animarGanhoTicket(n);
+        return n;
+    }
+
+    function gastarTickets(qtd){
+        const n = Math.max(0, Math.floor(Number(qtd) || 0));
+        if(n <= 0 || n > dados.tickets) return false;
+        dados.tickets -= n;
+        salvarLoja();
+        atualizarVisores();
+        return true;
+    }
+
+    function comprarTicket(qtd){
+        const v = (qtd === undefined || qtd === null) ? 1 : Math.floor(Number(qtd));
+        if(!Number.isFinite(v) || v <= 0){
+            return {
+                ok: false,
+                motivo: 'quantidade_invalida',
+                falta: 0,
+                preco: 0,
+                saldo: dados.saldo,
+                tickets: dados.tickets
+            };
+        }
+        const custo = v * PRECO_TICKET;
+        if(dados.saldo < custo){
+            return {
+                ok: false,
+                motivo: 'saldo_insuficiente',
+                falta: custo - dados.saldo,
+                preco: custo,
+                saldo: dados.saldo,
+                tickets: dados.tickets
+            };
+        }
+        dados.saldo -= custo;
+        dados.tickets = Math.min(999999, dados.tickets + v);
+        salvarLoja();
+        atualizarVisores();
+        animarGanhoTicket(v);
+        return {
+            ok: true,
+            motivo: 'comprado',
+            comprados: v,
+            custo: custo,
+            saldo: dados.saldo,
+            tickets: dados.tickets
+        };
     }
 
     function possui(categoria, id){
@@ -164,6 +231,9 @@
         document.querySelectorAll('[data-moeda-saldo]').forEach(el => {
             el.textContent = String(dados.saldo);
         });
+        document.querySelectorAll('[data-ticket-saldo]').forEach(el => {
+            el.textContent = String(dados.tickets);
+        });
     }
 
     function mostrar(visivel){
@@ -184,6 +254,19 @@
         animT = setTimeout(() => hud.classList.remove('ganhou'), 1600);
     }
 
+    let animTicketT = null;
+    function animarGanhoTicket(n){
+        const hud = document.getElementById('moeda-hud');
+        const aviso = document.getElementById('ticket-ganho');
+        if(!hud || !aviso) return;
+        aviso.textContent = '+' + n + ' 🎟️';
+        hud.classList.remove('ganhou-ticket');
+        void hud.offsetWidth;
+        hud.classList.add('ganhou-ticket');
+        clearTimeout(animTicketT);
+        animTicketT = setTimeout(() => hud.classList.remove('ganhou-ticket'), 1600);
+    }
+
     function resetar(){
         try{ localStorage.removeItem(CHAVE_LOJA); }catch(err){}
         dados = dadosPadrao();
@@ -192,7 +275,9 @@
 
     window.LaminaCoin = {
         MAX_POR_VITORIA,
-        saldo, ganhar, gastar,
+        PRECO_TICKET,
+        saldo, tickets, ganhar, gastar,
+        ganharTickets, gastarTickets, comprarTicket,
         possui, liberar, comprar,
         equipado, equipar,
         calcularRecompensa,

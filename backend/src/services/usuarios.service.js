@@ -19,6 +19,17 @@ export function sanitizarUsuario(usuario) {
 }
 
 /**
+ * Remove campos sensíveis e privados (senhaHash e e-mail) para listagens públicas.
+ * @param {object|null} usuario
+ * @returns {object|null}
+ */
+export function sanitizarUsuarioPublico(usuario) {
+  if (!usuario) return null;
+  const { senhaHash: _removidoSenha, email: _removidoEmail, ...publico } = usuario;
+  return publico;
+}
+
+/**
  * Monta o inventário inicial com os itens marcados como iniciais em catalogo_itens.
  */
 export async function criarInventarioInicial() {
@@ -81,12 +92,12 @@ export async function listar() {
   const usuarios = await prisma.usuario.findMany({
     orderBy: { criadoEm: 'asc' }
   });
-  return usuarios.map(sanitizarUsuario);
+  return usuarios.map(sanitizarUsuarioPublico);
 }
 
 export async function buscarPorNome(nome) {
   const usuario = await buscarEntidadePorNome(nome);
-  return sanitizarUsuario(usuario);
+  return sanitizarUsuarioPublico(usuario);
 }
 
 export async function registrar({ nome, skin = 'guerreiro' }) {

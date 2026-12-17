@@ -8,8 +8,6 @@
 (function () {
   'use strict';
 
-  const SUPABASE_URL_PADRAO = 'https://lbrgsbokfhijgeiuvimr.supabase.co';
-  const SUPABASE_ANON_KEY_PADRAO = 'sb_publishable_HF0iDWrTobTvfAMdLmSwyw_ngKDhsIt';
   const TABELAS = {
     base: 'chat_base_conhecimento',
     variaveis: 'chat_respostas_variaveis',
@@ -47,8 +45,8 @@
   function obterCredenciaisSupabase() {
     const env = obterEnv();
     return {
-      url: String(env.SUPABASE_URL || SUPABASE_URL_PADRAO).replace(/\/+$/, ''),
-      anonKey: String(env.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY_PADRAO)
+      url: String(env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+      anonKey: String(env.SUPABASE_ANON_KEY || '').trim()
     };
   }
 
@@ -58,6 +56,7 @@
       return null;
     }
     const { url, anonKey } = obterCredenciaisSupabase();
+    if (!url || !anonKey) return null;
     clienteSupabase = window.supabase.createClient(url, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -93,6 +92,9 @@
       throw new Error('Fetch indisponível para consultar ' + tabela);
     }
     const { url, anonKey } = obterCredenciaisSupabase();
+    if (!url || !anonKey) {
+      throw new Error('Credenciais públicas do Supabase ausentes.');
+    }
     const endpoint =
       url +
       '/rest/v1/' +
@@ -256,6 +258,11 @@
   async function executarSincronizacao(timeoutMs) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return registrarFallbackLocal('Sem conexão com a internet. Usando backup local.');
+    }
+
+    const { url, anonKey } = obterCredenciaisSupabase();
+    if (!url || !anonKey) {
+      return registrarFallbackLocal('Configuração pública do Supabase ausente. Usando backup local.');
     }
 
     const limite = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : 4500;

@@ -80,7 +80,35 @@
     letter-spacing: 0.04em;
 }
 
-.moeda-ganho {
+.moeda-sep {
+    width: 1px;
+    height: 1.2em;
+    background: rgba(255, 205, 105, 0.35);
+    margin: 0 calc(var(--ui) * 0.12);
+}
+
+.ticket-icone {
+    font-size: 1.05em;
+    line-height: 1;
+}
+
+.ticket-saldo {
+    min-width: 1em;
+    text-align: right;
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+    color: #9af4ff;
+}
+
+.ticket-nome {
+    font-size: 0.72em;
+    font-weight: 600;
+    color: #8ad6e6;
+    letter-spacing: 0.04em;
+}
+
+.moeda-ganho,
+.ticket-ganho {
     position: absolute;
     left: calc(var(--ui) * 0.8);
     top: 100%;
@@ -90,11 +118,22 @@
     opacity: 0;
 }
 
+.ticket-ganho {
+    left: auto;
+    right: calc(var(--ui) * 0.8);
+    color: #8af5ff;
+    text-shadow: 0 0 10px rgba(90, 225, 255, 0.65);
+}
+
 .moeda-hud.ganhou .lamina-coin {
     animation: moeda-giro 0.8s ease-out;
 }
 
 .moeda-hud.ganhou .moeda-ganho {
+    animation: moeda-sobe 1.5s ease-out;
+}
+
+.moeda-hud.ganhou-ticket .ticket-ganho {
     animation: moeda-sobe 1.5s ease-out;
 }
 
@@ -115,7 +154,8 @@
     .moeda-hud {
         font-size: calc(var(--ui) * 0.88);
     }
-    .moeda-nome {
+    .moeda-nome,
+    .ticket-nome {
         display: none;
     }
     .btn-suporte-ia {
@@ -123,6 +163,83 @@
         font-size: calc(var(--ui) * 0.86);
         padding: calc(var(--ui) * 0.34) calc(var(--ui) * 0.72);
     }
+}
+
+/* ==================================================================
+   PAINEL DE TICKETS NO LOBBY ONLINE
+   ================================================================== */
+.online-ticket-box {
+    width: min(500px, 92%);
+    margin: calc(var(--ui) * 0.35) auto calc(var(--ui) * 0.65);
+    padding: calc(var(--ui) * 0.75) calc(var(--ui) * 0.95);
+    border-radius: 12px;
+    border: 1px solid rgba(110, 225, 255, 0.38);
+    background: linear-gradient(180deg, rgba(16, 28, 42, 0.92), rgba(9, 16, 26, 0.95));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--ui) * 0.42);
+}
+
+.online-ticket-saldos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--ui) * 0.95);
+    font-size: calc(var(--ui) * 0.98);
+    color: #eaf4ff;
+}
+
+.online-ticket-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+}
+
+.online-ticket-regra {
+    margin: 0;
+    font-size: calc(var(--ui) * 0.78);
+    color: #a9bacd;
+    line-height: 1.35;
+}
+
+.btn-comprar-ticket {
+    width: 100%;
+    max-width: 390px;
+    margin: calc(var(--ui) * 0.15) 0 0;
+    padding: calc(var(--ui) * 0.55) calc(var(--ui) * 0.95);
+    border-radius: 10px;
+    border: 1.5px solid rgba(110, 235, 255, 0.65);
+    background: linear-gradient(180deg, rgba(28, 86, 114, 0.95), rgba(14, 50, 72, 0.98));
+    color: #e6fbff;
+    font-weight: 800;
+    font-size: calc(var(--ui) * 0.88);
+    cursor: pointer;
+}
+
+.btn-comprar-ticket:hover {
+    filter: brightness(1.1);
+    border-color: #9bf4ff;
+}
+
+.btn-comprar-ticket.sem-saldo {
+    border-color: rgba(255, 195, 110, 0.55);
+    background: linear-gradient(180deg, rgba(58, 44, 24, 0.85), rgba(34, 24, 14, 0.92));
+    color: #ffd89a;
+}
+
+.online-ticket-aviso {
+    margin: 2px 0 0;
+    font-size: calc(var(--ui) * 0.8);
+    font-weight: 700;
+    color: #ff9f8e;
+    line-height: 1.35;
+}
+
+.online-ticket-aviso.hidden {
+    display: none;
 }
 
 /* ==================================================================
