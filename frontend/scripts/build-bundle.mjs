@@ -20,6 +20,7 @@ const ARQUIVOS_JS = [
   'scripts/espada.js',
   'scripts/escudo.js',
   'scripts/efeitos.js',
+  'scripts/bot-humano.js',
   'scripts/script.js'
 ];
 

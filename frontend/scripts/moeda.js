@@ -8,7 +8,7 @@
     const MAX_POR_VITORIA = 10;
     const PRECO_TICKET = 10;
     const CATEGORIAS = { personagem:'personagens', espada:'espadas', escudo:'escudos' };
-    const RECOMPENSA_BASE = { 'fácil':4, 'médio':6, 'difícil':8, 'impossível':10, online:8 };
+    const RECOMPENSA_BASE = { 'fácil':4, 'médio':6, 'difícil':8, 'impossível':10, 'humano':8, online:8 };
 
     function dadosPadrao(){
         return {

@@ -78,7 +78,7 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
     '/css/style.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
     '/scripts/config-nuvem.js', '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
     '/scripts/moeda.js', '/scripts/missoes.js',
-    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/script.js',
+    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/bot-humano.js', '/scripts/script.js',
     '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'
   ]) {
     const resp = await fetch(`${baseUrl}${rota}`);
@@ -145,6 +145,8 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   const botoesHtml = await readFile(join(raizFrontend, 'pages/botoes.html'), 'utf8');
   assert.ok(botoesHtml.includes('id="btn-comprar-ticket"'));
   assert.ok(botoesHtml.includes('data-ticket-saldo'));
+  assert.ok(botoesHtml.includes('data-diff="humano"'));
+  assert.match(motor, /PvpBotHumano/);
 
   const moedaHtml = await readFile(join(raizFrontend, 'pages/moeda.html'), 'utf8');
   assert.ok(moedaHtml.includes('data-ticket-saldo'));
