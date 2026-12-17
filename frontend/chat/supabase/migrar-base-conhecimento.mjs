@@ -42,12 +42,27 @@ function carregarEnvArquivo(caminhoEnv) {
 }
 
 function classificarCategoria(slug) {
-  if (slug.startsWith('loja_') || slug === 'itens_operador' || slug === 'missoes') return 'loja';
+  if (
+    slug.startsWith('loja_') ||
+    slug === 'itens_operador' ||
+    slug === 'missoes' ||
+    slug === 'missao_reciclada' ||
+    slug === 'tickets_online'
+  ) {
+    return 'loja';
+  }
   if (slug.startsWith('bot_') || slug.startsWith('bots_') || slug === 'modo_bots') return 'bots';
-  if (slug.startsWith('config_')) return 'configuracoes';
-  if (slug.startsWith('modo_') || slug === 'resgate_codigo') return 'modos';
+  if (slug.startsWith('config_') || slug === 'controles_mobile') return 'configuracoes';
+  if (slug.startsWith('modo_') || slug === 'resgate_codigo' || slug === 'tela_final_partida') return 'modos';
   if (slug.startsWith('combate_') || slug.startsWith('arena_')) return 'combate';
-  if (slug.startsWith('amigos_') || slug === 'ranking' || slug.startsWith('conta_')) return 'social';
+  if (
+    slug.startsWith('amigos_') ||
+    slug === 'ranking' ||
+    slug.startsWith('conta_') ||
+    slug === 'recuperar_senha'
+  ) {
+    return 'social';
+  }
   if (
     slug.startsWith('sobre_') ||
     slug.startsWith('historia_') ||

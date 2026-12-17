@@ -24,7 +24,8 @@ const CATALOGO_PRECOS = [
   { nome: "Escudo de Cristal", preco: 45, regex: /\b(?:escudo\s+(?:de\s+)?cristal|cristal)\b/ },
   { nome: "Mago Sombrio", preco: 60, regex: /\b(?:personagem\s+)?mago(?:\s+sombrio)?\b/ },
   { nome: "Robô Cibernético", preco: 40, regex: /\b(?:personagem\s+)?(?:robo\s+cibernetico|cibernetico|cyber)\b/ },
-  { nome: "Guerreiro de Armadura", preco: 0, regex: /\b(?:personagem\s+)?guerreiro(?:\s+de\s+armadura)?\b/ }
+  { nome: "Guerreiro de Armadura", preco: 0, regex: /\b(?:personagem\s+)?guerreiro(?:\s+de\s+armadura)?\b/ },
+  { nome: "Ticket (Modo Online)", preco: 10, regex: /\b(?:(?:1|um)\s+)?tickets?(?:\s+online)?\b/ }
 ];
 
 const MISSOES_DADOS = [
@@ -214,8 +215,11 @@ function resolverMatematica(textoOriginal, norm) {
   const semAcento = textoOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const nums = (semAcento.match(/\d+(?:[.,]\d+)?/g) || []).map(parseNumeroBR);
 
-  // A) CÁLCULO AUTOMÁTICO COM OS PREÇOS OFICIAIS DA LOJA
-  const itensLoja = detectarItensLoja(norm);
+  // A) CÁLCULO AUTOMÁTICO COM OS PREÇOS OFICIAIS DA LOJA E TICKET
+  let itensLoja = detectarItensLoja(norm);
+  if (/\b(missao|missoes|reciclad|cooldown|restaura|24\s*h)\b/.test(norm)) {
+    itensLoja = itensLoja.filter((it) => !/ticket/i.test(it.nome));
+  }
   const perguntaSobreCompraOuPreco = /\b(moeda|moedas|laminacoin|laminacoins|comprar|custa|custam|custar|preco|precos|valor|falta|faltam|preciso|juntar|tenho|gratis|graca|zerar|soma|total|\+)\b/.test(semAcento);
 
   if (itensLoja.length > 0 && perguntaSobreCompraOuPreco) {
@@ -392,34 +396,38 @@ function resolverMatematica(textoOriginal, norm) {
     }
   }
 
-  // D) VITÓRIAS EM BOTS <-> LÂMINACOINS (FÁCIL = +4, MÉDIO = +6)
+  // D) VITÓRIAS EM BOTS <-> LÂMINACOINS (FÁCIL = +4, MÉDIO = +6, DIFÍCIL = +8, IMPOSSÍVEL = +10)
   if (/\b(bot|robo|bots|robos)\b/.test(norm) && /\b(facil|medio|dificil|impossivel)\b/.test(norm) && nums.length >= 1) {
     if (/\b(quantas|quantos)\s+(vitoria|vitorias|partida|partidas|vezes|lutas)\b/.test(norm) && /\b(moeda|moedas|laminacoins|juntar|conseguir|chegar)\b/.test(norm)) {
-      if (/\b(dificil|impossivel)\b/.test(norm) && !/\b(facil|medio)\b/.test(norm)) {
-        return { intentId: "indef_economia_extra", tag: "Calculadora • Bots", tipoTag: "undefined-topic", texto: "Ainda não tenho o ganho exato por vitória comum no **Bot Difícil** ou **Impossível** cadastrado (apenas **Bot Fácil = +4** e **Bot Médio = +6**). Posso calcular para o Fácil ou Médio!" };
-      }
       const meta = nums[nums.length - 1];
       if (meta > 0) {
-        const ehMedio = /\bmedio\b/.test(norm) && !/\bfacil\b/.test(norm);
-        const ganho = ehMedio ? 6 : 4;
+        const ganho = /\bimpossivel\b/.test(norm) ? 10 : /\bdificil\b/.test(norm) ? 8 : /\bmedio\b/.test(norm) ? 6 : 4;
+        const nomeBot = ganho === 10 ? "Bot Impossível" : ganho === 8 ? "Bot Difícil" : ganho === 6 ? "Bot Médio" : "Bot Fácil";
         const vits = Math.ceil(meta / ganho);
         ultimoResultadoCalc = vits;
         return {
           intentId: "calculo_matematica", tag: "Calculadora • Bots", tipoTag: "calc",
-          texto: `Para juntar **${formatarNumeroBR(meta)} LâminaCoins** vencendo o **${ehMedio ? "Bot Médio" : "Bot Fácil"}** (\`+${ganho}\`), você precisa de **${vits} ${vits === 1 ? "vitória" : "vitórias"}**.\n• **Conta:** \`${vits} × ${ganho} = ${formatarNumeroBR(vits * ganho)} LâminaCoins\`.`
+          texto: `Para juntar **${formatarNumeroBR(meta)} LâminaCoins** vencendo o **${nomeBot}** (\`+${ganho}\` base), você precisa de **${vits} ${vits === 1 ? "vitória" : "vitórias"}**.\n• **Conta:** \`${vits} × ${ganho} = ${formatarNumeroBR(vits * ganho)} LâminaCoins\`.`
         };
       }
     }
     if (/\b(moeda|moedas|laminacoins|ganho|ganha|rende|rendem|total|da|dao)\b/.test(norm)) {
       const mF = semAcento.match(/(?:bot|robo)\s+facil\s*(\d+(?:[.,]\d+)?)/) || semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:vezes|vitorias?|partidas?)?\s*(?:no|contra\s+o|do)?\s*(?:bot|robo)?\s*facil/);
       const mM = semAcento.match(/(?:bot|robo)\s+medio\s*(\d+(?:[.,]\d+)?)/) || semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:vezes|vitorias?|partidas?)?\s*(?:no|contra\s+o|do)?\s*(?:bot|robo)?\s*medio/);
-      if (mF || mM) {
-        const qF = mF ? parseNumeroBR(mF[1]) : 0, qM = mM ? parseNumeroBR(mM[1]) : 0;
-        const total = qF * 4 + qM * 6;
+      const mD = semAcento.match(/(?:bot|robo)\s+dificil\s*(\d+(?:[.,]\d+)?)/) || semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:vezes|vitorias?|partidas?)?\s*(?:no|contra\s+o|do)?\s*(?:bot|robo)?\s*dificil/);
+      const mI = semAcento.match(/(?:bot|robo)\s+impossivel\s*(\d+(?:[.,]\d+)?)/) || semAcento.match(/(\d+(?:[.,]\d+)?)\s*(?:vezes|vitorias?|partidas?)?\s*(?:no|contra\s+o|do)?\s*(?:bot|robo)?\s*impossivel/);
+      if (mF || mM || mD || mI) {
+        const qF = mF ? parseNumeroBR(mF[1]) : 0;
+        const qM = mM ? parseNumeroBR(mM[1]) : 0;
+        const qD = mD ? parseNumeroBR(mD[1]) : 0;
+        const qI = mI ? parseNumeroBR(mI[1]) : 0;
+        const total = qF * 4 + qM * 6 + qD * 8 + qI * 10;
         ultimoResultadoCalc = total;
         const det = [];
         if (qF > 0) det.push(`${formatarNumeroBR(qF)} × 4 (Bot Fácil) = ${formatarNumeroBR(qF * 4)}`);
         if (qM > 0) det.push(`${formatarNumeroBR(qM)} × 6 (Bot Médio) = ${formatarNumeroBR(qM * 6)}`);
+        if (qD > 0) det.push(`${formatarNumeroBR(qD)} × 8 (Bot Difícil) = ${formatarNumeroBR(qD * 8)}`);
+        if (qI > 0) det.push(`${formatarNumeroBR(qI)} × 10 (Bot Impossível) = ${formatarNumeroBR(qI * 10)}`);
         return {
           intentId: "calculo_matematica", tag: "Calculadora • Bots", tipoTag: "calc",
           texto: `Você ganha **${formatarNumeroBR(total)} LâminaCoins**!\n• **Conta:** ${det.join(" + ")}${det.length > 1 ? ` → **${formatarNumeroBR(total)}**` : ""}.`
@@ -433,7 +441,7 @@ function resolverMatematica(textoOriginal, norm) {
     ultimoResultadoCalc = 250;
     return {
       intentId: "calculo_matematica", tag: "Calculadora • Missões", tipoTag: "calc",
-      texto: "Completando todas as **7 Missões da Arena**, você ganha **250 LâminaCoins**!\n• **Conta:** `15 + 15 + 30 + 35 + 45 + 50 + 60 = 250 LâminaCoins`."
+      texto: "Completando todas as **7 Missões permanentes da Arena**, você ganha **250 LâminaCoins**!\n• **Conta:** `15 + 15 + 30 + 35 + 45 + 50 + 60 = 250 LâminaCoins`.\n*(Além delas, existe a **Missão Reciclada: Vitória Online**, que recompensa **+10 Tickets** a cada 24h!)*"
     };
   }
   const citadas = MISSOES_DADOS.filter((m) => m.chaves.some((ch) => norm.includes(ch)));

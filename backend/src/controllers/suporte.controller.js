@@ -1,9 +1,15 @@
 /**
  * @file backend/src/controllers/suporte.controller.js
- * @description Controller HTTP para consulta e consumo de cotas de tokens da IA de suporte 24h.
+ * @description Controller HTTP para consulta, moderação e consumo de cotas de tokens da IA de suporte 24h.
  */
 
-import { asyncHandler } from '../lib/erros.js';
+import { asyncHandler, ErroApi } from '../lib/erros.js';
+import {
+  moderarEntrada,
+  moderarSaida,
+  obterLogsModeracao,
+  obterMetricasModeracao
+} from '../lib/moderacao.js';
 import * as suporteService from '../services/suporte.service.js';
 
 function extrairIp(req) {
@@ -33,5 +39,35 @@ export const consumir = asyncHandler(async (req, res) => {
     deviceId: req.body?.deviceId || req.headers?.['x-device-id'],
     ip: extrairIp(req)
   });
-  res.status(resultado.permitido ? 200 : 429).json(resultado);
+  res.status(resultado.permitido ? 200 : 429).json({
+    ...resultado,
+    ...(req.moderacaoSaida ? { respostaModerada: true, textoSeguro: req.body.resposta } : {})
+  });
+});
+
+export const verificarModeracao = asyncHandler(async (req, res) => {
+  const tipo = String(req.body?.tipo || 'entrada').toLowerCase();
+
+  if (tipo === 'saida') {
+    const resSaida = moderarSaida(req.body?.texto ?? req.body?.resposta ?? '', {
+      origem: 'api_moderar_saida'
+    });
+    return res.status(200).json(resSaida);
+  }
+
+  if (tipo !== 'entrada') {
+    throw new ErroApi(400, 'Tipo de moderação inválido. Use "entrada" ou "saida".');
+  }
+
+  const resEntrada = moderarEntrada(req.body?.texto ?? req.body?.pergunta ?? '', {
+    origem: 'api_moderar_entrada'
+  });
+  return res.status(200).json(resEntrada);
+});
+
+export const obterMetricas = asyncHandler(async (_req, res) => {
+  res.status(200).json({
+    metricas: obterMetricasModeracao(),
+    logsRecentes: obterLogsModeracao(25)
+  });
 });
