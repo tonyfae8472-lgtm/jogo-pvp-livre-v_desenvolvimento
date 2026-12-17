@@ -156,6 +156,14 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   assert.match(motor, /ticketDescontadoNaPartida/);
   assert.match(motor, /sem_ticket/);
   assert.match(motor, /verificarTicketOnline/);
+
+  const rootIndexPath = join(raizFrontend, '..', 'index.html');
+  assert.ok(existsSync(rootIndexPath), 'index.html deve existir na raiz do repositório');
+  const rootIndex = await readFile(rootIndexPath, 'utf8');
+  assert.ok(rootIndex.includes('frontend/pages/jogo.html'));
+  assert.ok(rootIndex.includes('frontend/manifest.webmanifest'));
+  assert.ok(rootIndex.includes('frontend/icons/icon.svg'));
+  assert.ok(rootIndex.includes('./frontend/sw.js'));
 });
 
 test('pacote exclusivo de operador não existe no frontend nem no bundle público', async () => {
