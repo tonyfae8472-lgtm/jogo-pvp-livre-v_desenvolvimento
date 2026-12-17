@@ -95,16 +95,54 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
   };
 }
 
+function finalizarRespostaComModeracao(resultado) {
+  if (!resultado || typeof resultado !== "object") return resultado;
+  if (typeof moderarSaida === "function") {
+    const analiseSaida = moderarSaida(resultado.texto, { origem: "chat_frontend_saida" });
+    if (!analiseSaida.permitido) {
+      return {
+        ...resultado,
+        tags: [{ texto: "Respeito e Segurança", tipo: "danger" }],
+        isWarning: true,
+        bloquearMemoria: true,
+        moderacaoSaida: {
+          categoria: analiseSaida.categoria,
+          codigoRegra: analiseSaida.codigoRegra,
+          severidade: analiseSaida.severidade
+        },
+        texto: analiseSaida.textoSeguro
+      };
+    }
+  }
+  return resultado;
+}
+
 function responderMensagem(perguntaOriginal) {
-  if (verificarDesrespeito(perguntaOriginal)) {
-    return { tags: [{ texto: "Conversa Saudável", tipo: "danger" }], isWarning: true, bloquearMemoria: true, texto: escolherVariacao("filtro_desrespeito") };
+  if (typeof moderarEntrada === "function") {
+    const analiseEntrada = moderarEntrada(perguntaOriginal, { origem: "chat_frontend_entrada", direcao: "entrada" });
+    if (!analiseEntrada.permitido) {
+      return {
+        tags: [{ texto: "Respeito e Segurança", tipo: "danger" }],
+        isWarning: true,
+        bloquearMemoria: true,
+        bloqueadoPorModeracao: true,
+        moderacao: {
+          categoria: analiseEntrada.categoria,
+          codigoRegra: analiseEntrada.codigoRegra,
+          severidade: analiseEntrada.severidade
+        },
+        texto: analiseEntrada.respostaPadrao
+      };
+    }
+  } else if (verificarDesrespeito(perguntaOriginal)) {
+    return { tags: [{ texto: "Conversa Saudável", tipo: "danger" }], isWarning: true, bloquearMemoria: true, bloqueadoPorModeracao: true, texto: escolherVariacao("filtro_desrespeito") };
   }
 
   const partes = dividirPerguntas(perguntaOriginal);
   if (partes.length <= 1) {
     const res = responderUnicaPergunta(partes[0], false);
     const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId);
-    return { tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque };
+    return finalizarRespostaComModeracao({ tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque });
   }
 
   const resultados = [], vistos = new Set();
@@ -119,13 +157,13 @@ function responderMensagem(perguntaOriginal) {
 
   if (!resultados.length) {
     const res = responderUnicaPergunta(partes[0], false);
-    return { tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) };
+    return finalizarRespostaComModeracao({ tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) });
   }
   if (resultados.length === 1) {
     const u = resultados[0];
     const rel = obterInfoRelogio();
     const prefixo = temSaudacao ? `${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! ` : "";
-    return { tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) };
+    return finalizarRespostaComModeracao({ tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) });
   }
 
   const rel = obterInfoRelogio();
@@ -135,5 +173,5 @@ function responderMensagem(perguntaOriginal) {
     tags.push({ texto: res.tag, tipo: res.tipoTag });
     blocos.push(`**${idx + 1}. ${res.tag}**\n${res.texto}`);
   });
-  return { tags, isWarning: false, texto: aplicarToqueDinamicoFinal(blocos.join("\n---DIV---\n"), "multi") };
+  return finalizarRespostaComModeracao({ tags, isWarning: false, texto: aplicarToqueDinamicoFinal(blocos.join("\n---DIV---\n"), "multi") });
 }

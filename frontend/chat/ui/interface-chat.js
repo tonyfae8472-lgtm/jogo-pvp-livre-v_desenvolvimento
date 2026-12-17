@@ -211,6 +211,11 @@ async function enviarPergunta(texto) {
     await sincronizarBaseConhecimentoInicial();
     const resposta = responderMensagem(limpo);
 
+    if (resposta && resposta.bloqueadoPorModeracao) {
+      adicionarMensagem("bot", resposta.texto, resposta.tags, true);
+      return;
+    }
+
     if (window.PvpSuporteCotas) {
       const cota = await window.PvpSuporteCotas.consumirTokens(limpo, resposta.texto);
       atualizarBadgeCota(cota);
