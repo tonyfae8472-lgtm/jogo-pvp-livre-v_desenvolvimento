@@ -25,6 +25,7 @@ const ARQUIVOS_JS = [
   'scripts/controles.js',
   'scripts/efeitos.js',
   'scripts/vfx-arena.js',
+  'scripts/fighterRigV2.js',
   'scripts/camera-dinamica.js',
   'scripts/replays-locais.js',
   'scripts/bot-humano.js',

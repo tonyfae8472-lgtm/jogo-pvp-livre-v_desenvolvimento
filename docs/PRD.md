@@ -6,69 +6,84 @@
 ## 2. Objetivos e Proposta de Valor
 - **Acesso imediato e PWA**: splash screen em `frontend/index.html` com suporte a instalação como Web App no celular (`manifest.webmanifest` + `sw.js`), redirecionando para `frontend/pages/jogo.html`.
 - **Autenticação e Nuvem**: login com **e-mail e senha**, **Google**, **GitHub** e **redefinição de senha (forgot password)** via **Firebase Auth** (`frontend/scripts/firebase-auth.js`) integrado ao **Supabase Auth / PostgreSQL** (`frontend/scripts/supabase-client.js`), com persistência local do usuário logado em `localStorage` (`pvp_livre_usuario_v1`).
-- **Paridade multiplataforma**: mesma física, mesmas regras de combate e mesmo protocolo de rede entre celular e PC.
-- **Progressão, economia e missões**: moedas **LâminaCoins** (`frontend/scripts/moeda.js`), **Tickets Online** (`10 LâminaCoins` por ticket, mínimo de 1 ticket por jogador), loja de cosméticos sem vantagem em combate (`personagem`, `espada`, `escudo`), **Sistema de 10 Modelos de Missões Dinâmicas** (`frontend/scripts/missoes-dinamicas.js`) + desafios fixos da Arena (`frontend/scripts/missoes.js`), e sincronização automática em nuvem com validação server-side via RPC no Supabase.
-- **Recursos sociais e moderação**: Ranking Global por pontuação justa em 7 pilares (`moedas`, `vitorias_multiplayer`, `vitorias_bot_1..4`, `missoes_concluidas`) com premiação para Top 1/2/3 (`500`/`300`/`150` moedas), sistema de amizades, chat em tempo real (somente texto simples até `300 caracteres`, sem links), verificação de idade (`< 16` anos) e punições verificadas por conta/dispositivo/IP.
-- **Personalização avançada**: ajustes detalhados de gráficos, controles (remapeamento de teclas e editor visual de botões touch), áudio e taxa de rede.
+- **Paridade e justiça competitiva**: mesma física a 60 Hz e mesmas regras de combate entre celular e PC. **Espadas, escudos e personagens diferentes são apenas skins cosméticas** (não alteram dano, alcance ou vida); **a única mecânica futura que poderá conceder mais dano ou mais vida a um jogador serão as próximas Relíquias Especiais** (ainda não adicionadas).
+- **Progressão, economia e missões**: moedas **LâminaCoins** (`frontend/scripts/moeda.js`), **Tickets Online** (`10 LâminaCoins` por ticket), **Progressão Econômica e Aluguéis 24h** (`frontend/scripts/progressao-economia.js`), **Relíquias Especiais** (`frontend/scripts/reliquias.js`), **10 Modelos de Missões Dinâmicas** (`frontend/scripts/missoes-dinamicas.js`) + desafios fixos (`frontend/scripts/missoes.js`), com validação server-side via RPC no Supabase.
+- **Recursos sociais, suporte e moderação**: Ranking Global por pontuação justa em 7 pilares (`moedas`, `vitorias_multiplayer`, `vitorias_bot_1..4`, `missoes_concluidas`) com premiação para Top 1/2/3 (`500`/`300`/`150` moedas), amizades, chat em tempo real (texto simples até `300 caracteres`, sem links), **Suporte 24h (IA)** com cotas anti-burla e opt-in granular de ações na interface, sistema de **Denúncias** (`frontend/scripts/denuncia.js`), verificação de idade (`< 16` anos) e punições por conta/dispositivo/IP.
+- **Personalização avançada**: gráficos adaptativos, remapeamento primário + secundário de teclas (`KeyboardEvent.code`), editor visual de botões touch, áudio e taxa de rede.
 
 ## 3. Personas e Casos de Uso
-- **Jogador Casual (Mobile/PC)**: escolhe seu nick, personaliza seu guerreiro e enfrenta o robô em até 4 dificuldades (`fácil`, `médio`, `difícil`, `impossível`).
-- **Jogador Competitivo / Amigos**: conecta sua conta, adiciona amigos por `@identificador`, conversa no chat, envia convites de duelo e cria/entra em salas online com código de 4 caracteres.
+- **Jogador Casual (Mobile/PC)**: escolhe seu nick, personaliza seu lutador com skins e enfrenta bots em progressão linear (`fácil`, `médio`, `difícil`, `impossível`) ou o **Bot "Humano" Híbrido**.
+- **Jogador Competitivo / Amigos**: conecta sua conta, completa o tutorial dos 4 bots para liberar o **PvP Online**, adiciona amigos por `@identificador`, conversa no chat, usa matchmaking aleatório, sala por código, Rádio/Frequência, Desafios no Ranking e revanche online.
 - **Operador Autorizado**: contas com flag `operador = true` no Supabase carregam dinamicamente o pacote exclusivo de operador via política RLS (`pacotes_operador`) e exibem o selo verificado (`✔️`) quando ativo.
 
 ## 4. Requisitos Funcionais
 
 ### 4.1. Conta, Persistência Local (`localStorage`) e Nuvem (`Firebase` + `Supabase`)
 - Na primeira execução sem nick salvo, o jogador informa seu nome em `#screen-name` (ou carrega automaticamente da sessão salva/nuvem).
-- A sessão do usuário autenticado é persistida em `localStorage` na chave `pvp_livre_usuario_v1` (além de `Auth.Persistence.LOCAL` no Firebase e sessão do `supabase-js`), permitindo manter os dados do usuário logado entre recarregamentos e offline.
+- A sessão do usuário autenticado é persistida em `localStorage` na chave `pvp_livre_usuario_v1` (além de `Auth.Persistence.LOCAL` no Firebase e sessão do `supabase-js`), mantendo os dados do usuário logado entre recarregamentos e offline.
 - A tela **Conta & Nuvem** (`#screen-conta`) oferece:
   - Login com **e-mail e senha** (Firebase + Supabase), **Google** e **GitHub** (Firebase).
-  - Cadastro de conta com nome, `@identificador` único (`[a-z0-9_]{3,20}`), e-mail e senha (salvo no Firebase e no Supabase, com opção de código de 6 dígitos por e-mail).
+  - Cadastro de conta com nome, `@identificador` único (`[a-z0-9_]{3,20}`), e-mail e senha (salvo no Firebase e no Supabase).
   - Fluxo de **Esqueci minha senha** (`#conta-painel-recuperar` / `sendPasswordResetEmail` no Firebase e `resetPasswordForEmail` no Supabase).
-  - Verificação única de idade (`#screen-idade`): menores de 16 anos têm `sangue` e `gore` desativados e travados no cliente e no banco (`menor_16 = true`).
-- O backend em `backend/src/` oferece API REST protegida por **rate limit**, **JWT** e **bcrypt**, conectada ao **Supabase PostgreSQL** via Prisma ORM e `@supabase/supabase-js` (`catalogo_itens`, `usuarios`, `perfis`, `ranking`, `amizades`, `mensagens`, `punicoes`, `pacotes_operador`).
-- Preferências de vídeo, controles, áudio e rede são salvas em `localStorage` na chave `pvp_livre_v3`, a loja/moedas em `pvp_livre_loja_v1`, as missões em `pvp_livre_missoes_v1` e o ID de dispositivo em `pvp_device_id`.
+  - Verificação única de idade (`#screen-idade`): menores de 16 anos têm `sangue`, `gore` e telemetria do bot desativados e travados no cliente e no banco (`menor_16 = true`).
+- O backend em `backend/src/` oferece API REST protegida por **rate limit**, **JWT** e **bcrypt**, conectada ao **Supabase PostgreSQL** via Prisma ORM e `@supabase/supabase-js`.
 
-### 4.2. Loja, Aparências e Cosméticos (`#screen-loja`)
-Os itens da loja são exclusivamente cosméticos e podem ser combinados livremente entre as 3 abas:
-1. **Personagens (`script.js`)**: `guerreiro` (Guerreiro de Armadura, grátis), `cyber` (Robô Cibernético, 40 LâminaCoins) e `mago` (Mago Sombrio, 60 LâminaCoins).
-2. **Espadas (`frontend/scripts/espada.js`)**: `guerreiro` (grátis), `cyber` (30), `mago` (40) e `solar` (Lâmina Solar, 55).
-3. **Escudos (`frontend/scripts/escudo.js`)**: `guerreiro` (grátis), `cyber` (15), `mago` (30) e `cristal` (Escudo de Cristal, 45).
+### 4.2. Loja, Skins Cosméticas e Aluguéis 24h (`#screen-loja`)
+> **Regra fundamental de equilíbrio:** todos os personagens, espadas e escudos da loja são **exclusivamente skins cosméticas**. Trocar de espada ou escudo altera apenas a aparência visual e o brilho na arena — o dano, o alcance e os 100 pontos de vida iniciais permanecem idênticos para todos os lutadores.
+
+Os itens cosméticos podem ser comprados permanentemente ou alugados por **24 horas (UTC)** com reversão automática ao expirar (`CONFIG_ECONOMIA` em `frontend/scripts/progressao-economia.js`):
+1. **Personagens (`script.js`)**: `guerreiro` (Guerreiro de Armadura — grátis), `cyber` (Robô Cibernético — compra `40` / aluguel `8` LâminaCoins) e `mago` (Mago Sombrio — compra `60` / aluguel `12` LâminaCoins).
+2. **Espadas — apenas skins visuais (`frontend/scripts/espada.js`)**: `guerreiro` (grátis), `cyber` (compra `30` / aluguel `6`), `mago` (compra `40` / aluguel `8`) e `solar` (Lâmina Solar — compra `55` / aluguel `10`).
+3. **Escudos — apenas skins visuais (`frontend/scripts/escudo.js`)**: `guerreiro` (grátis), `cyber` (compra `15` / aluguel `4`), `mago` (compra `30` / aluguel `6`) e `cristal` (Escudo de Cristal — compra `45` / aluguel `9`).
 4. **Pacote Exclusivo de Operador**: carregado dinamicamente do Supabase (`pacotes_operador`) apenas para perfis autorizados via RLS (`operador = true`).
 
-### 4.3. Missões e Economia (`LâminaCoin` + `MissoesDinamicas` + `Missoes`)
-- Vitórias concedem de **4 a 10 LâminaCoins** conforme a dificuldade do robô ou duelo online (com bônus de `+2` ao vencer com `HP >= 70`).
-- **Tickets Online**: cada ticket custa **10 LâminaCoins**, sendo necessário `>= 1 Ticket` de cada jogador para iniciar partidas online (descontado somente quando os dois confirmam entrada).
-- **10 Modelos de Missões Dinâmicas (`frontend/scripts/missoes-dinamicas.js`)**: gera até **5 missões ativas** simultaneamente (3 Diárias com reset em 24h + 2 Recicláveis substituídas automaticamente ao resgatar), com trava anti-repetição na mesma vaga, ID único por missão, rastreamento de sequência (`streakAtual`), filtro de equipamentos já desbloqueados no Modelo 3 (`maestria_equipamento`) e validação server-side via RPC `resgatar_missao_dinamica` no Supabase:
-  1. **Caçador de Bots (`vitorias_bots`)** — Diária 24h, `5–25` LâminaCoins.
-  2. **Gladiador da Arena Online (`vitorias_online`)** — Reciclável com cooldown de 24h, ignora partidas `< 15s`, `10–25` LâminaCoins + `10` Tickets.
-  3. **Maestria (`maestria_equipamento`)** — Reciclável, usa apenas espada/escudo já possuído pelo jogador, `10–20` LâminaCoins.
-  4. **Golpe Relâmpago (`vitoria_rapida`)** — Reciclável, vencer em menos de `30s`/`45s`/`60s`, `10–25` LâminaCoins.
-  5. **Armadura Intacta (`defesa_solida`)** — Diária 24h, perder no máximo `10%`/`20%`/`30%` da vida em Médio+ ou Online, `15–30` LâminaCoins.
-  6. **Imbatível (`sequencia_vitorias`)** — Diária 24h, `2–5` vitórias seguidas sem perder em Bots Médio+ / Online / Qualquer Médio+, `15–35` LâminaCoins (`+1–3` Tickets se exclusivo Online).
-  7. **Lâmina Brutal (`dano_total`)** — Reciclável, `300`/`600`/`1000`/`1500` de dano acumulado, `10–25` LâminaCoins.
-  8. **Sobrevivente (`sobrevivencia_alta`)** — Reciclável, sobreviver `40s`/`60s`/`90s` no Difícil/Impossível causando dano mínimo (vitória ou derrota conta), `15–25` LâminaCoins.
-  9. **Veterano da Arena (`engajamento`)** — Diária 24h, completar `3`/`5`/`8` partidas (`duracaoSeg >= 15`), `5–15` LâminaCoins + `1–2` Tickets.
-  10. **Desafio Supremo (`desafio_extremo`)** — Diária 24h, vencer no Difícil/Impossível sem usar escudo ou sem perder vida, `25–50` LâminaCoins + `2–4` Tickets.
-- Ao encerrar cada duelo, `script.js` gera o objeto padronizado `resumoPartida` respeitando a **regra única de dano e escudo**: ataques bloqueados `100%` no escudo não contam como `danoSofrido`, mas marcam `usouEscudo = true`.
-- **Desafios Fixos da Arena (`frontend/scripts/missoes.js`)**: mantém também os desafios permanentes clássicos e a missão reciclada online de compatibilidade.
+### 4.3. Relíquias Especiais (`frontend/scripts/reliquias.js`)
+> **Regra de evolução de atributos:** **espadas e escudos são apenas skins**. A **única** mecânica do jogo planejada para poder conceder **mais dano ou mais vida** a um jogador serão as **próximas Relíquias Especiais** que ainda serão adicionadas em atualizações futuras (não agora).
 
-### 4.4. Modos de Jogo
-- **Jogar com o Robô (`bot`)**: 4 níveis de dificuldade (`fácil`, `médio`, `difícil`, `impossível`), com pausa real (`ESC` ou `#btn-pausa`).
-- **Jogar Online (`online`)**: criação de sala com código aleatório de 4 caracteres (`A-Z0-9`) ou entrada por código via WebSocket (PieSocket), inclusive via convite direto no chat entre amigos, com tela de erro (`#screen-error`) e recuperação rápida.
+- **Slots expansíveis (1 a 5)**: todo jogador começa com o **Slot 1** liberado gratuitamente e pode desbloquear os demais com LâminaCoins (`Slot 2`: `45`, `Slot 3`: `85`, `Slot 4`: `140`, `Slot 5`: `210`).
+- **3 Relíquias Especiais atuais (táticas/utilitárias, sem aumento permanente de dano base nem de vida máxima)**:
+  1. **Orbe de Éter (`orbe_eter`, Mago — 50 LâminaCoins)**: emite aura arcana de `310 px` por `4,5s` (`270` ticks) que desacelera o oponente em `-44%` (recarga `14s`).
+  2. **Sigilo de Ferro (`sigilo_ferro`, Guerreiro — 45 LâminaCoins)**: concede escudo temporário de absorção de `24 HP` por `5s` (`36 HP` + pulso repelente quando ativado após parry recente, recarga `13s`).
+  3. **Núcleo de Sobrecarga (`nucleo_sobrecarga`, Cyber — 55 LâminaCoins)**: aplica overclock por `4s` (`+38%` velocidade de movimento e redução no cooldown de ataque, recarga `15s`).
+- A estrutura (`CATALOGO` + `PvpReliquias.registrarReliquia()`) já suporta expansão nos slots 4 e 5 para as próximas relíquias futuras que poderão conceder mais dano ou mais vida.
 
-### 4.5. Mecânicas de Combate, Efeitos e Configurações
-- Arena virtual fixa de `1920 × 1080`, passo de física fixo a **60 ticks/segundo** (`PASSO = 1000 / 60`).
-- Cada jogador inicia com **100 de HP** e alterna entre dois slots:
-  - **Slot 1 — Arma (Espada)**: padrão `espada_ferro` (**8 de dano**, alcance `155`, cooldown `9` ticks), extensível via catálogo no Supabase (`catalogo_itens`).
-  - **Slot 2 — Escudo**: padrão `escudo_madeira` (**2 de dano** ao atacar e **anula 100% do dano** recebido quando equipado durante o golpe adversário).
-- Camada isolada de efeitos visuais `window.PvpEfeitos` (`frontend/css/efeitos.css` + `frontend/scripts/efeitos.js`) com durações calibradas para leitura clara no combate, sem alterar hitboxes ou `cooldownAtaque`.
-- Ao zerar o HP de um lutador, dispara impacto final, ragdoll/gore (quando permitido/ativo), som de vitória/derrota, registro de moedas/missões/vitória em nuvem e retorno automático ao menu após ~5 segundos ou clique/toque.
-- **7 climas**: `Manhã clara`, `Pôr do sol`, `Céu nublado`, `Tempestade`, `Noite estrelada`, `Névoa da manhã` e `Chuva fina`.
-- **Resgate de códigos**: validação por SHA-256 (`pvp|<CODIGO>`), remoção com `<off` e bloqueio de 15s após 5 erros.
-- **Configurações**: 4 abas (`Gráficos`, `Controles`, `Áudio`, `Jogo`) com preset automático adaptativo (`autoQualidade`).
+### 4.4. Progressão Econômica, Missões e Suporte 24h (`IA`)
+- **Economia e Bots**: vitórias concedem de **4 a 10 LâminaCoins** conforme a dificuldade ou duelo online (`+2` ao vencer com `HP >= 70`).
+  - **Escada linear de Bots (`CONFIG_ECONOMIA.bots`)**: `fácil` (grátis) → `médio` (compra `80` / aluguel 24h `25`) → `difícil` (compra `140` / aluguel 24h `45`) → `impossível` (compra `220` / aluguel 24h `70`), com visibilidade cega dos degraus futuros.
+  - **PvP Online**: desbloqueado somente após completar o tutorial (liberar e derrotar os 4 bots da escada) e exige `>= 1 Ticket Online` (`10 LâminaCoins`) por jogador.
+  - **Desbloqueios fixos**: **Missões da Arena** (`65 LâminaCoins`, sem acúmulo prévio antes da compra) e **Suporte 24h Completo** (`90 LâminaCoins`).
+- **10 Modelos de Missões Dinâmicas (`frontend/scripts/missoes-dinamicas.js`)**: 5 missões ativas (3 Diárias 24h + 2 Recicláveis), trava anti-repetição, filtro de itens possuídos no Modelo 3 (`maestria_equipamento`), `streakAtual` e resgate atômico validado pela RPC `resgatar_missao_dinamica` no Supabase.
+- **Contrato `resumoPartida`**: ataques bloqueados `100%` no escudo não contam como `danoSofrido`, mas registram `usouEscudo = true`.
+- **Suporte 24h (IA) (`frontend/chat/`, `backend/src/routes/suporte.routes.js`)**:
+  - **Plano Básico (gratuito)**: cota de `1.000` tokens/dia e `10.000` tokens/semana, com escopo básico da base de conhecimento.
+  - **Plano Completo (`suporteCompletoDesbloqueado`)**: cota de `10.000` tokens/dia e `100.000` tokens/semana (reset semanal após 7 dias completos), validação anti-burla server-side por conta/dispositivo/IP, moderação estrita de entrada e saída (`moderacao.js`) e opt-in granular para ações assistidas na UI (`PvpIaAcoesUi`).
+
+### 4.5. Modos de Jogo e Replays Locais
+- **Jogar com o Robô (`bot`)**: 4 dificuldades progressivas (`fácil`, `médio`, `difícil`, `impossível`) + 5ª dificuldade extra gratuita **Bot "Humano" Híbrido** (`frontend/scripts/bot-humano.js`), que combina baseline calibrado no Supabase (`bot_humano_baseline`) com adaptação local em RAM/localStorage (`pvp_livre_bot_perfil_v1_*`), atraso humano de reação (FIFO) e telemetria anônima opt-in (bloqueada para `< 16`).
+- **Jogar Online (`online`)**:
+  - **Criar / Entrar por Código**: salas 1v1 com código de 4 caracteres (`A-Z0-9`) via WebSocket (PieSocket).
+  - **Matchmaking Aleatório**: fila global em PostgreSQL (`fila_matchmaking`) com pareamento atômico via RPC.
+  - **Rádio / Frequência**: conexão por número/canal compartilhado (`radio_ping`).
+  - **Desafios Abertos no Ranking & Convites via Chat**: publicação e aceite direto de sala pelo Ranking Global ou chat de amigos.
+  - **Revanche Online**: confirmação dupla (`revanche_pronto` / `revanche_iniciar` / `revanche_sair`) com verificação de Ticket e levantamento animado em 4 poses.
+- **Replays Locais (`frontend/scripts/replays-locais.js`)**: gravação 100% local em **IndexedDB** (`pvp_livre_replays_v1`, fallback `localStorage`, até 20 partidas), barra de reprodução com Play/Pause, barra de progresso e velocidade (`1x`, etc.), e envio voluntário ao tutorial do suporte exclusivamente após consentimento explícito do jogador (`POST /api/online/replays-tutorial`).
+- **Denúncias (`frontend/scripts/denuncia.js`)**: disponível no menu de pausa, tela pós-partida, chat e suporte; envia contexto automático da partida para a tabela `denuncias` com cooldown de `30s`.
+
+### 4.6. Mecânicas de Combate, Rig 2D (`FighterRigV2`) e Efeitos
+- Arena virtual fixa de `1920 × 1080`, passo de física determinístico a **60 Hz** (`PASSO = 1000 / 60`).
+- **Pontos de Vida e HUD**: cada jogador inicia com **100 pontos de vida** (`jogador.hp = 100`, `oponente.hp = 100`), exibidos na barra superior juntamente com a pontuação numérica (`100 / 100` em `#hp-txt-p1` e `#hp-txt-p2`).
+- **Combate com Espaçamento Real**:
+  - **Pushbox de separação (`BODY_PUSH_MIN_DIST = 56`)**: impede que os lutadores fiquem colados sobre o mesmo X.
+  - **Knockback real e cadência limpa**: cada golpe tem janela de `antecipação -> ativo -> recuperação` e empurra o oponente criando espaço real para dash ou salto.
+  - **Balanceamento clássico de dano**: **Espada (Slot 1)** causa **`8`** (ataque básico), **`14`** (ataque forte) e **`16`** (choque aéreo); **Escudo (Slot 2)** causa **`2`** / **`5`** ao atacar e **anula 100% do dano** ao defender (empurrando ambos os lutadores para trás com faísca estrelada, texto `"BLOQUEOU!"` e janela de **Parry** de 14 ticks).
+  - **Regra Anti-Voo e Arena**: atacar no ar nunca altera `vy` nem anula a gravidade do atacante; limite superior em `TETO_ARENA_Y = 72`.
+- **Rig Articulado 2D (`frontend/scripts/fighterRigV2.js`)**:
+  - Interpolação por `lerp` a 60 Hz de 9 juntas (`pelvisY`, `torsoDeg`, `headDeg`, `frontThighDeg`, `frontShinDeg`, `backThighDeg`, `backShinDeg`, `armDeg`, `swordDeg`), capa Verlet de 5 nós com comprimento travado em `70%` do tronco, clone fantasma (afterimage de ~80 ms atrás), giro `360°` aéreo (`AIR_SPIN_SLASH`) e finalizador `-999` em 4 fases (Ápice `160 ms` → Corte em Foice `100 ms` + `hitstop` de `90 ms` sem esfera azul → Queda visível dentro da margem `MARGEM_DERROTA_X = LARG_BARREIRA + 90` → Fogos dourados de vitória e levantamento em 4 poses na revanche).
+- **Controles (`frontend/scripts/controles.js`)**: primário + secundário por `KeyboardEvent.code`, troca/substituição segura de conflitos e slots `1..5` de relíquias, além de botões touch configuráveis.
+- **Tela Final**: exibição por `10s` (`FIM_DURACAO_MS = 10000`), botão `#btn-pular-fim` liberado após `3s` (`FIM_BLOQUEIO_MS = 3000`) e painel pós-partida com botão de Revanche.
+- **Trava `< 16` anos, Climas e Códigos**: 7 climas procedurais, respeito estrito à trava `16+` (troca sangue/gore por faíscas claras) e resgate de códigos por SHA-256 (`pvp|<CODIGO>`).
 
 ## 5. Requisitos Não Funcionais
-- **Separação Frontend/Backend**: cliente isolado em `frontend/` e servidor Express em camadas dentro de `backend/src/`, cada qual com seu `package.json`, `node_modules/`, `.env`, `.gitignore` e testes próprios.
-- **Segurança**: proteção contra abuso de requisições (`express-rate-limit`), senhas armazenadas com `bcrypt`, rotas protegidas por `JWT`, isolamento RLS no Supabase e ausência de senhas/segredos em `localStorage` ou respostas HTTP.
-- **Compatibilidade offline**: funciona em modo contra o robô sem conexão com a internet utilizando `localStorage` (`pvp_livre_v3`, `pvp_livre_usuario_v1`, `pvp_livre_loja_v1`, `pvp_livre_missoes_v1`).
+- **Separação Frontend/Backend**: cliente isolado em `frontend/` e servidor Express em camadas dentro de `backend/src/`, cada qual com seu `package.json`, `node_modules/`, `.env`, `.gitignore` e suíte de testes própria.
+- **Segurança**: proteção contra abuso de requisições (`express-rate-limit`), senhas armazenadas com `bcrypt`, rotas protegidas por `JWT`, moderação anti-evasão no chat/suporte, isolamento RLS no Supabase e ausência de senhas/segredos em `localStorage` ou respostas HTTP.
+- **Compatibilidade offline**: funciona em modo local contra bots e replays sem conexão com a internet utilizando `localStorage`, IndexedDB e Service Worker (`sw.js`).

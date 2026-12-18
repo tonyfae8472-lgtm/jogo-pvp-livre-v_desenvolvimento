@@ -1,15 +1,15 @@
 # DESIGN — PvP Livre
 
 ## 1. Identidade Visual e Paleta
-Definida em [frontend/css/style.css](../frontend/css/style.css) (que importa os 14 módulos CSS da pasta `frontend/css/`), a interface adota estética **dark fantasy atmosférica** com alto contraste:
+Definida em [frontend/css/style.css](../frontend/css/style.css) (que importa os **16 módulos CSS** da pasta `frontend/css/`), a interface adota estética **dark fantasy atmosférica** com alto contraste:
 - **Fundo base**: `#05070a`.
 - **Superfícies de menu (`.screen`)**: gradiente radial escuro translúcido (`rgba(6,10,16,.62)` a `rgba(3,5,9,.92)`) com `backdrop-filter: blur(7px) saturate(.75)`.
-- **Tipografia**: `'Segoe UI', Tahoma, Geneva, Verdana, sans-serif`, com monospace (`ui-monospace, Menlo, Consolas, monospace`) para FPS e chaves técnicas.
+- **Tipografia**: `'Segoe UI', Tahoma, Geneva, Verdana, sans-serif`, com monospace (`ui-monospace, Menlo, Consolas, monospace`) para FPS, tabelas numéricas e chaves técnicas.
 - **Cores de destaque**:
   - Ouro / Títulos: `#f6e3b0`, `#f0c97a`, `#ffcf74`.
   - Sucesso / Código de sala / FPS: `#7dffa8`, `#8effc4`, `#9affc0`.
   - Erro / Derrota: `#ff6b5e`.
-  - Jogadores no HUD: `#7ec2ff` (Você / P1) e `#ff8a7a` (Oponente / P2).
+  - Jogadores no HUD e VFX: `#7ec2ff` / ciano `#00e5ff` (Você / P1) e `#ff8a7a` / vermelho `#ff3024` (Oponente / P2).
 
 ## 2. Sistema de Palco e Escala Responsiva (`frontend/scripts/script.js`)
 Toda a interface e o canvas residem dentro de `#game-container`:
@@ -20,15 +20,23 @@ Toda a interface e o canvas residem dentro de `#game-container`:
 ## 3. Interface de Usuário (UI)
 
 ### 3.1. Menus, Loja, Conta e Navegação (`frontend/pages/` + `frontend/css/` + `frontend/scripts/script.js`)
-- Todas as telas usam `.screen` e alternam visibilidade via `.hidden`.
+- Os 13 fragmentos HTML em `frontend/pages/` alternam visibilidade via `.hidden`.
 - Pseudo-elementos `::before` e `::after` centralizam verticalmente mantendo rolagem segura até o topo em telas baixas.
-- Painel de configurações (`#screen-config`, `configuracoes.css`) com abas fixas (`#cfg-abas`) e construção declarativa a partir do array `OPC`.
-- Loja (`#screen-loja`, `personagem.css`, `espada.css`, `escudo.css`) com previews em canvas e visor fixo de LâminaCoins/Tickets (`moeda.css`, `#moeda-hud`) + botão e modal de missões (`missoes.css`, `#btn-missoes`, `#painel-missoes`, incluindo `#missoes-status-bar` com sequência e contagem para reset diário, além de cards das 5 missões dinâmicas com tags Diária 24h / Reciclável e recompensas combinadas em LâminaCoins + Tickets).
-- Barra de conta no menu principal (`#conta-barra`) e telas sociais/nuvem (`nuvem.css`, `pages/nuvem.html`): `#screen-conta` (abas Entrar / Criar Conta / Esqueci a Senha), `#screen-idade`, `#screen-ranking`, `#screen-amigos`, `#painel-chat` e `#screen-punicao`.
+- Painel de configurações (`#screen-config`, `configuracoes.css`) com abas fixas (`#cfg-abas`), incluindo remapeamento primário + secundário (`KeyboardEvent.code`), vídeo, áudio, rede e permissões granulares de interação da IA (`iaInteracao`).
+- **Loja (`#screen-loja`, `personagem.css`, `espada.css`, `escudo.css`, `reliquias.css`)**:
+  - Abas **Personagem**, **Espada** e **Escudo**: itens **exclusivamente cosméticos (skins)** com opção de compra permanente ou aluguel por 24h (UTC), previews em canvas ao vivo e visor fixo de LâminaCoins/Tickets (`moeda.css`, `#moeda-hud`).
+  - Aba **Relíquias Especiais (`reliquias.html`)**: medalhões medievais pré-renderizados, desbloqueio progressivo dos slots `1..5` e compra/equipamento de relíquias táticas (com reserva estrutural nos slots 4 e 5 para futuras relíquias de dano ou vida extra).
+- **Missões, Replays, Suporte e Nuvem**: modal de missões (`missoes.css`, `#painel-missoes`, `#missoes-status-bar`), gerenciador de replays locais (`#painel-replays`, `#modal-consentimento-replay`), painel de Suporte 24h (`#painel-suporte-ia`, `chat/suporte.html`), barra de conta (`#conta-barra`) e telas sociais (`nuvem.css`, `pages/nuvem.html`: `#screen-conta`, `#screen-idade`, `#screen-ranking`, `#screen-amigos`, `#painel-chat`, `#painel-denuncia`, `#screen-punicao`).
 
 ### 3.2. HUD em Partida (`frontend/pages/hud.html`, `frontend/css/hud.css`, `frontend/scripts/script.js`)
-- Cards `.player-info` com nome do jogador (e selo `✔️` quando validado), barra de HP com gradiente dinâmico (`corVida()`: verde `> 60%`, dourado `> 30%`, vermelho `<= 30%`) e slots `⚔️` / `🛡️` (`.slot.active`).
-- Botão central de pausa (`#btn-pausa`) e contador `#fps` opcional.
+- Cards `.player-info` com estilo glassmorphism (`backdrop-filter: blur(10px)`):
+  - Nome do jogador (com selo `✔️` quando validado).
+  - Barra de HP (`#hp-p1` verde para P1, `#hp-p2` laranja para P2) exibindo a **pontuação numérica centralizada** (`#hp-txt-p1` e `#hp-txt-p2`, iniciando em `100 / 100`).
+  - Badge de absorção do Sigilo de Ferro (`#p1-absorcao` e `#p2-absorcao`).
+  - Slots de arma/escudo `⚔️` / `🛡️` (`.slot.active`).
+- Barra inferior de **Relíquias Especiais (`#reliquias-hud`)** com até 5 medalhões ativos, indicador de recarga radial e atalho de tecla (`1..5`).
+- Contador estilizado de combo (`#combo-hud` — `COMBO!`, `BRUTAL!`, `IMBATÍVEL!`, `FINALIZADOR!`).
+- Botão central de pausa (`#btn-pausa`), alternância de tela cheia (`#btn-tela-cheia`), contador `#fps` opcional, botão de denúncia pós-partida (`#btn-fim-denunciar`), botão `#btn-pular-fim` (liberado após `3s` durante a tela final de `10s`), painel pós-partida (`#painel-pos-partida` com botão de Revanche e envio voluntário de replay) e barra de controles do player de replay (`#replay-controles-barra`).
 
 ### 3.3. Controles Virtuais e Editor de Layout (`frontend/pages/controles-mobile.html`, `frontend/css/controles-mobile.css`, `frontend/scripts/script.js`)
 - Botões circulares `.mobile-btn` (`◀`, `▶`, `▲`, `🔄` e opcionalmente `⚔️`) com estado `.press` e vibração opcional (`navigator.vibrate`).
@@ -45,19 +53,18 @@ Buffers offscreen pré-renderizados apenas ao sortear clima ou alterar resoluç�
 5. `cGram`: tufos de grama e flores silvestres com balanço de vento.
 6. `cFore`: vegetação desfocada (`blur(5px)`) em primeiro plano.
 
-### 4.2. Personagens e Animação (`frontend/scripts/script.js`)
-- Renderizados em buffers individuais (`SPR_W = 400`, `SPR_H = 340`) antes de serem compostos na cena (`blitPersonagem()`).
-- **Cinemática Inversa (`ik()`)** para pernas e braços, cápsulas cilíndricas (`membro()`), capa dinâmica, golpe visual desacoplado do cooldown (`ANIM_ATAQUE_DUR = 18` ticks), rastro de lâmina (`trail`), sombra projetada suavizada (`cSilhueta`) e brilho emissivo aditivo.
-- **Pacote Exclusivo de Operador**: carregado dinamicamente do **Supabase** apenas para contas autorizadas via RLS (`operador = true`).
+### 4.2. Personagens e Rig Articulado 2D (`frontend/scripts/fighterRigV2.js`)
+- Renderizados em buffers individuais (`SPR_W = 400`, `SPR_H = 340`) por `FighterRigV2.desenharLutador()` (ou por `RENDERIZADORES_SKIN` no caso de pacote de operador carregado do Supabase via RLS) e compostos na cena via `blitPersonagem()` + `FighterRigV2.desenharOverlayMundo()`.
+- **9 juntas interpoladas por `lerp` a 60 Hz**: `pelvisY`, `torsoDeg`, `headDeg`, `frontThighDeg`, `frontShinDeg`, `backThighDeg`, `backShinDeg`, `armDeg`, `swordDeg`.
+- **Poses-chave exatas**:
+  - `IDLE` (guarda com respiração leve de 2 px), `RUN` (corrida inclinada a `28°` com passada `-55°` a `+45°` e joelho até `+75°`), `JUMP` (tesoura recolhida no ar), `AIR_SPIN_SLASH` (giro `360°` em ~220 ms com anel luminoso fino), `GROUND_SLASH` (base baixa `+12px`, lunge horizontal e alternância de combo), `BLOCK` (tronco `-12°`, espada vertical à frente do peito), `CAPA` (cadeia Verlet de 5 nós travada em `70%` do tronco), `afterimage` de ~80 ms atrás, queda visível de costas na grama (`DOWNED`) com espada caída horizontal ao lado e levantamento em 4 poses na revanche (`GETUP_SIT` → `GETUP_KNEEL` → `GETUP_STAND` → `GETUP_READY`).
+- **Espadas e Escudos na Loja**: trocam apenas a paleta e o desenho da lâmina/escudo (`desenharEspadaDe()` / `desenharEscudoDe()`), preservando exatamente o mesmo balanceamento de combate.
 
-### 4.3. Efeitos Visuais, Gore e Pós-Processamento (`frontend/css/efeitos.css`, `frontend/scripts/efeitos.js` e `frontend/scripts/script.js`)
-- **Canvas procedural (`script.js`)**: faíscas com cache `glow()`, arcos de impacto, anéis (`anel()`), textos flutuantes, manchas assadas em `cSangue`, ragdoll Verlet com desmembramento opcional (`gore`), chuva/poças/névoa/raios, vinheta, granulação (`cGrao`) e bloom (`cBloom`).
-- **Camada isolada DOM/GPU (`efeitos.css` + `efeitos.js`, API `window.PvpEfeitos`)**:
-  1. **Rastros de espada (`.fx-rastro-espada`, `.fx-rastro-svg`)**: arcos crescentes afunilados em SVG com núcleo branco brilhante (`0.42s` normal e `0.54s` forte, com `mix-blend-mode: screen`).
-  2. **Propulsão / Dash (`.fx-dash-cone`, `.fx-dash-particula`)**: jato cônico ciano-branco ao pular (`0.48s`) ou no impulso horizontal (`0.44s`), acompanhado de anel e partículas (`0.36s–0.54s`).
-  3. **Dano, onda de choque e faíscas finais (`.fx-dano-pulso`, `.fx-clarao-radial`, `.fx-onda-choque`, `.fx-faisca`)**: pulso de dano (`0.4s`), clarão radial (`0.72s`) + dupla onda de choque (`0.78s` / `0.62s`) e 30 a 40 faíscas longas (`0.58s–0.92s`) no golpe decisivo.
-  4. **Hitstop e Screen Shake (`hitstopETremor()`, `.fx-shake-ativo`, `.fx-shake-forte`)**: câmera lenta dramática temporizada via `performance.now()` (`160ms` de congelamento + `420ms` de recuperação) seguida de tremor (`0.44s` / `0.56s`) aplicado a `#gameCanvas` e `#efeitos-camada`.
-- **Orçamento de frame (60–165 FPS)**: animações exclusivamente baseadas em `transform`, `opacity` e `filter`, sem alterar `transform` de rotação do `#game-container` em modo retrato e com remoção determinística de elementos temporários via `animationend`.
+### 4.3. Efeitos Visuais, Câmera e Pós-Processamento (`vfx-arena.js`, `camera-dinamica.js`, `efeitos.js`, `script.js`)
+- **`PvpVfxArena` (`frontend/scripts/vfx-arena.js`)**: fita diagonal curta de salto (~180 ms, ciano J1 / vermelho P2), cone de velocidade no dash, faíscas metálicas + clarão estelar em bloqueios e choques aéreos, números de dano e `"BLOQUEOU!"`, arco gigante em foice + raios lineares + detritos no finalizador `-999` (sem esfera azul nem anel laranja) e fogos dourados no banner `"VITÓRIA!"`.
+- **`PvpCamera` (`frontend/scripts/camera-dinamica.js`)**: zoom dinâmico por distância, tremor direcional e enquadramento breve no golpe final antes de abrir para mostrar vencedor em pé e derrotado caído na grama.
+- **Trava `< 16` anos**: quando `sanguePermitido()` é falso (`menor16` ou opção desligada), manchas de sangue, jorros e ragdoll são desativados e substituídos por faíscas claras metálicas e poeira.
+- **`PvpEfeitos` (`frontend/scripts/efeitos.js`)**: pulso de dano, faíscas lineares direcionais e `hitstopETremor()` (`90 ms` no finalizador `-999`).
 
 ## 5. Design Sonoro Procedural (`frontend/scripts/script.js`)
 Síntese em tempo real via Web Audio API (`OscillatorNode` + ruído branco filtrado em `gSfx` e `gAmb`), sem arquivos de áudio externos.

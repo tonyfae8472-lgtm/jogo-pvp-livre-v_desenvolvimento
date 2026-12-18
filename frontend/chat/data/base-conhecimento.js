@@ -291,15 +291,34 @@ const BASE = {
   combate_controles: {
     titulo: "Como Jogar e Combate",
     resumos: [
-      "Cada lutador começa com **100 HP**. No **PC**: `A`/`D` andam, `ESPAÇO` pula, mouse ou `J` ataca, `Q` troca espada/escudo e `ESC` pausa. No **Celular**: botões `◀`/`▶`, `▲`, `🔄` e toque na arena ou `⚔️`. **Espada:** 8 de dano. **Escudo:** 2 de dano e proteção total equipado.",
-      "Na arena (**100 HP**): no PC use `A`/`D`, `ESPAÇO`, clique/`J`, `Q` e `ESC`; no celular use `◀`/`▶`, `▲`, `🔄` e toque na tela/`⚔️`. **Espada = 8**, **Escudo = 2** com bloqueio total."
+      "Cada lutador começa com **100 HP**. No **PC**: `A`/`D` andam, `ESPAÇO` pula, clique/`J` ataque básico, `K` ataque forte, `Q` troca espada/escudo, `Shift` dá dash, `1`–`5` ativam Relíquias e `ESC` pausa. No **Celular**: botões `◀`/`▶`, `▲`, `🔄` e toque na arena ou `⚔️`. **Espada:** 8 de dano. **Escudo:** 2 de dano e proteção total equipado.",
+      "Na arena (**100 HP**): no PC use `A`/`D` (andar), `ESPAÇO` (pular), clique/`J` (atacar), `K` (ataque forte), `Q` (espada/escudo), `Shift` (dash), `1`–`5` (Relíquias) e `ESC` (pausa); no celular use `◀`/`▶`, `▲`, `🔄` e `⚔️`. **Espada = 8**, **Escudo = 2** com bloqueio total."
     ],
     detalhados: [
       "**Como Jogar e Combate (PC e Celular)**\n" +
       "• **Vida:** cada jogador tem **100 HP**.\n" +
-      "• **No PC:** **Andar** (`A` e `D`) | **Pular** (`ESPAÇO`) | **Atacar** (mouse ou `J`) | **Trocar arma** (`Q`) | **Pausar** (`ESC`).\n" +
-      "• **No Celular (Touch):** D-pad deslizante `◀` e `▶`, pulo `▲`, troca `🔄`, e toque em qualquer área da arena (ou no botão `⚔️`) para atacar.\n" +
-      "• **Dano e Defesa:** **Espada** causa **8 de dano**; **Escudo** causa **2 de dano**, mas com ele equipado você **não leva nenhum dano**."
+      "• **No PC:** **Andar** (`A` e `D`) | **Pular** (`ESPAÇO`) | **Ataque Básico** (mouse ou `J`) | **Ataque Forte** (`K`) | **Trocar/Bloquear com Escudo** (`Q`) | **Dash** (`Shift`) | **Relíquias** (`1`–`5`) | **Pausar** (`ESC`). *(Todas as teclas podem ser remapeadas com slot primário e secundário em **Configurações → Controles**.)*\n" +
+      "• **No Celular (Touch):** D-pad deslizante `◀` e `▶`, pulo `▲`, troca `🔄`, toque em qualquer área da arena (ou `⚔️`) para atacar e barra inferior tátil para ativar suas **Relíquias**.\n" +
+      "• **Dano e Defesa:** **Espada** causa **8 de dano**; **Escudo** causa **2 de dano**, mas com ele equipado você tem **bloqueio total (`100%`)** contra golpes."
+    ]
+  },
+  reliquias_combate: {
+    titulo: "Relíquias Especiais em Combate",
+    resumos: [
+      "As **Relíquias Especiais** dão poderes ativos na arena! Você começa com **1 slot** (expansível até **5** na **Loja → Relíquias**) e ativa durante a luta pelas teclas **`1` a `5`** (configuráveis) ou tocando/clicando direto nos medalhões da barra de relíquias na tela:\n" +
+      "• **Orbe de Éter (Mago):** cria uma aura ao seu redor que desacelera o oponente próximo.\n" +
+      "• **Sigilo de Ferro (Guerreiro):** concede escudo temporário de absorção de dano (reforçado após bloqueio/parry).\n" +
+      "• **Núcleo de Sobrecarga (Robô):** aplica overclock aumentando velocidade de movimento e ataque por alguns segundos.",
+      "Em combate, ative suas **Relíquias Especiais** equipadas usando as teclas **`1`–`5`** ou clicando/tocando na barra da HUD (cada uma tem tempo de recarga próprio): **Orbe de Éter** (aura de lentidão), **Sigilo de Ferro** (absorção de dano) e **Núcleo de Sobrecarga** (overclock de velocidade e ataque)."
+    ],
+    detalhados: [
+      "**Como Funcionam as Relíquias Especiais na Arena**\n" +
+      "• **Ativação:** aperte as teclas **`1` a `5`** (ou sua tecla secundária em **Configurações → Controles**) ou toque/clique nos medalhões na barra inferior da luta. Cada slot mostra o indicador de recarga (cooldown).\n" +
+      "• **3 Relíquias Base:**\n" +
+      "  – **Orbe de Éter:** aura mágica temporária que desacelera o rival próximo.\n" +
+      "  – **Sigilo de Ferro:** proteção temporária que absorve dano (ainda mais forte após bloqueio/parry).\n" +
+      "  – **Núcleo de Sobrecarga:** acelera seu movimento e seus ataques por alguns segundos.\n" +
+      "• **Slots:** todo jogador começa com **1 slot** liberado e pode expandir até **5 slots** em **Loja → Relíquias**."
     ]
   },
   loja_geral: {

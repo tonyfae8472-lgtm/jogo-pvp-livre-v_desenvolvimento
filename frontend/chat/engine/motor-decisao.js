@@ -6,10 +6,22 @@
 const TOPICOS_BASICOS_SUPORTE = new Set([
   "combate_controles",
   "controles_mobile",
+  "config_controles",
+  "reliquias_combate",
   "arena_partida",
   "guia_iniciantes",
   "golpes_finais_vfx",
   "dicas_combate_estrategia",
+  "modo_bots",
+  "bot_facil",
+  "bot_medio",
+  "bot_dificil",
+  "bot_impossivel",
+  "bots_comportamento",
+  "bot_humano",
+  "config_sangue_gore",
+  "precisa_login",
+  "jogo_gratuito",
   "saudacao",
   "agradecimento",
   "quem_e_voce",
@@ -29,7 +41,7 @@ function respostaRestritaModoBasico() {
     tipoTag: "limit",
     texto:
       "🔒 Esse assunto faz parte do **Suporte Completo**.\n\n" +
-      "No modo **Básico (grátis — 100 tokens/dia e 1.000/semana)** eu respondo apenas **dicas de como jogar o PvP, controles, mecânicas e dúvidas de combate**."
+      "No modo **Básico (grátis — 1.000 tokens/dia e 10.000/semana)** eu respondo apenas **dúvidas iniciais de como jogar, controles, mecânicas de combate/relíquias e dicas de PvP**."
   };
 }
 
@@ -58,7 +70,16 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
   const limite = checarSegurancaLimites(norm);
   if (limite) return { intentId: limite, tag: "Limite do Assistente", tipoTag: "limit", texto: escolherVariacao(limite) };
 
-  if (verificarPerguntaIdentidade(norm)) return { intentId: "quem_e_voce", tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
+  if (verificarPerguntaIdentidade(norm)) {
+    return {
+      intentId: "quem_e_voce",
+      tag: "Sobre Mim",
+      tipoTag: "friendly",
+      texto: modoBasico
+        ? "Sou o assistente **Básico** do **PVP Livre**! Posso te ensinar **táticas de combate, controles e dúvidas essenciais da arena**."
+        : escolherVariacao("quem_e_voce")
+    };
+  }
 
   if (!modoMultiplo && verificarReacaoCurta(norm, palavras, perguntaParte)) return responderReacaoPositiva();
 
@@ -75,7 +96,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
   let desambigIntent = null;
   if (/\b(bot\s+humano|dificuldade\s+humano|robo\s+humano|quinta\s+dificuldade)\b/.test(norm)) {
     desambigIntent = "bot_humano";
-  } else if (/\b(golpe\s+final|golpes\s+finais|camera\s+dinamica|tremor\s+de\s+camera|camera\s+shake|freeze\s+frame|camera\s+lenta|slow\s*motion|-?999|combo\s+brutal|finalizador|arco\s+de\s+corte|rastro\s+de\s+movimento)\b/.test(norm)) {
+  } else if (/\b(golpe\s+final|golpes\s+finais|camera\s+dinamica|tremor\s+de\s+camera|camera\s+shake|freeze\s+frame|camera\s+lenta|slow\s*motion|-?999|combo\s+brutal|finalizador|arco\s+de\s+corte|rastro\s+de\s+movimento)\b/.test(norm) || (/\b(combo|combos)\b/.test(norm) && !/\b(loja|preco|precos|custa|itens|combinacao)\b/.test(norm))) {
     desambigIntent = "golpes_finais_vfx";
   } else if (/\b(revanche|confirmacao\s+dupla|menu\s+pos\s*partida|pos\s+partida)\b/.test(norm) && !/\b(10\s*s|10\s*segundos|3\s*s|pular)\b/.test(norm)) {
     desambigIntent = "revanche_pos_partida";
@@ -85,20 +106,37 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     desambigIntent = "modos_online_novos";
   } else if (/\b(economia)\b/.test(norm) && /\b(jogo|pvp|desse|funciona|como)\b/.test(norm)) {
     desambigIntent = "economia_jogo";
-  } else if (/\b(confuso|confusa|perdido|perdida|iniciante|comecando\s+agora|explica\s+do\s+zero|por\s+onde\s+comecar|explicacao\s+para\s+ficar\s+mais\s+claro)\b/.test(norm)) {
-    desambigIntent = "guia_iniciantes";
-  } else if (/\b(estrategia|estrategias|tatica|taticas)\b/.test(norm) && /\b(luta|combate|duelo|arena|vencer|ganhar|pvp|jogo)\b/.test(norm)) {
-    desambigIntent = "dicas_combate_estrategia";
+  } else if (/\b(reliquia|reliquias|orbe\s+de\s+eter|sigilo\s+de\s+ferro|nucleo\s+de\s+sobrecarga|slot\s+de\s+reliquia|slots\s+de\s+reliquias?)\b/.test(norm) && !/\b(preco|precos|custa|custam|valor|quanto\s+custa|loja\s+completa)\b/.test(norm)) {
+    desambigIntent = "reliquias_combate";
+  } else if (/\b(muda|mudar|troca|trocar|altera|alterar|configura|configurar|remapear|edita|editar|restaura|restaurar)\b.*\b(controle|controles|tecla|teclas|botao|botoes|primaria|secundaria|atalho|atalhos)\b|\btecla\s+(primaria|secundaria)\b/.test(norm)) {
+    desambigIntent = "config_controles";
+  } else if (/\b(celular|mobile|touch)\b/.test(norm) && /\b(joga|jogar|controle|controles|botao|botoes|ataca|atacar|pula|pular|anda|andar|move|mover|funciona)\b/.test(norm) && !/\b(resumo|online|replay|replays|conta|login|loja|preco|tela\s+final)\b/.test(norm)) {
+    desambigIntent = "controles_mobile";
   } else if (
-    /(?:como\s+funciona|pra\s+que\s+serve|o\s+que\s+faz|como\s+usar)\s+(?:o\s+|a\s+)?(?:escudo|espada|bloqueio|parry|dash)\b/.test(norm) &&
-    !/\b(preco|precos|custa|custam|valor|moeda|moedas|loja|comprar|alugar|aluguel|lamina\s*coin)\b/.test(norm)
+    !/\b(preco|precos|custa|custam|valor|moeda|moedas|loja|comprar|alugar|aluguel|lamina\s*coin|online|ranking|replay|replays)\b/.test(norm) &&
+    (
+      /(?:como|pra\s+que\s+serve|o\s+que\s+faz|onde|qual)\b.*\b(ataca|atacar|bater|golpear|golpe\s+forte|ataque\s+forte|bloquei[ao]|bloquear|defende|defender|defesa|parry|aparar|dash|esquiva|esquivar|pula|pular|saltar|anda|andar|mover|troca(?:r)?\s+(?:de\s+)?(?:arma|espada|escudo)|pausa|pausar|usar\s+(?:o\s+)?(?:escudo|espada)|funciona\s+(?:a\s+espada|o\s+escudo|o\s+bloqueio|o\s+parry|o\s+dash|o\s+ataque|a\s+vida|o\s+hp|o\s+combate|a\s+luta))\b/.test(norm) ||
+      /\b(?:quais\s+(?:sao\s+)?(?:os|as)\s+(?:teclas|botoes|comandos|controles)|quanto(?:s)?\s+(?:de\s+)?(?:vida|hp|dano)|o\s+que\s+(?:o\s+)?(?:escudo|espada|dash|parry)\s+faz)\b/.test(norm)
+    )
   ) {
     desambigIntent = "combate_controles";
   } else if (
-    /\b(?:como\s+jogar|dicas\s+(?:de|para)|aprender\s+a\s+jogar)\s+(?:o\s+)?pvp\b/.test(norm) &&
-    !/\b(online|ticket|tickets|sala|codigo|radio|ranking|aleatorio|matchmaking|liberar|desbloquear)\b/.test(norm)
+    (/\b(estrategia|estrategias|tatica|taticas|dica|dicas)\b/.test(norm) && !/\b(moeda|moedas|laminacoins|ticket|tickets|farmar|farm|loja|preco|online|ranking|replay)\b/.test(norm)) ||
+    (/\b(nao\s+consigo|como\s+(?:vence|vencer|ganha|ganhar|derrota|derrotar|passa|passar|melhora|melhorar|jogar\s+melhor))\b/.test(norm) && !/\b(online|ranking|ticket|tickets|moeda|moedas|loja|comprar|login|conta)\b/.test(norm)) ||
+    (/\b(?:como\s+jogar|dicas\s+(?:de|para)|aprender\s+a\s+jogar)\s+(?:o\s+)?pvp\b/.test(norm) && !/\b(online|ticket|tickets|sala|codigo|radio|ranking|aleatorio|matchmaking|liberar|desbloquear)\b/.test(norm))
   ) {
     desambigIntent = "dicas_combate_estrategia";
+  } else if (
+    /\b(como\s+(?:joga|jogar|enfrentar|funciona)|quais\s+(?:sao\s+)?(?:os)?)\b.*\b(?:bots?|robo)\b/.test(norm) &&
+    !/\b(humano|facil|medio|dificil|impossivel|comportamento|moeda|moedas|alugar|aluguel|preco|recompensa)\b/.test(norm)
+  ) {
+    desambigIntent = "modo_bots";
+  } else if (
+    /\b(confuso|confusa|perdido|perdida|iniciante|comecando\s+agora|explica\s+do\s+zero|por\s+onde\s+comecar|explicacao\s+para\s+ficar\s+mais\s+claro|nao\s+sei\s+jogar|me\s+ensina\s+a\s+jogar|aprender\s+a\s+jogar|como\s+comecar|qual\s+(?:e\s+)?o\s+objetivo)\b/.test(norm) ||
+    (/\bcomo\s+(?:se\s+|faz\s+pr?a\s+|eu\s+)?joga(?:r)?(?:\s+(?:esse|este|o)\s+jogo)?\b/.test(norm) && !/\b(online|celular|mobile|touch|amigo|amigos|ranking|radio|sala|ticket|bot|bots|robo|replay|replays|loja|moeda|economia|resumo|pvp)\b/.test(norm)) ||
+    (/\bcomo\s+funciona\s+(?:esse|este|o)\s+jogo\b/.test(norm) && !/\b(resumo|economia|loja|preco|precos|online|ranking|amigos|missoes|replay|replays|conta|login|ticket|suporte|operador|criador|historia)\b/.test(norm))
+  ) {
+    desambigIntent = "guia_iniciantes";
   } else if (/\b(tudo\s+(?:que\s+tem\s+|da\s+)?(?:na\s+)?minha\s+conta|eu\s+sou\s+operador|ja\s+liberei\s+(?:o\s+)?(?:modo\s+online|menu\s+de\s+missoes))\b/.test(norm)) {
     if (modoBasico) return respostaRestritaModoBasico();
     return {
@@ -150,7 +188,16 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
   if (modoBasico && !TOPICOS_BASICOS_SUPORTE.has(intent)) {
     return respostaRestritaModoBasico();
   }
-  if (intent === "quem_e_voce") return { intentId: intent, tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
+  if (intent === "quem_e_voce") {
+    return {
+      intentId: intent,
+      tag: "Sobre Mim",
+      tipoTag: "friendly",
+      texto: modoBasico
+        ? "Sou o assistente **Básico** do **PVP Livre**! Posso te ensinar **táticas de combate, controles e dúvidas essenciais da arena**."
+        : escolherVariacao("quem_e_voce")
+    };
+  }
   if (intent === "reacao_positiva") return responderReacaoPositiva();
   if (intent === "saudacao") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("saudacao_certa") };
   if (intent === "agradecimento") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("agradecimento") };

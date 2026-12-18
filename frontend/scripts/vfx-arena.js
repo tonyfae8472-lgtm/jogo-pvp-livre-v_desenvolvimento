@@ -1,14 +1,18 @@
 /* =====================================================================
-   PvP Livre — Motor Visual 60 FPS em Canvas (Rastros, Arcos de Corte,
-   Números de Combate, Combo HUD, Explosão Final e Burst de Vitória)
-   Expõe window.PvpVfxArena sem alterar regras ou balanceamento de combate.
+   PvP Livre — Motor Visual 60 FPS em Canvas (VFX Limpos e Fiéis)
+   - Rastro diagonal fino/afunilado no pulo (~180ms, sem pilar no chão)
+   - Cone horizontal de vento/energia no Dash
+   - Clarão estelar compacto em choques no ar (sem meias-luas gigantes)
+   - Arco gigante e explosão radial 360° exclusivos do Golpe Finalizador
+   - Combo HUD dinâmico (COMBO!, BRUTAL!, IMBATÍVEL!, FINALIZADOR!)
+   Expõe window.PvpVfxArena sem alterar física ou balanceamento.
    ===================================================================== */
 (function (global) {
     'use strict';
 
     const TAU = Math.PI * 2;
-    const MAX_RASTROS = 120;
-    const MAX_ARCOS = 24;
+    const MAX_RASTROS = 110;
+    const MAX_ARCOS = 16;
     const MAX_RAIOS = 72;
     const MAX_FAISCAS = 140;
     const MAX_POPUPS = 40;
@@ -19,6 +23,10 @@
     const raios = [];
     const faiscas = [];
     const popups = [];
+    const fitasSalto = [];
+    const choquesEstelares = [];
+    const detritos = [];
+    const ondasChoque = [];
     const estrelasVitoria = [];
 
     const comboEstado = {
@@ -41,10 +49,10 @@
     function corPorLado(lado) {
         if (lado === 'p2') {
             return {
-                externa: '255, 82, 24',
-                media: '255, 164, 52',
-                nucleo: '255, 248, 224',
-                hex: '#ff521b'
+                externa: '255, 48, 36',
+                media: '255, 128, 72',
+                nucleo: '255, 255, 255',
+                hex: '#ff3024'
             };
         }
         return {
@@ -55,28 +63,29 @@
         };
     }
 
+    /**
+     * Linhas de vento/energia discretas atrás de deslocamentos rápidos.
+     */
     function emitirRastroMovimento(x, y, vx, vy, lado, opcoes) {
         const opts = opcoes || {};
         const pal = corPorLado(lado);
         const speed = Math.hypot(vx || 0, vy || 0);
-        if (speed < 4 && !opts.forcar) return;
+        if (speed < 5 && !opts.forcar) return;
 
         const ang = Math.atan2(-(vy || 0), -(vx || (lado === 'p2' ? 1 : -1)));
-        const qtd = opts.pulo ? 4 : 2;
+        const qtd = opts.pulo ? 2 : 2;
         for (let i = 0; i < qtd; i++) {
             if (rastros.length >= MAX_RASTROS) rastros.shift();
-            const desvioY = aleatorio(-32, 26);
-            const desvioX = aleatorio(-14, 14);
             rastros.push({
-                x: x + desvioX,
-                y: y + desvioY,
-                ang: ang + aleatorio(-0.22, 0.22),
-                comp: (opts.pulo ? aleatorio(90, 165) : aleatorio(65, 130)) * (opts.escala || 1),
-                larg: opts.pulo ? aleatorio(10, 20) : aleatorio(6, 15),
-                vx: (vx || 0) * -0.08 + aleatorio(-0.6, 0.6),
-                vy: (vy || 0) * -0.08 + aleatorio(-0.6, 0.6),
+                x: x + aleatorio(-10, 10),
+                y: y + aleatorio(-22, 18),
+                ang: ang + aleatorio(-0.14, 0.14),
+                comp: aleatorio(48, 86) * (opts.escala || 1),
+                larg: aleatorio(3, 6.5),
+                vx: (vx || 0) * -0.06,
+                vy: (vy || 0) * -0.06,
                 vida: 1,
-                dec: opts.pulo ? 0.065 : 0.08,
+                dec: 0.11, // ~150ms fade rápido
                 externa: pal.externa,
                 media: pal.media,
                 nucleo: pal.nucleo
@@ -84,6 +93,9 @@
         }
     }
 
+    /**
+     * Arco em meia-lua: usado no gameplay EXCLUSIVAMENTE no Golpe Finalizador letal.
+     */
     function emitirArcoCorte(x, y, dir, angBase, opcoes) {
         const opts = opcoes || {};
         const pal = corPorLado(opts.lado || 'p1');
@@ -96,10 +108,10 @@
             y,
             dir: dir < 0 ? -1 : 1,
             ang: Number.isFinite(Number(angBase)) ? Number(angBase) : -0.35,
-            raio: gigante ? 275 : (forte ? 156 : 112),
-            esp: gigante ? 42 : (forte ? 26 : 16),
+            raio: gigante ? 265 : (forte ? 140 : 102),
+            esp: gigante ? 38 : (forte ? 22 : 14),
             vida: 1,
-            dec: gigante ? 0.028 : (forte ? 0.055 : 0.085),
+            dec: gigante ? 0.032 : (forte ? 0.065 : 0.095),
             gigante,
             forte,
             externa: pal.externa,
@@ -107,66 +119,80 @@
             nucleo: pal.nucleo
         });
 
-        const qtdFaiscas = gigante ? 26 : (forte ? 12 : 5);
+        const qtdFaiscas = gigante ? 24 : (forte ? 10 : 5);
         for (let i = 0; i < qtdFaiscas; i++) {
             if (faiscas.length >= MAX_FAISCAS) faiscas.shift();
             const a = (dir < 0 ? Math.PI : 0) + aleatorio(-1.05, 1.05);
-            const vel = aleatorio(forte ? 6 : 3, gigante ? 22 : (forte ? 14 : 9));
+            const vel = aleatorio(forte ? 6 : 3, gigante ? 22 : (forte ? 13 : 8));
             faiscas.push({
-                x: x + Math.cos(a) * aleatorio(18, forte ? 75 : 42),
-                y: y + Math.sin(a) * aleatorio(18, forte ? 75 : 42),
+                x: x + Math.cos(a) * aleatorio(14, forte ? 60 : 34),
+                y: y + Math.sin(a) * aleatorio(14, forte ? 60 : 34),
                 vx: Math.cos(a) * vel,
                 vy: Math.sin(a) * vel,
                 g: 0.22,
-                comp: aleatorio(14, gigante ? 42 : 24),
-                esp: aleatorio(2, gigante ? 4.5 : 3),
+                comp: aleatorio(12, gigante ? 38 : 20),
+                esp: aleatorio(1.8, gigante ? 4.2 : 2.8),
                 vida: 1,
-                dec: aleatorio(0.04, 0.075),
+                dec: aleatorio(0.045, 0.08),
                 cor: pal.externa,
                 nucleo: pal.nucleo
             });
         }
     }
 
-    function dispararExplosaoFinal(x, y, dir) {
-        emitirArcoCorte(x, y, dir, -0.45, { lado: 'p1', forte: true, gigante: true });
+    /**
+     * Arco gigante em foice de cima para baixo — exclusivo da Fase 2 do Golpe Finalizador (-999).
+     */
+    function emitirArcoFoice(x, y, dir, lado) {
+        emitirArcoCorte(x, y - 16, dir, -0.18, {
+            lado: lado || 'p1',
+            forte: true,
+            gigante: true
+        });
+    }
 
-        // Explosão radial de raios e faíscas azul-ciano a partir do ponto de impacto
-        for (let i = 0; i < 32; i++) {
+    /**
+     * Impacto final sem esfera azul: apenas arco em foice, raios lineares afiados e faíscas direcionais.
+     */
+    function dispararExplosaoFinal(x, y, dir, lado) {
+        const pal = corPorLado(lado || 'p1');
+        emitirArcoFoice(x, y, dir, lado || 'p1');
+
+        for (let i = 0; i < 24; i++) {
             if (raios.length >= MAX_RAIOS) raios.shift();
-            const ang = (i / 32) * TAU + aleatorio(-0.08, 0.08);
-            const altVel = aleatorio(12, 30);
+            const ang = (i / 24) * TAU + aleatorio(-0.08, 0.08);
+            const altVel = aleatorio(12, 26);
             raios.push({
                 x,
                 y,
                 ang,
-                dist: aleatorio(10, 42),
+                dist: aleatorio(16, 42),
                 vel: altVel,
-                comp: aleatorio(95, 240),
-                larg: aleatorio(4, 11),
+                comp: aleatorio(85, 210),
+                larg: aleatorio(2.4, 6.2),
                 vida: 1,
-                dec: aleatorio(0.022, 0.042),
-                cor: i % 3 === 0 ? '255, 255, 255' : '0, 229, 255',
-                halo: '40, 200, 255'
+                dec: aleatorio(0.036, 0.058),
+                cor: i % 3 === 0 ? pal.nucleo : pal.externa,
+                halo: pal.media
             });
         }
 
-        for (let i = 0; i < 44; i++) {
+        for (let i = 0; i < 30; i++) {
             if (faiscas.length >= MAX_FAISCAS) faiscas.shift();
             const ang = aleatorio(0, TAU);
-            const vel = aleatorio(6, 26);
+            const vel = aleatorio(7, 24);
             faiscas.push({
                 x,
                 y,
                 vx: Math.cos(ang) * vel,
-                vy: Math.sin(ang) * vel - 2,
-                g: 0.28,
-                comp: aleatorio(18, 52),
-                esp: aleatorio(2.5, 5),
+                vy: Math.sin(ang) * vel - 2.5,
+                g: 0.3,
+                comp: aleatorio(14, 40),
+                esp: aleatorio(2, 4.0),
                 vida: 1,
-                dec: aleatorio(0.02, 0.045),
-                cor: '0, 229, 255',
-                nucleo: '255, 255, 255'
+                dec: aleatorio(0.03, 0.055),
+                cor: pal.externa,
+                nucleo: pal.nucleo
             });
         }
     }
@@ -184,8 +210,8 @@
             vy: ehFinal ? -1.4 : (ehForte ? -2.2 : -1.75),
             vx: aleatorio(-0.4, 0.4),
             t: 0,
-            dur: ehFinal ? 95 : 60,
-            tam: ehFinal ? 98 : (ehForte ? 58 : 42),
+            dur: ehFinal ? 95 : 58,
+            tam: ehFinal ? 98 : (ehForte ? 56 : 40),
             forte: ehForte,
             ehFinal
         });
@@ -202,37 +228,144 @@
             vx: 0,
             t: 0,
             dur: 56,
-            tam: 36,
+            tam: 34,
             forte: true,
             ehFinal: false
         });
     }
 
     function emitirFaiscasMetalicas(x, y, dir, forte) {
-        const qtd = forte ? 24 : 12;
+        const qtd = forte ? 22 : 12;
         const dirNorm = dir < 0 ? -1 : 1;
         for (let i = 0; i < qtd; i++) {
             if (faiscas.length >= MAX_FAISCAS) faiscas.shift();
             const ang = (dirNorm === 1 ? 0 : Math.PI) + aleatorio(-1.15, 1.15);
-            const vel = aleatorio(forte ? 6 : 3.5, forte ? 18 : 11);
+            const vel = aleatorio(forte ? 6 : 3.5, forte ? 17 : 11);
             faiscas.push({
                 x: x + aleatorio(-6, 6),
                 y: y + aleatorio(-6, 6),
                 vx: Math.cos(ang) * vel,
                 vy: Math.sin(ang) * vel - 2.2,
                 g: 0.45,
-                comp: aleatorio(12, forte ? 30 : 20),
-                esp: aleatorio(2, 3.6),
+                comp: aleatorio(10, forte ? 26 : 18),
+                esp: aleatorio(1.8, 3.2),
                 vida: 1,
-                dec: aleatorio(0.045, 0.085),
+                dec: aleatorio(0.05, 0.09),
                 cor: i % 2 === 0 ? '255, 208, 108' : '215, 232, 248',
                 nucleo: '255, 255, 255'
             });
         }
     }
 
+    /**
+     * Cone horizontal de linhas finas e rápidas atrás do corpo durante o Dash Rasteiro.
+     */
+    function emitirConeVelocidade(x, y, dir, lado) {
+        const pal = corPorLado(lado);
+        const dirNorm = dir < 0 ? -1 : 1;
+        const angBase = dirNorm === 1 ? Math.PI : 0;
+        for (let i = 0; i < 6; i++) {
+            if (rastros.length >= MAX_RASTROS) rastros.shift();
+            const esp = (i / 5 - 0.5) * 0.34;
+            rastros.push({
+                x: x - dirNorm * aleatorio(10, 26),
+                y: y + aleatorio(-26, 20),
+                ang: angBase + esp,
+                comp: aleatorio(95, 185),
+                larg: aleatorio(2.4, 5.5),
+                vx: -dirNorm * aleatorio(2.5, 5.5),
+                vy: esp * 1.2,
+                vida: 1,
+                dec: 0.12,
+                externa: pal.externa,
+                media: pal.media,
+                nucleo: pal.nucleo
+            });
+        }
+    }
+
+    /**
+     * Fita diagonal fina e afunilada que acompanha a trajetória real do salto e some em ~180ms.
+     * Substitui o antigo pilar vertical preso no chão.
+     */
+    function emitirRastroSaltoContinuo(x0, y0, x1, y1, lado) {
+        const pal = corPorLado(lado);
+        if (fitasSalto.length >= 24) fitasSalto.shift();
+        fitasSalto.push({
+            x0,
+            y0,
+            x1,
+            y1,
+            larg: 11,
+            vida: 1,
+            dec: 0.092, // ~180ms em 60Hz (~11 frames)
+            externa: pal.externa,
+            media: pal.media,
+            nucleo: pal.nucleo
+        });
+    }
+
+    /**
+     * Pequeno clarão estelar amarelo/branco exatamente no ponto de choque aéreo (sem meia-lua gigante).
+     */
+    function emitirChoqueEstelar(x, y, lado) {
+        const pal = corPorLado(lado);
+        if (choquesEstelares.length >= 16) choquesEstelares.shift();
+        choquesEstelares.push({
+            x,
+            y,
+            raio: 42,
+            pontas: 8,
+            rot: aleatorio(0, TAU),
+            vida: 1,
+            dec: 0.11, // ~150ms rápido e limpo
+            corExt: pal.externa
+        });
+    }
+
+    /**
+     * Pequenas pedras/detritos voadores no impacto e arremesso do Golpe Finalizador.
+     */
+    function emitirDetritos(x, y, dir, qtd) {
+        const total = Math.min(24, Math.max(4, Math.round(qtd || 12)));
+        const dirNorm = dir < 0 ? -1 : 1;
+        for (let i = 0; i < total; i++) {
+            if (detritos.length >= 56) detritos.shift();
+            const ang = (dirNorm === 1 ? -0.45 : Math.PI + 0.45) + aleatorio(-0.95, 0.95);
+            const vel = aleatorio(6, 19);
+            detritos.push({
+                x: x + aleatorio(-20, 20),
+                y: y + aleatorio(-16, 16),
+                vx: Math.cos(ang) * vel,
+                vy: Math.sin(ang) * vel - aleatorio(3, 8.5),
+                g: 0.48,
+                tam: aleatorio(3.5, 9.5),
+                ang: aleatorio(0, TAU),
+                spin: aleatorio(-0.22, 0.22),
+                vida: 1,
+                dec: aleatorio(0.014, 0.026)
+            });
+        }
+    }
+
+    /**
+     * Onda de choque clara (usada em bloqueios ou quando o modo sem sangue está ativo).
+     */
+    function emitirOndaChoque(x, y, cor, escala) {
+        if (ondasChoque.length >= 18) ondasChoque.shift();
+        ondasChoque.push({
+            x,
+            y,
+            raioMax: 115 * (escala || 1),
+            cor: cor || '165, 240, 255',
+            vida: 1,
+            dec: 0.085
+        });
+    }
+
     function calcularRotuloCombo(qtd) {
         if (qtd >= 10) return { rotulo: 'FINALIZADOR!', nivel: 'finalizador' };
+        if (qtd >= 8) return { rotulo: 'IMBATÍVEL!', nivel: 'brutal' };
         if (qtd >= 5) return { rotulo: 'BRUTAL!', nivel: 'brutal' };
         if (qtd >= 2) return { rotulo: 'COMBO!', nivel: 'normal' };
         return { rotulo: '', nivel: 'nenhum' };
@@ -345,6 +478,36 @@
             if (p.t >= p.dur) popups.splice(i, 1);
         }
 
+        for (let i = fitasSalto.length - 1; i >= 0; i--) {
+            const f = fitasSalto[i];
+            f.vida -= f.dec * dt;
+            if (f.vida <= 0) fitasSalto.splice(i, 1);
+        }
+
+        for (let i = choquesEstelares.length - 1; i >= 0; i--) {
+            const ch = choquesEstelares[i];
+            ch.vida -= ch.dec * dt;
+            ch.rot += 0.06 * dt;
+            if (ch.vida <= 0) choquesEstelares.splice(i, 1);
+        }
+
+        for (let i = detritos.length - 1; i >= 0; i--) {
+            const d = detritos[i];
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.vy += d.g * dt;
+            d.vx *= 0.985;
+            d.ang += d.spin * dt;
+            d.vida -= d.dec * dt;
+            if (d.vida <= 0 || d.y > 1120) detritos.splice(i, 1);
+        }
+
+        for (let i = ondasChoque.length - 1; i >= 0; i--) {
+            const o = ondasChoque[i];
+            o.vida -= o.dec * dt;
+            if (o.vida <= 0) ondasChoque.splice(i, 1);
+        }
+
         if (comboEstado.ticksRestantes > 0) {
             comboEstado.ticksRestantes -= dt;
             comboEstado.pulso = Math.max(0, comboEstado.pulso - 0.08 * dt);
@@ -357,7 +520,63 @@
     function desenharMundo(c) {
         if (!c) return;
 
-        // 1. Rastros de movimento (cones de velocidade atrás do lutador)
+        // 1. Fita diagonal fina e afunilada de salto (acompanha os pés no ar e some rápido)
+        if (fitasSalto.length) {
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < fitasSalto.length; i++) {
+                const f = fitasSalto[i];
+                const k = limitar(f.vida, 0, 1);
+                const dx = f.x1 - f.x0;
+                const dy = f.y1 - f.y0;
+                const dist = Math.hypot(dx, dy) || 1;
+                const nx = -dy / dist;
+                const ny = dx / dist;
+                const wBase = f.larg * 0.5 * k;
+                const wCauda = 1.2 * k;
+
+                c.globalAlpha = k * 0.62;
+                c.fillStyle = 'rgba(' + f.externa + ', 0.92)';
+                c.beginPath();
+                c.moveTo(f.x0 - nx * wCauda, f.y0 - ny * wCauda);
+                c.lineTo(f.x1 - nx * wBase, f.y1 - ny * wBase);
+                c.lineTo(f.x1 + nx * wBase, f.y1 + ny * wBase);
+                c.lineTo(f.x0 + nx * wCauda, f.y0 + ny * wCauda);
+                c.closePath();
+                c.fill();
+
+                c.globalAlpha = k * 0.9;
+                c.fillStyle = 'rgba(' + f.nucleo + ', 0.98)';
+                c.beginPath();
+                c.moveTo(f.x0 - nx * wCauda * 0.4, f.y0 - ny * wCauda * 0.4);
+                c.lineTo(f.x1 - nx * wBase * 0.38, f.y1 - ny * wBase * 0.38);
+                c.lineTo(f.x1 + nx * wBase * 0.38, f.y1 + ny * wBase * 0.38);
+                c.lineTo(f.x0 + nx * wCauda * 0.4, f.y0 + ny * wCauda * 0.4);
+                c.closePath();
+                c.fill();
+            }
+            c.restore();
+        }
+
+        // 2. Ondas de choque claras (bloqueio e modo sem sangue)
+        if (ondasChoque.length) {
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < ondasChoque.length; i++) {
+                const o = ondasChoque[i];
+                const k = limitar(o.vida, 0, 1);
+                const r = o.raioMax * (1 - k * 0.72);
+                c.globalAlpha = k * 0.75;
+                c.strokeStyle = 'rgba(' + o.cor + ', 0.95)';
+                c.lineWidth = Math.max(2, 8 * k);
+                c.beginPath();
+                c.arc(o.x, o.y, r, 0, TAU);
+                c.stroke();
+            }
+            c.restore();
+        }
+
+        // 3. Linhas finas de velocidade do Dash
         if (rastros.length) {
             c.save();
             c.globalCompositeOperation = 'lighter';
@@ -368,22 +587,20 @@
                 c.translate(r.x, r.y);
                 c.rotate(r.ang);
 
-                // Halo colorido externo em cone afunilado
                 c.globalAlpha = k * 0.62;
                 c.fillStyle = 'rgba(' + r.externa + ', 0.9)';
                 c.beginPath();
-                c.moveTo(0, -r.larg * 0.55 * k);
-                c.lineTo(r.comp * (1.25 - k * 0.25), 0);
-                c.lineTo(0, r.larg * 0.55 * k);
+                c.moveTo(0, -r.larg * 0.52 * k);
+                c.lineTo(r.comp * (1.2 - k * 0.2), 0);
+                c.lineTo(0, r.larg * 0.52 * k);
                 c.closePath();
                 c.fill();
 
-                // Núcleo incandescente fino
                 c.globalAlpha = k * 0.92;
                 c.fillStyle = 'rgba(' + r.nucleo + ', 0.98)';
                 c.beginPath();
                 c.moveTo(0, -r.larg * 0.22 * k);
-                c.lineTo(r.comp * 0.72, 0);
+                c.lineTo(r.comp * 0.7, 0);
                 c.lineTo(0, r.larg * 0.22 * k);
                 c.closePath();
                 c.fill();
@@ -392,7 +609,7 @@
             c.restore();
         }
 
-        // 2. Arcos de corte semicirculares (normais, aéreos e gigante do golpe final)
+        // 4. Arco gigante exclusivo do Golpe Finalizador
         if (arcos.length) {
             c.save();
             c.globalCompositeOperation = 'lighter';
@@ -405,13 +622,12 @@
                 if (a.dir === -1) c.scale(-1, 1);
                 c.rotate(a.ang + prog * 0.35);
 
-                const raioExterno = a.raio * (0.88 + prog * 0.26);
+                const raioExterno = a.raio * (0.88 + prog * 0.24);
                 const raioInterno = raioExterno - a.esp * (0.45 + k * 0.75);
                 const start = -Math.PI * 0.62;
                 const end = Math.PI * 0.58;
 
-                // Halo azul-ciano (ou vermelho-laranja para P2)
-                c.globalAlpha = k * (a.gigante ? 0.9 : 0.78);
+                c.globalAlpha = k * (a.gigante ? 0.9 : 0.75);
                 c.fillStyle = 'rgba(' + a.externa + ', 0.92)';
                 c.beginPath();
                 c.arc(0, 0, raioExterno + a.esp * 0.35, start, end, false);
@@ -419,7 +635,6 @@
                 c.closePath();
                 c.fill();
 
-                // Núcleo branco semicircular cortante
                 c.globalAlpha = k * 0.98;
                 c.fillStyle = 'rgba(' + a.nucleo + ', 1)';
                 c.beginPath();
@@ -427,13 +642,12 @@
                 c.arc(raioExterno * 0.16, 0, Math.max(10, raioInterno + a.esp * 0.18), end - 0.08, start + 0.08, true);
                 c.closePath();
                 c.fill();
-
                 c.restore();
             }
             c.restore();
         }
 
-        // 3. Raios radiais do golpe final
+        // 5. Raios radiais 360° do Golpe Finalizador
         if (raios.length) {
             c.save();
             c.globalCompositeOperation = 'lighter';
@@ -447,7 +661,7 @@
 
                 c.globalAlpha = k * 0.72;
                 c.strokeStyle = 'rgba(' + r.halo + ', 0.85)';
-                c.lineWidth = r.larg * 1.9 * k;
+                c.lineWidth = r.larg * 1.8 * k;
                 c.lineCap = 'round';
                 c.beginPath();
                 c.moveTo(x1, y1);
@@ -456,7 +670,7 @@
 
                 c.globalAlpha = k;
                 c.strokeStyle = 'rgba(' + r.cor + ', 1)';
-                c.lineWidth = Math.max(1.5, r.larg * 0.75 * k);
+                c.lineWidth = Math.max(1.5, r.larg * 0.72 * k);
                 c.beginPath();
                 c.moveTo(x1, y1);
                 c.lineTo(x2, y2);
@@ -465,7 +679,7 @@
             c.restore();
         }
 
-        // 4. Faíscas de corte e metálicas
+        // 6. Faíscas de corte e metálicas
         if (faiscas.length) {
             c.save();
             c.globalCompositeOperation = 'lighter';
@@ -479,7 +693,7 @@
 
                 c.globalAlpha = k * 0.75;
                 c.strokeStyle = 'rgba(' + f.cor + ', 0.9)';
-                c.lineWidth = f.esp * 1.8 * k;
+                c.lineWidth = f.esp * 1.7 * k;
                 c.beginPath();
                 c.moveTo(f.x - cx, f.y - cy);
                 c.lineTo(f.x + cx * 0.3, f.y + cy * 0.3);
@@ -496,7 +710,67 @@
             c.restore();
         }
 
-        // 5. Números flutuantes de combate (-12, -22, -30, -999) e BLOQUEOU!
+        // 7. Clarão estelar compacto em choques no ar / encontros de lâmina
+        if (choquesEstelares.length) {
+            c.save();
+            c.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < choquesEstelares.length; i++) {
+                const ch = choquesEstelares[i];
+                const k = limitar(ch.vida, 0, 1);
+                const R = ch.raio * (1.15 - k * 0.25);
+                c.save();
+                c.translate(ch.x, ch.y);
+                c.rotate(ch.rot);
+                c.globalAlpha = k * 0.95;
+                c.fillStyle = '#ffe552';
+                c.beginPath();
+                for (let p = 0; p < ch.pontas * 2; p++) {
+                    const ang = (p / (ch.pontas * 2)) * TAU;
+                    const rad = p % 2 === 0 ? R : R * 0.22;
+                    const px = Math.cos(ang) * rad;
+                    const py = Math.sin(ang) * rad;
+                    if (p === 0) c.moveTo(px, py); else c.lineTo(px, py);
+                }
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = '#ffffff';
+                c.beginPath();
+                c.arc(0, 0, R * 0.24, 0, TAU);
+                c.fill();
+                c.restore();
+            }
+            c.restore();
+        }
+
+        // 8. Pedras e detritos no Golpe Finalizador
+        if (detritos.length) {
+            c.save();
+            for (let i = 0; i < detritos.length; i++) {
+                const d = detritos[i];
+                const k = limitar(d.vida, 0, 1);
+                c.save();
+                c.translate(d.x, d.y);
+                c.rotate(d.ang);
+                c.globalAlpha = k * 0.9;
+                c.fillStyle = i % 2 === 0 ? '#5c554c' : '#857b6f';
+                c.strokeStyle = 'rgba(0,0,0,0.45)';
+                c.lineWidth = 1.2;
+                const s = d.tam;
+                c.beginPath();
+                c.moveTo(-s * 0.6, -s * 0.4);
+                c.lineTo(s * 0.5, -s * 0.55);
+                c.lineTo(s * 0.65, s * 0.35);
+                c.lineTo(-s * 0.4, s * 0.55);
+                c.closePath();
+                c.fill();
+                c.stroke();
+                c.restore();
+            }
+            c.restore();
+        }
+
+        // 9. Números flutuantes (-12, -22, -30, -82, -999) e BLOQUEOU!
         if (popups.length) {
             c.save();
             c.textAlign = 'center';
@@ -549,62 +823,51 @@
 
     function desenharVitoriaBurst(c, cx, cy, tempoTick, venceu) {
         if (!c || !venceu) return;
-        const p = limitar((tempoTick || 0) / 28, 0, 1);
-        const rot = (tempoTick || 0) * 0.0085;
+        const t = tempoTick || 0;
+        const p = limitar(t / 22, 0, 1);
 
         c.save();
         c.globalCompositeOperation = 'lighter';
-        c.translate(cx, cy - 34);
+        c.translate(cx, cy - 36);
 
-        // Halo dourado central
-        const halo = c.createRadialGradient(0, 0, 12, 0, 0, 440);
-        halo.addColorStop(0, `rgba(255, 246, 190, ${(0.55 * p).toFixed(3)})`);
-        halo.addColorStop(0.35, `rgba(255, 200, 75, ${(0.28 * p).toFixed(3)})`);
-        halo.addColorStop(1, 'rgba(255, 165, 30, 0)');
-        c.fillStyle = halo;
-        c.beginPath();
-        c.arc(0, 0, 440, 0, TAU);
-        c.fill();
-
-        // Raios de luz irradiando atrás de "VITÓRIA!"
-        const numRaios = 14;
-        for (let i = 0; i < numRaios; i++) {
-            const ang = rot + (i / numRaios) * TAU;
-            const larg = 0.065 + (i % 2) * 0.04;
-            const comp = (390 + (i % 3) * 90) * p;
-            c.globalAlpha = (i % 2 === 0 ? 0.24 : 0.14) * p;
-            c.fillStyle = i % 2 === 0 ? '#ffe896' : '#ffffff';
-            c.beginPath();
-            c.moveTo(0, 0);
-            c.lineTo(Math.cos(ang - larg) * comp, Math.sin(ang - larg) * comp);
-            c.lineTo(Math.cos(ang + larg) * comp, Math.sin(ang + larg) * comp);
-            c.closePath();
-            c.fill();
-        }
-
-        // Partículas douradas orbitando/irradiando continuamente atrás do texto
-        if (estrelasVitoria.length < 36) {
-            for (let s = estrelasVitoria.length; s < 36; s++) {
+        if (estrelasVitoria.length < 44) {
+            for (let s = estrelasVitoria.length; s < 44; s++) {
                 estrelasVitoria.push({
+                    cxOff: ((s % 3) - 1) * 290 + aleatorio(-65, 65),
+                    cyOff: aleatorio(-55, 35),
                     ang: aleatorio(0, TAU),
-                    dist: aleatorio(70, 360),
-                    vel: aleatorio(1.2, 3.2),
-                    tam: aleatorio(2.2, 5.8),
+                    dist: aleatorio(22, 220),
+                    vel: aleatorio(1.8, 4.2),
+                    tam: aleatorio(2.2, 5.2),
+                    comp: aleatorio(14, 34),
                     fase: aleatorio(0, TAU)
                 });
             }
         }
+
+        // Fogos / faíscas douradas no topo durante o banner VITÓRIA!
         for (let i = 0; i < estrelasVitoria.length; i++) {
             const e = estrelasVitoria[i];
-            e.dist += e.vel * 0.55;
-            if (e.dist > 390) e.dist = 55;
-            const px = Math.cos(e.ang) * e.dist;
-            const py = Math.sin(e.ang) * e.dist * 0.52;
-            const fade = (1 - e.dist / 390) * (0.65 + 0.35 * Math.sin((tempoTick || 0) * 0.1 + e.fase));
+            e.dist += e.vel * 0.65;
+            if (e.dist > 250) e.dist = 18;
+            const px = e.cxOff + Math.cos(e.ang) * e.dist;
+            const py = e.cyOff + Math.sin(e.ang) * e.dist * 0.62;
+            const fade = (1 - e.dist / 250) * (0.68 + 0.32 * Math.sin(t * 0.14 + e.fase));
             c.globalAlpha = limitar(fade * p, 0, 1);
-            c.fillStyle = i % 3 === 0 ? '#ffffff' : '#ffd85c';
+
+            const dx = Math.cos(e.ang) * e.comp * 0.5;
+            const dy = Math.sin(e.ang) * e.comp * 0.35;
+            c.strokeStyle = i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#ffe57f' : '#ffae2b');
+            c.lineWidth = e.tam * 0.72;
+            c.lineCap = 'round';
             c.beginPath();
-            c.arc(px, py, e.tam, 0, TAU);
+            c.moveTo(px - dx, py - dy);
+            c.lineTo(px + dx * 0.4, py + dy * 0.4);
+            c.stroke();
+
+            c.fillStyle = '#fff9d6';
+            c.beginPath();
+            c.arc(px + dx * 0.4, py + dy * 0.4, e.tam * 0.48, 0, TAU);
             c.fill();
         }
 
@@ -617,12 +880,22 @@
         raios.length = 0;
         faiscas.length = 0;
         popups.length = 0;
+        fitasSalto.length = 0;
+        choquesEstelares.length = 0;
+        detritos.length = 0;
+        ondasChoque.length = 0;
         resetarCombo();
     }
 
     const api = {
         emitirRastroMovimento,
         emitirArcoCorte,
+        emitirArcoFoice,
+        emitirConeVelocidade,
+        emitirRastroSaltoContinuo,
+        emitirChoqueEstelar,
+        emitirDetritos,
+        emitirOndaChoque,
         dispararExplosaoFinal,
         emitirNumeroDano,
         emitirBloqueio,

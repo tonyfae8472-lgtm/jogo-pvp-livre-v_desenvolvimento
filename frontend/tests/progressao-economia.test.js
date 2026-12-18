@@ -196,7 +196,13 @@ test('Suporte 24h Básico limita escopo gratuito e Suporte Completo libera toda 
   const rBasicoLoja = vm.runInContext('responderMensagem("quais espadas existem na loja?", { modoBasico: true })', ctx);
   assert.equal(rBasicoLoja.intentId, 'suporte_basico_restrito');
 
-  // Dicas de combate PvP e funcionamento do escudo continuam funcionando no modo Básico
+  // Dúvidas essenciais de iniciantes, combate, bloqueio, relíquias e dicas PvP funcionam no Básico
+  assert.equal(vm.runInContext('responderMensagem("como joga?", { modoBasico: true }).intentId', ctx), 'guia_iniciantes');
+  assert.equal(vm.runInContext('responderMensagem("como bloqueia?", { modoBasico: true }).intentId', ctx), 'combate_controles');
+  assert.equal(vm.runInContext('responderMensagem("como muda os controles?", { modoBasico: true }).intentId', ctx), 'config_controles');
+  assert.equal(vm.runInContext('responderMensagem("como funcionam as reliquias?", { modoBasico: true }).intentId', ctx), 'reliquias_combate');
+  assert.equal(vm.runInContext('responderMensagem("quanto custam as reliquias?", { modoBasico: true }).intentId', ctx), 'suporte_basico_restrito');
+
   const rBasicoDicas = vm.runInContext('responderMensagem("me de dicas de combate no pvp", { modoBasico: true })', ctx);
   assert.equal(rBasicoDicas.intentId, 'dicas_combate_estrategia');
 
