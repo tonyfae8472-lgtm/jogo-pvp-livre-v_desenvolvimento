@@ -64,7 +64,7 @@
 
     <div id="screen-online-lobby" class="screen hidden">
         <h1>JOGAR ONLINE</h1>
-        <p>Um cria a sala e passa o código de 4 caracteres. O outro entra com esse código.</p>
+        <p>Escolha jogar com alguém aleatório, usar frequência numérica estilo rádio ou uma sala de 4 caracteres.</p>
         <div class="online-ticket-box">
             <div class="online-ticket-saldos">
                 <span class="online-ticket-item" title="Seus Tickets para jogar Online">🎟️ <strong data-ticket-saldo>0</strong> Tickets</span>
@@ -74,16 +74,34 @@
             <button id="btn-comprar-ticket" type="button" class="btn-comprar-ticket">🎟️ COMPRAR 1 TICKET (10 LâminaCoins)</button>
             <p id="online-ticket-aviso" class="online-ticket-aviso hidden" role="status" aria-live="polite"></p>
         </div>
-        <button id="btn-server-create" class="btn-destaque">CRIAR SALA</button>
-        <button id="btn-server-join">ENTRAR COM UM CÓDIGO</button>
+        <button id="btn-server-random" class="btn-destaque">🎲 JOGAR COM ALEATÓRIO ONLINE</button>
+        <div class="online-radio-box">
+            <label for="radio-numero-input" class="online-radio-label">📻 Sala por Número (Estilo Rádio)</label>
+            <div class="online-radio-linha">
+                <input id="radio-numero-input" type="text" maxlength="6" inputmode="numeric" placeholder="Ex: 8472" autocomplete="off">
+                <button id="btn-server-radio" type="button">SINTONIZAR</button>
+            </div>
+            <span class="online-radio-dica">Quem digitar o mesmo número entra automaticamente na mesma partida.</span>
+        </div>
+        <div class="grupo-btn">
+            <button id="btn-server-create">CRIAR SALA</button>
+            <button id="btn-server-join">ENTRAR COM CÓDIGO</button>
+        </div>
         <button class="btn-back">VOLTAR</button>
     </div>
 
     <div id="screen-host-wait" class="screen hidden">
-        <h1>SALA CRIADA</h1>
-        <p>Passe o código abaixo para o rival. A partida começa sozinha quando ele entrar.</p>
+        <h1 id="host-wait-titulo">SALA CRIADA</h1>
+        <p id="host-wait-sub">Passe o código abaixo para o rival. A partida começa sozinha quando ele entrar.</p>
         <div id="host-room-code" class="code-display">----</div>
         <button id="btn-copiar-codigo">COPIAR CÓDIGO</button>
+        <button class="btn-cancel-online">CANCELAR</button>
+    </div>
+
+    <div id="screen-online-matchmaking" class="screen hidden">
+        <h1 id="online-wait-titulo">BUSCANDO OPONENTE</h1>
+        <div id="online-wait-codigo" class="code-display">00:00</div>
+        <p id="online-wait-status" role="status" aria-live="polite">Aguardando outro jogador disponível...</p>
         <button class="btn-cancel-online">CANCELAR</button>
     </div>
 

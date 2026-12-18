@@ -736,6 +736,120 @@
     return ok(r.data);
   }
 
+  /* -------- Matchmaking Global, Desafio no Ranking e Replays Voluntários --- */
+  function chaveMatchmakingAtual() {
+    if (estado.usuario && estado.usuario.id) return 'usr_' + estado.usuario.id;
+    return 'dev_' + idDispositivo();
+  }
+
+  async function entrarFilaMatchmaking(nome, skin) {
+    if (!sb) return falha('Cliente Supabase indisponível.');
+    var r = await sb.rpc('entrar_fila_matchmaking', {
+      p_chave_jogador: chaveMatchmakingAtual(),
+      p_nome: String(nome || 'Jogador').slice(0, 28),
+      p_skin: String(skin || 'guerreiro').slice(0, 40)
+    });
+    if (r.error) return falha(msgErro(r.error));
+    var dados = r.data;
+    if (!dados || dados.ok === false) return falha((dados && dados.erro) || 'Falha ao entrar na fila.');
+    return ok(dados);
+  }
+
+  async function consultarFilaMatchmaking(ticketId) {
+    if (!sb || !ticketId) return falha('Ticket de matchmaking inválido.');
+    var r = await sb.rpc('consultar_fila_matchmaking', {
+      p_ticket_id: ticketId,
+      p_chave_jogador: chaveMatchmakingAtual()
+    });
+    if (r.error) return falha(msgErro(r.error));
+    var dados = r.data;
+    if (!dados || dados.ok === false) return falha((dados && dados.erro) || 'Falha ao consultar fila.');
+    return ok(dados);
+  }
+
+  async function sairFilaMatchmaking(ticketId) {
+    if (!sb || !ticketId) return ok({ ok: true });
+    var r = await sb.rpc('sair_fila_matchmaking', {
+      p_ticket_id: ticketId,
+      p_chave_jogador: chaveMatchmakingAtual()
+    });
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || { ok: true });
+  }
+
+  async function listarDesafiosRanking() {
+    if (!sb) return ok([]);
+    var r = await sb
+      .from('desafios_ranking')
+      .select('id, user_id, nome, identificador, sala_codigo, criado_em, expira_em')
+      .eq('ativo', true)
+      .gt('expira_em', new Date().toISOString())
+      .order('criado_em', { ascending: false })
+      .limit(50);
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || []);
+  }
+
+  async function publicarDesafioRanking(salaCodigo) {
+    if (!sb || !estado.usuario || !estado.perfil) {
+      return falha('Entre na sua conta em nuvem para lançar desafio no Ranking.');
+    }
+    var codigo = String(salaCodigo || '').trim().toUpperCase().slice(0, 16);
+    if (codigo.length < 3) return falha('Código de sala inválido.');
+    var agora = Date.now();
+    var payload = {
+      user_id: estado.usuario.id,
+      nome: estado.perfil.nome || 'Jogador',
+      identificador: estado.perfil.identificador || 'jogador',
+      sala_codigo: codigo,
+      ativo: true,
+      criado_em: new Date(agora).toISOString(),
+      expira_em: new Date(agora + 5 * 60 * 1000).toISOString()
+    };
+    var r = await sb
+      .from('desafios_ranking')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('id, user_id, nome, identificador, sala_codigo, expira_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
+  async function cancelarDesafioRanking() {
+    if (!sb || !estado.usuario) return ok(null);
+    var r = await sb
+      .from('desafios_ranking')
+      .update({ ativo: false })
+      .eq('user_id', estado.usuario.id);
+    if (r.error) return falha(msgErro(r.error));
+    return ok(true);
+  }
+
+  async function enviarReplayTutorial(payload) {
+    if (!sb) return falha('Cliente Supabase indisponível.');
+    if (!payload || payload.consentimentoConfirmado !== true) {
+      return falha('Consentimento explícito obrigatório.');
+    }
+    var registro = {
+      enviado_por_uid: (estado.usuario && estado.usuario.id) || payload.enviadoPorUid || null,
+      autor_nick: String(payload.autorNick || 'Jogador').slice(0, 32),
+      modo: String(payload.modo || 'bot').slice(0, 24),
+      dificuldade: payload.dificuldade ? String(payload.dificuldade).slice(0, 24) : null,
+      resultado: String(payload.resultado || 'indefinido').slice(0, 24),
+      duracao_seg: Number(payload.duracaoSeg) || 0,
+      consentimento_confirmado: true,
+      observacao_jogador: payload.observacao ? String(payload.observacao).slice(0, 400) : null,
+      resumo: payload.resumo && typeof payload.resumo === 'object' ? payload.resumo : {},
+      frames_amostra: Array.isArray(payload.framesAmostra) ? payload.framesAmostra.slice(0, 900) : [],
+      eventos: Array.isArray(payload.eventos) ? payload.eventos.slice(0, 200) : []
+    };
+    var r = await sb
+      .from('replays_tutorial_suporte')
+      .insert(registro);
+    if (r.error) return falha(msgErro(r.error));
+    return ok({ enviado: true });
+  }
+
   /* --------------------------- Salvar ao fechar ------------------------ */
   window.addEventListener('pagehide', function () { descarregarProgresso(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) descarregarProgresso(); });
@@ -770,6 +884,14 @@
     salvarProgresso: salvarProgresso, descarregarProgresso: descarregarProgresso,
     adicionarMoedas: adicionarMoedas, registrarVitoria: registrarVitoria, concluirMissao: concluirMissao,
     comprarItem: comprarItem, calcularPontuacao: calcularPontuacao,
+    // novos modos online & replay voluntário
+    entrarFilaMatchmaking: entrarFilaMatchmaking,
+    consultarFilaMatchmaking: consultarFilaMatchmaking,
+    sairFilaMatchmaking: sairFilaMatchmaking,
+    listarDesafiosRanking: listarDesafiosRanking,
+    publicarDesafioRanking: publicarDesafioRanking,
+    cancelarDesafioRanking: cancelarDesafioRanking,
+    enviarReplayTutorial: enviarReplayTutorial,
     // ranking / amigos / chat
     carregarRanking: carregarRanking,
     buscarPorIdentificador: buscarPorIdentificador, adicionarAmigo: adicionarAmigo,

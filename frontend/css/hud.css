@@ -60,3 +60,43 @@
     box-shadow:0 8px 24px rgba(0,0,0,.62);
     pointer-events:auto;transition:opacity .18s ease,transform .1s ease,border-color .15s ease}
 .btn-fim-denunciar.hidden{display:none !important;pointer-events:none}
+
+/* ---------- Menu Pós-Partida & Revanche ---------- */
+.painel-pos-partida{position:absolute;z-index:166;left:50%;transform:translateX(-50%);
+    bottom:calc(var(--jy) + var(--ui)*1.8 + var(--sab));
+    width:min(490px,calc(var(--jw)*.86));pointer-events:auto}
+.painel-pos-partida.hidden{display:none !important;pointer-events:none}
+.pos-partida-caixa{display:flex;flex-direction:column;align-items:center;gap:calc(var(--ui)*.45);
+    padding:calc(var(--ui)*.75) calc(var(--ui)*1.05);border-radius:14px;
+    background:linear-gradient(180deg,rgba(14,20,30,.92),rgba(8,12,18,.95));
+    border:1.5px solid rgba(255,205,105,.48);
+    box-shadow:0 16px 40px rgba(0,0,0,.72),0 0 24px rgba(255,190,80,.15);
+    -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);text-align:center}
+.pos-partida-titulo{margin:0;font-size:calc(var(--ui)*1.12);color:#fff0a8;letter-spacing:.05em}
+.pos-partida-resumo{margin:0;font-size:calc(var(--ui)*.82);color:#c3d0de;line-height:1.35}
+.pos-revanche-status{margin:0;padding:4px 10px;border-radius:999px;font-size:calc(var(--ui)*.78);
+    font-weight:700;color:#9ff3ff;background:rgba(18,52,78,.8);border:1px solid rgba(110,225,255,.45)}
+.pos-revanche-status.aviso{color:#ffd089;background:rgba(68,46,16,.8);border-color:rgba(255,195,110,.5)}
+.pos-revanche-status.hidden{display:none}
+.pos-partida-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--ui)*.55);width:100%}
+.pos-partida-acoes button{min-width:calc(var(--ui)*8.8);margin:0;padding:calc(var(--ui)*.48) calc(var(--ui)*.9);
+    font-size:calc(var(--ui)*.86)}
+.btn-pos-enviar-replay{width:100%;margin:2px 0 0;padding:calc(var(--ui)*.4) calc(var(--ui)*.8);
+    font-size:calc(var(--ui)*.76);border-radius:10px;border:1px solid rgba(110,225,255,.45);
+    background:rgba(16,44,64,.82);color:#9bf4ff;font-weight:700;cursor:pointer}
+.btn-pos-enviar-replay.hidden{display:none !important}
+
+/* ---------- Barra de Controles do Player de Replay ---------- */
+.replay-controles-barra{position:absolute;z-index:170;left:50%;transform:translateX(-50%);
+    bottom:calc(var(--jy) + var(--ui)*.9 + var(--sab));
+    width:min(700px,calc(var(--jw)*.92));display:flex;align-items:center;gap:calc(var(--ui)*.45);
+    padding:calc(var(--ui)*.45) calc(var(--ui)*.75);border-radius:999px;
+    background:linear-gradient(180deg,rgba(14,20,30,.92),rgba(8,12,18,.95));
+    border:1.5px solid rgba(110,225,255,.5);box-shadow:0 12px 32px rgba(0,0,0,.68);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
+.replay-controles-barra.hidden{display:none !important;pointer-events:none}
+.btn-replay-ctrl{min-width:0;margin:0;padding:calc(var(--ui)*.34) calc(var(--ui)*.68);
+    border-radius:999px;font-size:calc(var(--ui)*.8);font-weight:800}
+.btn-replay-sair{border-color:rgba(255,120,105,.55);color:#ffd0c8;background:rgba(76,24,24,.78)}
+#replay-progresso{flex:1 1 auto;accent-color:#7be8ff;cursor:pointer}
+.replay-tempo-txt{font-size:calc(var(--ui)*.75);font-variant-numeric:tabular-nums;color:#dbe8f5;white-space:nowrap}

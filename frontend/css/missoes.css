@@ -1,9 +1,58 @@
-/* ---------- botão fixo de missões no canto superior direito ---------- */
-.btn-missoes {
+/* ---------- barra superior direita (Replays + Missões) ---------- */
+.topo-acoes-dir {
     position: absolute;
     top: calc(var(--ui) * 0.75 + var(--sat));
     right: calc(var(--ui) * 0.9 + var(--sar));
     z-index: 150;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(var(--ui) * 0.45);
+    pointer-events: none;
+}
+
+.topo-acoes-dir > button {
+    pointer-events: auto;
+}
+
+.btn-replays {
+    min-width: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ui) * 0.36);
+    padding: calc(var(--ui) * 0.42) calc(var(--ui) * 0.78);
+    font-size: calc(var(--ui) * 0.88);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #b8f3ff;
+    background: linear-gradient(180deg, rgba(18, 40, 56, 0.92), rgba(10, 20, 30, 0.94));
+    border: 1px solid rgba(110, 225, 255, 0.62);
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 14px rgba(110, 225, 255, 0.18);
+}
+
+.btn-replays.hidden {
+    display: none !important;
+}
+
+.replays-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4em;
+    height: 1.4em;
+    padding: 0 0.28em;
+    border-radius: 999px;
+    font-size: 0.76em;
+    font-weight: 800;
+    color: #081822;
+    background: #8eeeff;
+}
+
+/* ---------- botão de missões no canto superior direito ---------- */
+.btn-missoes {
+    position: relative;
     min-width: 0;
     margin: 0;
     display: inline-flex;
@@ -18,6 +67,10 @@
     border: 1px solid rgba(255, 205, 105, 0.6);
     border-radius: 999px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 190, 80, 0.18);
+}
+
+.btn-missoes.hidden {
+    display: none !important;
 }
 
 .missoes-icone {
@@ -342,12 +395,126 @@
 }
 
 @media (max-height: 420px) {
-    .btn-missoes {
-        font-size: calc(var(--ui) * 0.85);
+    .btn-missoes,
+    .btn-replays {
+        font-size: calc(var(--ui) * 0.82);
     }
-    .missoes-rotulo {
+    .missoes-rotulo,
+    .replays-rotulo {
         display: none;
     }
+}
+
+/* ---------- Gerenciador de Replays & Modal de Consentimento ---------- */
+.replays-acoes-topo {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: calc(var(--ui) * 0.5);
+}
+
+.btn-replay-limpar {
+    min-width: 0;
+    margin: 0;
+    padding: 6px 12px;
+    font-size: calc(var(--ui) * 0.74);
+    border-color: rgba(255, 120, 105, 0.5);
+    color: #ffd0c8;
+    background: rgba(74, 22, 22, 0.7);
+}
+
+.replay-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(110, 225, 255, 0.28);
+    text-align: left;
+}
+
+.replay-card-info {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.replay-card-titulo {
+    font-size: calc(var(--ui) * 0.9);
+    font-weight: 800;
+    color: #f6e3b0;
+}
+
+.replay-card-meta {
+    font-size: calc(var(--ui) * 0.76);
+    color: #aab9c8;
+    margin-top: 2px;
+}
+
+.replay-card-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.replay-card-acoes button {
+    min-width: 0;
+    margin: 0;
+    padding: 6px 10px;
+    font-size: calc(var(--ui) * 0.74);
+}
+
+.replay-consent-caixa {
+    width: min(560px, 95%);
+    gap: 10px;
+}
+
+.replay-consent-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    font-size: calc(var(--ui) * 0.8);
+    color: #cfdbe8;
+}
+
+.replay-consent-campo textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(4, 8, 14, 0.9);
+    color: #eef4fa;
+    font-family: inherit;
+    font-size: calc(var(--ui) * 0.82);
+    resize: vertical;
+}
+
+.replay-consent-check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    font-size: calc(var(--ui) * 0.8);
+    color: #ffe39b;
+    cursor: pointer;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 205, 105, 0.08);
+    border: 1px solid rgba(255, 205, 105, 0.3);
+}
+
+.replay-consent-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.replay-consent-acoes button:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
 }
 
 .missoes-bloqueio-card {

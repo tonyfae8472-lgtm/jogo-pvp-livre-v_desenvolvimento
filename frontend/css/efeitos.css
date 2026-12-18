@@ -237,6 +237,46 @@
     animation: fx-onda 0.62s 0.08s cubic-bezier(0.2, 0.72, 0.32, 1) forwards;
 }
 
+.fx-foco-final {
+    position: absolute;
+    left: var(--fx-x, 50%);
+    top: var(--fx-y, 50%);
+    width: calc(var(--jw, 100vw) * 1.15);
+    height: calc(var(--jw, 100vw) * 1.15);
+    margin-left: calc(var(--jw, 100vw) * -0.575);
+    margin-top: calc(var(--jw, 100vw) * -0.575);
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        rgba(255, 250, 215, 0.42) 0%,
+        rgba(255, 200, 92, 0.22) 18%,
+        rgba(0, 0, 0, 0) 42%,
+        rgba(2, 4, 8, 0.52) 72%
+    );
+    will-change: transform, opacity;
+    animation: fx-foco-final-anim 1.45s cubic-bezier(0.16, 0.84, 0.3, 1) forwards;
+}
+
+@keyframes fx-foco-final-anim {
+    0% {
+        opacity: 0;
+        transform: scale(1.65);
+    }
+    18% {
+        opacity: 1;
+        transform: scale(0.95);
+    }
+    75% {
+        opacity: 0.78;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.12);
+    }
+}
+
 .fx-faisca {
     position: absolute;
     left: var(--fx-x, 50%);
