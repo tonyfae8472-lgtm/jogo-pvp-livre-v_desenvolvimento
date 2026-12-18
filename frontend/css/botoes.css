@@ -15,3 +15,44 @@ button:focus-visible{outline:2px solid #ffcf74;outline-offset:3px}
 .btn-destaque{border-color:rgba(255,205,105,.55);
     background:linear-gradient(180deg,rgba(72,58,28,.95),rgba(30,24,13,.95))}
 .grupo-btn{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+
+.online-bloqueio-dica{max-width:460px;margin:4px auto 8px;padding:7px 12px;border-radius:9px;
+    border:1px solid rgba(255,140,120,.38);background:rgba(48,18,18,.68);
+    color:#ffd2ca;font-size:calc(var(--ui)*.8);line-height:1.35}
+.online-bloqueio-dica.hidden{display:none}
+button.online-travado{opacity:.65;border-color:rgba(255,120,105,.45)}
+
+.bot-escada-lista{width:min(540px,95%);display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.bot-degrau{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 10px;
+    border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(12,17,24,.72)}
+.bot-degrau .btn-bot-choose{width:100%;margin:0}
+.bot-degrau.comprado{border-color:rgba(120,235,160,.45)}
+.bot-degrau.alugado{border-color:rgba(110,225,255,.55);background:rgba(14,34,48,.78)}
+.bot-degrau.proximo{border-color:rgba(255,205,105,.55);background:rgba(38,30,14,.72)}
+.bot-degrau.bloqueado-cego{opacity:.62;border-color:rgba(255,255,255,.08)}
+.bot-degrau.bloqueado-cego .btn-bot-choose{cursor:not-allowed;opacity:.68}
+.bot-degrau.proximo .btn-bot-choose:disabled{opacity:.78;cursor:not-allowed}
+
+.bot-degrau-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:100%}
+.bot-badge-estado{font-size:calc(var(--ui)*.74);font-weight:700;padding:3px 9px;border-radius:999px;
+    background:rgba(255,255,255,.08);color:#c8d2dd}
+.bot-badge-estado.alugado{background:rgba(22,82,112,.55);color:#9ef3ff;border:1px solid rgba(110,225,255,.45)}
+.bot-badge-estado.comprado{background:rgba(24,96,52,.45);color:#9affc0;border:1px solid rgba(120,235,160,.45)}
+.bot-badge-estado.bloqueado{background:rgba(60,24,24,.45);color:#ffbdb4;border:1px solid rgba(255,120,105,.32)}
+.bot-degrau-btn-acao{min-width:0;margin:0;padding:5px 11px;font-size:calc(var(--ui)*.76);border-radius:8px}
+.bot-degrau-btn-acao.comprar{border-color:rgba(255,205,105,.65);color:#ffe29b;
+    background:linear-gradient(180deg,rgba(78,60,24,.92),rgba(38,28,12,.95))}
+.bot-degrau-btn-acao.alugar{border-color:rgba(110,225,255,.6);color:#bdeeff;
+    background:linear-gradient(180deg,rgba(22,68,94,.92),rgba(12,38,56,.95))}
+
+.modal-tutorial-completo{position:absolute;inset:0;z-index:350;display:flex;align-items:center;justify-content:center;
+    padding:16px;background:rgba(3,6,11,.86);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.modal-tutorial-completo.hidden{display:none !important}
+.tutorial-completo-caixa{width:min(480px,95%);padding:22px 20px;border-radius:16px;
+    border:2px solid rgba(255,210,105,.82);
+    background:linear-gradient(180deg,rgba(30,26,14,.98),rgba(12,15,22,.98));
+    box-shadow:0 20px 56px rgba(0,0,0,.85),0 0 38px rgba(255,205,95,.25);
+    display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.tutorial-completo-selo{font-size:2rem;line-height:1}
+.tutorial-completo-caixa h2{margin:0;color:#ffe69b;font-size:calc(var(--ui)*1.4);letter-spacing:.05em}
+.tutorial-completo-texto{margin:0;color:#e6eef8;font-size:calc(var(--ui)*.9);line-height:1.48}

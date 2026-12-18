@@ -23,7 +23,7 @@ Toda a interface e o canvas residem dentro de `#game-container`:
 - Todas as telas usam `.screen` e alternam visibilidade via `.hidden`.
 - Pseudo-elementos `::before` e `::after` centralizam verticalmente mantendo rolagem segura até o topo em telas baixas.
 - Painel de configurações (`#screen-config`, `configuracoes.css`) com abas fixas (`#cfg-abas`) e construção declarativa a partir do array `OPC`.
-- Loja (`#screen-loja`, `personagem.css`, `espada.css`, `escudo.css`) com previews em canvas e visor fixo de LâminaCoins (`moeda.css`, `#moeda-hud`) + botão e modal de missões (`missoes.css`, `#btn-missoes`, `#painel-missoes`).
+- Loja (`#screen-loja`, `personagem.css`, `espada.css`, `escudo.css`) com previews em canvas e visor fixo de LâminaCoins/Tickets (`moeda.css`, `#moeda-hud`) + botão e modal de missões (`missoes.css`, `#btn-missoes`, `#painel-missoes`, incluindo `#missoes-status-bar` com sequência e contagem para reset diário, além de cards das 5 missões dinâmicas com tags Diária 24h / Reciclável e recompensas combinadas em LâminaCoins + Tickets).
 - Barra de conta no menu principal (`#conta-barra`) e telas sociais/nuvem (`nuvem.css`, `pages/nuvem.html`): `#screen-conta` (abas Entrar / Criar Conta / Esqueci a Senha), `#screen-idade`, `#screen-ranking`, `#screen-amigos`, `#painel-chat` e `#screen-punicao`.
 
 ### 3.2. HUD em Partida (`frontend/pages/hud.html`, `frontend/css/hud.css`, `frontend/scripts/script.js`)

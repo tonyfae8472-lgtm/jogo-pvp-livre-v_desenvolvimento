@@ -761,3 +761,142 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Modal e botões de Denúncia ---------- */
+.btn-denunciar-discreto {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.36) calc(var(--ui) * 0.68);
+    font-size: calc(var(--ui) * 0.78);
+    border: 1px solid rgba(255, 118, 102, 0.45);
+    background: rgba(58, 22, 22, 0.78);
+    color: #ffc2ba;
+}
+
+.btn-denunciar-discreto:hover {
+    border-color: rgba(255, 136, 120, 0.8);
+    background: rgba(92, 28, 28, 0.88);
+}
+
+.btn-denunciar-pause {
+    border-color: rgba(255, 118, 102, 0.45);
+    color: #ffc2ba;
+    font-size: calc(var(--ui) * 0.88);
+}
+
+.btn-denunciar-pause.hidden {
+    display: none !important;
+}
+
+.painel-denuncia {
+    position: absolute;
+    inset: 0;
+    z-index: 360;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--ui) * 1);
+    background: rgba(3, 6, 11, 0.84);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.painel-denuncia.hidden {
+    display: none !important;
+}
+
+.denuncia-card {
+    width: min(500px, 95%);
+    padding: calc(var(--ui) * 1);
+    gap: calc(var(--ui) * 0.6);
+    border-color: rgba(255, 118, 102, 0.5);
+}
+
+.denuncia-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.denuncia-topo h2 {
+    margin: 0;
+    font-size: calc(var(--ui) * 1.25);
+    color: #ffe2dc;
+}
+
+.denuncia-alvo {
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffd45c;
+    font-size: calc(var(--ui) * 0.82);
+    font-weight: 700;
+    text-align: left;
+}
+
+.denuncia-alvo.hidden {
+    display: none;
+}
+
+.denuncia-form {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ui) * 0.55);
+}
+
+.denuncia-textarea {
+    width: 100%;
+    min-height: 112px;
+    max-height: 220px;
+    resize: vertical;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(6, 9, 14, 0.92);
+    color: #eef3f8;
+    font-family: inherit;
+    font-size: calc(var(--ui) * 0.88);
+    line-height: 1.45;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.denuncia-textarea:focus {
+    border-color: rgba(255, 205, 105, 0.72);
+    box-shadow: 0 0 0 2px rgba(255, 205, 105, 0.16);
+}
+
+.denuncia-rodape-campo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: calc(var(--ui) * 0.74);
+    color: #96a4b5;
+}
+
+.denuncia-contador {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.denuncia-contador.limite {
+    color: #ff9c8e;
+}
+
+.denuncia-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.denuncia-acoes button {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.48) calc(var(--ui) * 0.95);
+    font-size: calc(var(--ui) * 0.86);
+}

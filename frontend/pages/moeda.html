@@ -16,8 +16,16 @@
     <div id="painel-suporte-ia" class="painel-suporte hidden" role="dialog" aria-modal="true" aria-label="Suporte 24h PVP Livre">
         <div class="suporte-modal-caixa">
             <div class="suporte-modal-cabecalho">
-                <span class="suporte-modal-titulo">💬 SUPORTE 24H — IA PVP LIVRE</span>
-                <button id="btn-fechar-suporte" type="button" class="suporte-btn-fechar" aria-label="Fechar suporte">✕</button>
+                <div class="suporte-modal-titulo-wrap">
+                    <span class="suporte-modal-titulo">💬 SUPORTE 24H — IA PVP LIVRE</span>
+                    <span id="badge-suporte-modo" class="badge-suporte-modo">Básico</span>
+                </div>
+                <span id="suporte-ia-status-trava" class="suporte-ia-status-trava hidden" role="status" aria-live="polite">Executando na tela...</span>
+                <div class="suporte-modal-acoes">
+                    <button id="btn-desbloquear-suporte-completo" type="button" class="suporte-btn-upgrade" title="Desbloquear Suporte Completo permanentemente">⭐ Completo (<span id="suporte-upgrade-preco">90</span> 🪙)</button>
+                    <button id="btn-suporte-denunciar" type="button" class="suporte-btn-denunciar" title="Enviar denúncia de jogador">🚩 Denunciar</button>
+                    <button id="btn-fechar-suporte" type="button" class="suporte-btn-fechar" aria-label="Fechar suporte">✕</button>
+                </div>
             </div>
             <iframe id="iframe-suporte-ia" class="suporte-iframe" src="about:blank" title="Assistente de Suporte 24h"></iframe>
         </div>

@@ -221,6 +221,7 @@ test('script.js aciona /auth/firebase-sync e dev-server injeta env.js em pages/j
     assert.match(htmlSuporte, /src="data\/base-conhecimento\.js"/);
     assert.match(htmlSuporte, /src="engine\/motor-decisao\.js"/);
     assert.match(htmlSuporte, /src="services\/cotas-suporte\.js"/);
+    assert.match(htmlSuporte, /src="services\/acoes-interface\.js"/);
     assert.match(htmlSuporte, /src="ui\/interface-chat\.js"/);
 
     const respCssSuporte = await fetch(`http://127.0.0.1:${port}/chat/css/suporte.css`);
@@ -241,6 +242,7 @@ test('IA de suporte modularizada em frontend/chat/ preserva respostas intactas e
     'chat/engine/memoria-contexto.js',
     'chat/engine/motor-decisao.js',
     'chat/services/cotas-suporte.js',
+    'chat/services/acoes-interface.js',
     'chat/ui/interface-chat.js'
   ];
 

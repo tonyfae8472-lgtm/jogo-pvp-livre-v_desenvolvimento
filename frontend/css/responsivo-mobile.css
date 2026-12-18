@@ -445,3 +445,30 @@
     bottom: calc(var(--jy) + var(--ui) * 2.1 + var(--sab));
     padding: calc(var(--ui) * 0.5) calc(var(--ui) * 1.0);
 }
+
+#game-container[data-mobile="1"] .btn-fim-denunciar {
+    min-height: 42px;
+    left: calc(var(--jx) + var(--ui) * 0.9 + var(--sal));
+    bottom: calc(var(--jy) + var(--ui) * 2.1 + var(--sab));
+    padding: calc(var(--ui) * 0.46) calc(var(--ui) * 0.9);
+}
+
+#game-container[data-mobile="1"] .painel-denuncia {
+    padding: calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
+}
+
+#game-container[data-mobile="1"] .denuncia-card {
+    width: 100%;
+    max-width: 520px;
+    max-height: 92%;
+    overflow-y: auto;
+}
+
+#game-container[data-mobile="1"] .denuncia-textarea {
+    font-size: 16px;
+}
+
+#game-container[data-mobile="1"] .denuncia-acoes button {
+    min-height: 42px;
+    flex: 1 1 140px;
+}

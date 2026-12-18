@@ -22,17 +22,44 @@
         <p>Sem internet? Enfrente o robô. Com internet, chame um amigo pelo código da sala.</p>
         <button id="btn-mode-bot" class="btn-destaque">JOGAR COM O ROBÔ</button>
         <button id="btn-mode-online">JOGAR ONLINE</button>
+        <p id="online-bloqueio-dica" class="online-bloqueio-dica hidden" role="status" aria-live="polite"></p>
         <button class="btn-back">VOLTAR</button>
     </div>
 
     <div id="screen-bot-difficulty" class="screen hidden">
         <h1>DIFICULDADE DO ROBÔ</h1>
-        <button class="btn-bot-choose" data-diff="fácil">FÁCIL</button>
-        <button class="btn-bot-choose" data-diff="médio">MÉDIO</button>
-        <button class="btn-bot-choose" data-diff="difícil">DIFÍCIL</button>
-        <button class="btn-bot-choose" data-diff="impossível">IMPOSSÍVEL</button>
-        <button class="btn-bot-choose" data-diff="humano">HUMANO</button>
+        <div id="bot-escada-lista" class="bot-escada-lista">
+            <div class="bot-degrau" data-bot-degrau="fácil">
+                <button class="btn-bot-choose" data-diff="fácil">FÁCIL</button>
+                <div class="bot-degrau-meta" data-bot-meta="fácil"></div>
+            </div>
+            <div class="bot-degrau" data-bot-degrau="médio">
+                <button class="btn-bot-choose" data-diff="médio">MÉDIO</button>
+                <div class="bot-degrau-meta" data-bot-meta="médio"></div>
+            </div>
+            <div class="bot-degrau" data-bot-degrau="difícil">
+                <button class="btn-bot-choose" data-diff="difícil">DIFÍCIL</button>
+                <div class="bot-degrau-meta" data-bot-meta="difícil"></div>
+            </div>
+            <div class="bot-degrau" data-bot-degrau="impossível">
+                <button class="btn-bot-choose" data-diff="impossível">IMPOSSÍVEL</button>
+                <div class="bot-degrau-meta" data-bot-meta="impossível"></div>
+            </div>
+            <div class="bot-degrau extra" data-bot-degrau="humano">
+                <button class="btn-bot-choose" data-diff="humano">HUMANO</button>
+                <div class="bot-degrau-meta" data-bot-meta="humano"></div>
+            </div>
+        </div>
         <button class="btn-back">VOLTAR</button>
+    </div>
+
+    <div id="modal-tutorial-completo" class="modal-tutorial-completo hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-completo-titulo">
+        <div class="tutorial-completo-caixa">
+            <div class="tutorial-completo-selo" aria-hidden="true">⚔️🏆⚔️</div>
+            <h2 id="tutorial-completo-titulo">TUTORIAL COMPLETO!</h2>
+            <p class="tutorial-completo-texto">Você derrotou todos os 4 robôs da Arena — incluindo o Bot Impossível! O <strong>Modo PvP Online</strong> está oficialmente liberado na sua conta.</p>
+            <button id="btn-fechar-tutorial-completo" type="button" class="btn-destaque">ENTRAR NA ARENA</button>
+        </div>
     </div>
 
     <div id="screen-online-lobby" class="screen hidden">
@@ -64,5 +91,6 @@
         <h1>PAUSA</h1>
         <button id="btn-continuar" class="btn-destaque">CONTINUAR</button>
         <button id="btn-pause-config">CONFIGURAÇÕES</button>
+        <button id="btn-pause-denunciar" class="btn-denunciar-pause hidden" type="button">🚩 DENUNCIAR</button>
         <button id="btn-sair-partida">SAIR DA PARTIDA</button>
     </div>

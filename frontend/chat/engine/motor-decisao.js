@@ -3,7 +3,37 @@
 // =========================================================================
 // 9. MOTOR DE DECISÃO E ORQUESTRADOR MULTI-PERGUNTA
 // =========================================================================
-function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
+const TOPICOS_BASICOS_SUPORTE = new Set([
+  "combate_controles",
+  "controles_mobile",
+  "arena_partida",
+  "visao_geral",
+  "resumo_jogo",
+  "loja_espadas",
+  "loja_escudos",
+  "saudacao",
+  "agradecimento",
+  "quem_e_voce",
+  "reacao_positiva",
+  "desculpa_usuario",
+  "limite_execucao",
+  "limite_conta_pessoal",
+  "limite_codigo_secreto",
+  "limite_fora_jogo",
+  "limite_trava_idade"
+]);
+
+function respostaRestritaModoBasico() {
+  return {
+    intentId: "suporte_basico_restrito",
+    tag: "Suporte Básico",
+    tipoTag: "limit",
+    texto: "Esse assunto faz parte do **Suporte Completo**. Na versão **Básica (grátis)** respondo apenas dúvidas essenciais sobre controles, regras de combate, funcionamento básico de armas/escudo e objetivo da partida."
+  };
+}
+
+function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}) {
+  const modoBasico = Boolean(opcoes && opcoes.modoBasico);
   const norm = normalizar(perguntaParte);
   const palavras = norm.split(" ").filter(Boolean);
 
@@ -13,26 +43,32 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
   }
 
   const resCalc = resolverMatematica(perguntaParte, norm);
-  if (resCalc) return resCalc;
+  if (resCalc) return modoBasico ? respostaRestritaModoBasico() : resCalc;
 
   const resSaud = responderSaudacaoComRelogio(norm);
   if (resSaud) return resSaud;
 
   const resResumoChat = verificarPedidoResumoConversa(norm);
-  if (resResumoChat) return resResumoChat;
+  if (resResumoChat) return modoBasico ? respostaRestritaModoBasico() : resResumoChat;
 
   const respHist = verificarPedidoSobreHistorico(norm);
-  if (respHist) return respHist;
+  if (respHist) return modoBasico ? respostaRestritaModoBasico() : respHist;
 
   const limite = checarSegurancaLimites(norm);
   if (limite) return { intentId: limite, tag: "Limite do Assistente", tipoTag: "limit", texto: escolherVariacao(limite) };
 
   if (verificarPerguntaIdentidade(norm)) return { intentId: "quem_e_voce", tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
 
-  if (!modoMultiplo && verificarReacaoCurta(norm, palavras)) return responderReacaoPositiva();
+  if (!modoMultiplo && verificarReacaoCurta(norm, palavras, perguntaParte)) return responderReacaoPositiva();
 
   const cont = verificarContinuacaoContextual(norm, palavras);
-  if (cont) { ultimoTopicoBase = cont.topicoUsado; return cont; }
+  if (cont) {
+    if (modoBasico && !TOPICOS_BASICOS_SUPORTE.has(cont.topicoUsado)) {
+      return respostaRestritaModoBasico();
+    }
+    ultimoTopicoBase = cont.topicoUsado;
+    return cont;
+  }
 
   let pred = redeNeural.prever(perguntaParte);
   let usouContexto = false;
@@ -49,6 +85,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
 
   const limiar = palavras.length <= 2 ? 0.33 : 0.27;
   if (!pred.intent || pred.confianca < limiar) {
+    if (modoBasico) return respostaRestritaModoBasico();
     const termo = extrairTermoDesconhecido(perguntaParte);
     const textoFallback = termo
       ? escolherVariacao("fallback_natural_com_termo", { termo })
@@ -65,6 +102,9 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false) {
   }
 
   const intent = pred.intent;
+  if (modoBasico && !TOPICOS_BASICOS_SUPORTE.has(intent)) {
+    return respostaRestritaModoBasico();
+  }
   if (intent === "quem_e_voce") return { intentId: intent, tag: "Sobre Mim", tipoTag: "friendly", texto: escolherVariacao("quem_e_voce") };
   if (intent === "reacao_positiva") return responderReacaoPositiva();
   if (intent === "saudacao") return { intentId: intent, tag: "Suporte Oficial", tipoTag: "friendly", texto: escolherVariacao("saudacao_certa") };
@@ -117,7 +157,7 @@ function finalizarRespostaComModeracao(resultado) {
   return resultado;
 }
 
-function responderMensagem(perguntaOriginal) {
+function responderMensagem(perguntaOriginal, opcoes = {}) {
   if (typeof moderarEntrada === "function") {
     const analiseEntrada = moderarEntrada(perguntaOriginal, { origem: "chat_frontend_entrada", direcao: "entrada" });
     if (!analiseEntrada.permitido) {
@@ -140,30 +180,30 @@ function responderMensagem(perguntaOriginal) {
 
   const partes = dividirPerguntas(perguntaOriginal);
   if (partes.length <= 1) {
-    const res = responderUnicaPergunta(partes[0], false);
+    const res = responderUnicaPergunta(partes[0], false, opcoes);
     const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId);
-    return finalizarRespostaComModeracao({ tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque });
+    return finalizarRespostaComModeracao({ intentId: res.intentId, tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque });
   }
 
   const resultados = [], vistos = new Set();
   let temSaudacao = false;
   for (const parte of partes) {
-    const res = responderUnicaPergunta(parte, true);
+    const res = responderUnicaPergunta(parte, true, opcoes);
     if (res.intentId === "saudacao") { temSaudacao = true; continue; }
-    if (res.intentId !== "fora_mapeamento" && res.intentId !== "calculo_matematica" && vistos.has(res.intentId)) continue;
+    if (res.intentId !== "fora_mapeamento" && res.intentId !== "calculo_matematica" && res.intentId !== "suporte_basico_restrito" && vistos.has(res.intentId)) continue;
     vistos.add(res.intentId);
     resultados.push(res);
   }
 
   if (!resultados.length) {
-    const res = responderUnicaPergunta(partes[0], false);
-    return finalizarRespostaComModeracao({ tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) });
+    const res = responderUnicaPergunta(partes[0], false, opcoes);
+    return finalizarRespostaComModeracao({ intentId: res.intentId, tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) });
   }
   if (resultados.length === 1) {
     const u = resultados[0];
     const rel = obterInfoRelogio();
     const prefixo = temSaudacao ? `${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! ` : "";
-    return finalizarRespostaComModeracao({ tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) });
+    return finalizarRespostaComModeracao({ intentId: u.intentId, tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) });
   }
 
   const rel = obterInfoRelogio();

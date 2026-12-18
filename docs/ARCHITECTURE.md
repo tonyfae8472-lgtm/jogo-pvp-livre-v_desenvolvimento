@@ -52,12 +52,17 @@ curso-js.prisma/
 │   ├── scripts/
 │   │   ├── firebase-auth.js      # Firebase Auth (E-mail/Senha, Google, GitHub, Forgot Password, localStorage)
 │   │   ├── supabase-client.js    # Cliente Supabase (perfis, ranking, amizades, chat realtime, punições, operador)
-│   │   ├── moeda.js              # Carteira e inventário LâminaCoins (localStorage pvp_livre_loja_v1)
-│   │   ├── missoes.js            # 7 Missões da Arena (localStorage pvp_livre_missoes_v1)
+│   │   ├── moeda.js              # Carteira, Tickets Online e inventário LâminaCoins (localStorage pvp_livre_loja_v1)
+│   │   ├── progressao-economia.js # Preços centralizados (CONFIG_ECONOMIA), escada linear de bots, aluguéis 24h e desbloqueios
+│   │   ├── missoes-dinamicas.js  # Motor desacoplado dos 10 modelos de missões dinâmicas (pvp_livre_missoes_dinamicas_v1)
+│   │   ├── missoes.js            # Orquestração da UI de Missões da Arena, desafios fixos e sincronização em nuvem
 │   │   ├── espada.js             # Catálogo visual de espadas
 │   │   ├── escudo.js             # Catálogo visual de escudos
 │   │   ├── efeitos.js            # Camada isolada DOM/GPU de efeitos de combate (window.PvpEfeitos)
-│   │   ├── script.js             # Motor principal (canvas, física 60Hz, IA, PieSocket, UI e nuvem)
+│   │   ├── bot-humano.js         # 5ª dificuldade "Humano" híbrida (baseline Supabase + adaptação em RAM)
+│   │   ├── denuncia.js           # Modal e envio de denúncias de jogadores ao Supabase (window.PvpDenuncia)
+│   │   ├── ia-acoes-ui.js        # Driver real via DOM para ações assistidas da IA (window.PvpIaAcoesUi)
+│   │   ├── script.js             # Motor principal (canvas, física 60Hz, resumoPartida, IA, PieSocket, UI e nuvem)
 │   │   ├── dev-server.mjs        # Servidor HTTP de dev + endpoint /env.js com variáveis públicas
 │   │   └── build-bundle.mjs      # Empacotador CSS/JS sem dependências para frontend/dist/
 │   ├── dist/                     # bundle.min.css e bundle.min.js gerados por `npm run build`
@@ -92,7 +97,7 @@ flowchart LR
 ## 3. Fluxo de Inicialização do Frontend (`Boot`)
 1. `frontend/index.html` redireciona para `frontend/pages/jogo.html` após a splash screen (ou permite instalar como PWA).
 2. Quando servido por `dev-server.mjs`, `pages/jogo.html` recebe `<script src="../env.js"></script>` com as variáveis públicas do `frontend/.env` (`window.__PVP_ENV__`).
-3. `frontend/pages/jogo.html` carrega `../css/style.css` no `<head>`, injeta os 12 fragmentos HTML de `pages/` via `fetch()`, carrega opcionalmente as CDNs do Firebase (`app-compat`, `auth-compat`, `analytics-compat`) e Supabase (sem bloquear o modo offline) e executa os scripts clássicos em ordem: `firebase-auth.js`, `supabase-client.js`, `moeda.js`, `missoes.js`, `espada.js`, `escudo.js`, `efeitos.js` e `script.js`.
+3. `frontend/pages/jogo.html` carrega `../css/style.css` no `<head>`, injeta os 12 fragmentos HTML de `pages/` via `fetch()`, carrega opcionalmente as CDNs do Firebase (`app-compat`, `auth-compat`, `analytics-compat`) e Supabase (sem bloquear o modo offline) e executa os scripts clássicos em ordem: `firebase-auth.js`, `supabase-client.js`, `moeda.js`, `missoes-dinamicas.js`, `missoes.js`, `espada.js`, `escudo.js`, `efeitos.js`, `bot-humano.js`, `denuncia.js`, `ia-acoes-ui.js` e `script.js`.
 4. `firebase-auth.js` configura `Auth.Persistence.LOCAL`, processa `getRedirectResult()` e mantém cache imediato da sessão autenticada em `localStorage` (`pvp_livre_usuario_v1`).
 5. A camada visual isolada (`css/efeitos.css` + `scripts/efeitos.js`) cria o overlay `#efeitos-camada` (`z-index: 25`) sobre `#gameCanvas`, expondo `window.PvpEfeitos` com aceleração de hardware (`transform`, `opacity`, `filter`) e remoção automática dos nós temporários no `animationend`.
 6. `script.js` carrega e mescla configurações de `localStorage` (`pvp_livre_v3`) sobre `CFG_PADRAO` via `fundir()`, restaura eventual nome de sessão salva (`pvp_livre_usuario_v1`), inicia o loop de física fixa a 60 Hz (`PASSO = 1000 / 60`) e executa `inicializarServicosNuvem()`.
@@ -158,3 +163,7 @@ stateDiagram-v2
     - `executarAtaque()` / `setupSocketEvents()` (`sync`): `PvpEfeitos.rastroEspada(...)`, `PvpEfeitos.danoRecebido(...)` e, no golpe finalizador, `PvpEfeitos.impactoFinal(...)` + `PvpEfeitos.hitstopETremor(...)`.
     - `fisica()` / `processarBotIA()`: `PvpEfeitos.propulsaoDash(...)` em saltos/impulsos horizontais.
     - `encerrarPartida()` / `voltarDoFim()` / `startGame()` / `loopPrincipal()` / `showScreen()` / `redimensionar()`: `PvpEfeitos.impactoFinal(...)`, `PvpEfeitos.obterFatorTempo()`, `PvpEfeitos.atualizarDimensoes()` e `PvpEfeitos.limpar()`.
+
+## 7. Sistema de Missões Dinâmicas (`MissoesDinamicas` + `resumoPartida`)
+- **Módulo desacoplado**: `frontend/scripts/missoes-dinamicas.js` (`window.MissoesDinamicas`) implementa os 10 templates combinatórios, controle de 5 vagas ativas (3 Diárias 24h + 2 Recicláveis), trava anti-repetição por vaga, filtro de inventário possuído (Modelo 3), controle de `streakAtual` e `melhorStreak` e resgate atômico validado via RPC `resgatar_missao_dinamica` no Supabase (`backend/database/missoes-dinamicas-supabase.sql`) com fallback offline em `localStorage`.
+- **Contrato `resumoPartida`**: montado em `encerrarPartida()` a partir de `metricasPartida` (`ticksAtivos / 60`, `danoCausado`, `danoSofrido`, `usouEscudo`, `espadaId`, `escudoId`, `oponenteId`, `modo`, `dificuldade`, `venceu`, `vidaMax: 100`) com regra única de dano e escudo aplicada em `swapSlot()`, `executarAtaque()` e `sync`.
