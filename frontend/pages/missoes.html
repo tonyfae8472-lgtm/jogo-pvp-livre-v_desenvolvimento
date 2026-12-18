@@ -1,8 +1,55 @@
-    <button id="btn-missoes" class="btn-missoes hidden" type="button" aria-haspopup="dialog" aria-controls="painel-missoes">
-        <span class="missoes-icone" aria-hidden="true">🎯</span>
-        <span class="missoes-rotulo">MISSÕES</span>
-        <span id="missoes-badge" class="missoes-badge hidden" aria-label="Missões prontas para resgate">0</span>
-    </button>
+    <div class="topo-acoes-dir">
+        <button id="btn-replays" class="btn-replays hidden" type="button" aria-haspopup="dialog" aria-controls="painel-replays" title="Gerenciar replays locais salvos neste dispositivo">
+            <span class="replays-icone" aria-hidden="true">🎬</span>
+            <span class="replays-rotulo">REPLAYS</span>
+            <span id="replays-badge" class="replays-badge hidden">0</span>
+        </button>
+        <button id="btn-missoes" class="btn-missoes hidden" type="button" aria-haspopup="dialog" aria-controls="painel-missoes">
+            <span class="missoes-icone" aria-hidden="true">🎯</span>
+            <span class="missoes-rotulo">MISSÕES</span>
+            <span id="missoes-badge" class="missoes-badge hidden" aria-label="Missões prontas para resgate">0</span>
+        </button>
+    </div>
+
+    <div id="painel-replays" class="painel-missoes hidden" role="dialog" aria-modal="true" aria-labelledby="replays-titulo">
+        <div class="missoes-caixa">
+            <div class="missoes-topo">
+                <h2 id="replays-titulo">REPLAYS LOCAIS</h2>
+                <div class="missoes-topo-dir">
+                    <span id="replays-espaco-pill" class="missoes-tickets-pill" title="Armazenamento local neste navegador">💾 0 KB</span>
+                    <button id="btn-fechar-replays" class="btn-fechar-missoes" type="button" aria-label="Fechar replays">✕</button>
+                </div>
+            </div>
+            <p class="missoes-sub">🔒 Gravação 100% local neste dispositivo (IndexedDB). Nada é enviado automaticamente para fora do seu aparelho.</p>
+            <div id="replays-acoes-topo" class="replays-acoes-topo">
+                <button id="btn-replays-apagar-todos" type="button" class="btn-replay-limpar">🗑️ APAGAR TODAS AS GRAVAÇÕES</button>
+            </div>
+            <div id="replays-lista" class="missoes-lista"></div>
+        </div>
+    </div>
+
+    <div id="modal-consentimento-replay" class="painel-missoes hidden" role="dialog" aria-modal="true" aria-labelledby="replay-consent-titulo">
+        <div class="missoes-caixa replay-consent-caixa">
+            <div class="missoes-topo">
+                <h2 id="replay-consent-titulo">ENVIAR REPLAY PARA TUTORIAL DO SUPORTE</h2>
+                <button id="btn-fechar-consent-replay" class="btn-fechar-missoes" type="button" aria-label="Fechar confirmação">✕</button>
+            </div>
+            <p class="missoes-sub">Este envio é <strong>100% manual e voluntário</strong>. Ao confirmar, apenas os movimentos da partida selecionada serão enviados ao Supabase para que o Suporte 24h possa usá-los futuramente como exemplo em tutoriais para novos jogadores.</p>
+            <div class="replay-consent-campo">
+                <label for="replay-consent-obs">Observação opcional (ex: "dica de timing com escudo"):</label>
+                <textarea id="replay-consent-obs" rows="3" maxlength="300" placeholder="Opcional: descreva o que esse replay demonstra..."></textarea>
+            </div>
+            <label class="replay-consent-check-label">
+                <input id="replay-consent-check" type="checkbox">
+                <span>Autorizo voluntariamente o envio desta gravação ao Supabase para uso como tutorial do suporte.</span>
+            </label>
+            <p id="replay-consent-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+            <div class="replay-consent-acoes">
+                <button id="btn-replay-consent-cancelar" type="button">CANCELAR</button>
+                <button id="btn-replay-consent-confirmar" type="button" class="btn-destaque" disabled>CONFIRMAR ENVIO VOLUNTÁRIO</button>
+            </div>
+        </div>
+    </div>
 
     <div id="painel-missoes" class="painel-missoes hidden" role="dialog" aria-modal="true" aria-labelledby="missoes-titulo">
         <div class="missoes-caixa">

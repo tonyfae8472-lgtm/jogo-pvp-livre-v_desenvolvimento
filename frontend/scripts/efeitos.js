@@ -23,7 +23,8 @@
         hitstopRecuperaMs: 0,
         hitstopEscalaMin: 0.08,
         shakeTimer: null,
-        resizeTimer: null
+        resizeTimer: null,
+        camCache: ''
     };
 
     function prefereMovimentoReduzido() {
@@ -375,16 +376,68 @@
         estado.hitstopInicio = 0;
         global.clearTimeout(estado.shakeTimer);
         removerClasseShake([estado.canvas, estado.camada]);
-        if (estado.camada) estado.camada.classList.remove('fx-hitstop-pulso');
+        if (estado.camada) {
+            estado.camada.classList.remove('fx-hitstop-pulso');
+            estado.camada.style.transform = '';
+            estado.camada.style.transformOrigin = '';
+            estado.camCache = '';
+        }
+    }
+
+    function sincronizarCamera(tx, ty, zoom) {
+        if (!estado.camada && !iniciar()) return;
+        const z = Number.isFinite(zoom) ? zoom : 1;
+        const x = Number.isFinite(tx) ? tx : 0;
+        const y = Number.isFinite(ty) ? ty : 0;
+        if (Math.abs(z - 1) < 0.0008 && Math.abs(x) < 0.2 && Math.abs(y) < 0.2) {
+            if (estado.camCache !== '') {
+                estado.camada.style.transformOrigin = '';
+                estado.camada.style.transform = '';
+                estado.camCache = '';
+            }
+            return;
+        }
+        const pxPct = (x / V_WIDTH) * 100;
+        const pyPct = (y / V_HEIGHT) * 100;
+        const valor = 'translate3d(' + pxPct.toFixed(3) + '%,' + pyPct.toFixed(3) + '%,0) scale(' + z.toFixed(4) + ')';
+        if (valor !== estado.camCache) {
+            if (estado.camCache === '') estado.camada.style.transformOrigin = '0 0';
+            estado.camada.style.transform = valor;
+            estado.camCache = valor;
+        }
+    }
+
+    function golpeFinalCinematografico(x, y, opcoes) {
+        if (!assegurarPronto()) return;
+        const cfg = opcoes || {};
+        impactoFinal(x, y, { quantidade: cfg.quantidade || 40 });
+
+        if (!prefereMovimentoReduzido()) {
+            const foco = document.createElement('div');
+            foco.className = 'fx-foco-final';
+            foco.style.setProperty('--fx-x', paraPctX(x));
+            foco.style.setProperty('--fx-y', paraPctY(y));
+            registrarNoTemporario(foco, 1550);
+        }
+
+        hitstopETremor({
+            forte: true,
+            congelamentoMs: cfg.congelamentoMs !== undefined ? cfg.congelamentoMs : 190,
+            recuperacaoMs: cfg.recuperacaoMs !== undefined ? cfg.recuperacaoMs : 1350,
+            escalaMinima: cfg.escalaMinima !== undefined ? cfg.escalaMinima : 0.025,
+            tremor: cfg.tremor === true
+        });
     }
 
     const api = {
         iniciar,
         atualizarDimensoes,
+        sincronizarCamera,
         rastroEspada,
         propulsaoDash,
         danoRecebido,
         impactoFinal,
+        golpeFinalCinematografico,
         hitstopETremor,
         obterFatorTempo,
         limpar

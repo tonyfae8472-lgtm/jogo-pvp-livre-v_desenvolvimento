@@ -900,3 +900,117 @@
     padding: calc(var(--ui) * 0.48) calc(var(--ui) * 0.95);
     font-size: calc(var(--ui) * 0.86);
 }
+
+/* ---------- Sala por Número (Rádio) & Desafio Aberto no Ranking ---------- */
+.online-radio-box {
+    width: min(500px, 92%);
+    margin: calc(var(--ui) * 0.25) auto calc(var(--ui) * 0.4);
+    padding: calc(var(--ui) * 0.65) calc(var(--ui) * 0.9);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 205, 105, 0.36);
+    background: rgba(16, 22, 34, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.online-radio-label {
+    font-size: calc(var(--ui) * 0.84);
+    font-weight: 800;
+    color: #ffe39b;
+}
+
+.online-radio-linha {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 340px;
+}
+
+.online-radio-linha input {
+    width: 135px;
+    min-width: 0;
+    margin: 0;
+    font-size: calc(var(--ui) * 1.05);
+    padding: calc(var(--ui) * 0.38) calc(var(--ui) * 0.6);
+    letter-spacing: 0.14em;
+}
+
+.online-radio-linha button {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.42) calc(var(--ui) * 0.85);
+    font-size: calc(var(--ui) * 0.82);
+}
+
+.online-radio-dica {
+    font-size: calc(var(--ui) * 0.72);
+    color: #9cb0c5;
+}
+
+.ranking-desafio-barra {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: calc(var(--ui) * 0.45);
+}
+
+.ranking-desafio-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: calc(var(--ui) * 0.82);
+    color: #dce7f3;
+}
+
+.ranking-desafio-topo button {
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ui) * 0.4) calc(var(--ui) * 0.85);
+    font-size: calc(var(--ui) * 0.8);
+}
+
+.ranking-desafios-ativos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ranking-desafios-ativos.hidden {
+    display: none;
+}
+
+.ranking-desafio-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 195, 105, 0.58);
+    background: rgba(56, 38, 12, 0.72);
+    color: #ffe8aa;
+    font-size: calc(var(--ui) * 0.74);
+    font-weight: 700;
+}
+
+.btn-aceitar-desafio {
+    min-width: 0;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: calc(var(--ui) * 0.72);
+    font-weight: 800;
+    border-color: rgba(125, 255, 168, 0.7);
+    background: linear-gradient(180deg, rgba(46, 152, 88, 0.95), rgba(24, 92, 52, 0.98));
+    color: #ecfff3;
+}
+
+.podio-desafio-btn {
+    margin-top: 4px;
+    width: 100%;
+}

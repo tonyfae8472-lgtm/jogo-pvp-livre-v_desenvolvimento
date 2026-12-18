@@ -20,4 +20,23 @@
     <button id="btn-tela-cheia" class="btn-tela-cheia hidden" type="button" title="Tela cheia" aria-label="Alternar tela cheia">⛶</button>
     <button id="btn-fim-denunciar" class="btn-fim-denunciar hidden" type="button" title="Denunciar oponente desta partida">🚩 Denunciar</button>
     <button id="btn-pular-fim" class="btn-pular-fim hidden" type="button" disabled aria-label="Pular tela final">Pular</button>
+    <div id="painel-pos-partida" class="painel-pos-partida hidden" role="dialog" aria-modal="false" aria-labelledby="pos-partida-titulo">
+        <div class="pos-partida-caixa">
+            <h2 id="pos-partida-titulo" class="pos-partida-titulo">FIM DE PARTIDA</h2>
+            <p id="pos-partida-resumo" class="pos-partida-resumo"></p>
+            <p id="pos-revanche-status" class="pos-revanche-status hidden" role="status" aria-live="polite"></p>
+            <div class="pos-partida-acoes">
+                <button id="btn-pos-revanche" type="button" class="btn-destaque">⚔️ REVANCHE</button>
+                <button id="btn-pos-menu" type="button">🏠 VOLTAR AO MENU</button>
+            </div>
+            <button id="btn-pos-enviar-replay" type="button" class="btn-pos-enviar-replay hidden">📤 ENVIAR REPLAY PARA TUTORIAL DO SUPORTE</button>
+        </div>
+    </div>
+    <div id="replay-controles-barra" class="replay-controles-barra hidden" role="region" aria-label="Controles de reprodução do replay">
+        <button id="btn-replay-playpause" type="button" class="btn-replay-ctrl" aria-label="Pausar ou reproduzir">❚❚</button>
+        <input id="replay-progresso" type="range" min="0" max="100" value="0" aria-label="Progresso do replay">
+        <span id="replay-tempo-txt" class="replay-tempo-txt">00:00 / 00:00</span>
+        <button id="btn-replay-vel" type="button" class="btn-replay-ctrl" title="Velocidade de reprodução">1x</button>
+        <button id="btn-replay-sair" type="button" class="btn-replay-ctrl btn-replay-sair">✕ SAIR</button>
+    </div>
     <div id="fps" class="hidden">60 fps</div>

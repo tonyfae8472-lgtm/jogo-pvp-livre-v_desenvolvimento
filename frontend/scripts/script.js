@@ -131,7 +131,7 @@ const PRESETS = {
 
 const CFG_PADRAO = {
   nome:"", skin:"guerreiro", dificuldade:"fácil",
-  idade:null, menor16:false, telemetriaBot:false,
+  idade:null, menor16:false, telemetriaBot:false, gravarPartidas:false,
   operador:false, seloAtivo:true, seloToken:"", usados:"",
   modoControle:"auto",
   teclas:{left:"KeyA",right:"KeyD",jump:"Space",swap:"KeyQ",atacar:"KeyJ"},
@@ -1860,20 +1860,24 @@ function showScreen(id){
     const hud=$('hud'), ctr=$('mobile-controls'), pb=$('btn-pausa');
     if(id!=='game'){
         limparTimersFim();
+        if(typeof fecharPainelPosPartida==='function') fecharPainelPosPartida();
+        if(typeof ocultarControlesReplay==='function') ocultarControlesReplay();
         if(window.PvpEfeitos) PvpEfeitos.limpar();
+        if(window.PvpCamera) PvpCamera.resetar();
         const el=$(id); if(el){ el.classList.remove('hidden'); el.scrollTop=0; }
         hud.classList.add('hidden'); pb.classList.add('hidden');
         if(!modoEdicao) ctr.classList.add('hidden');
         inputs.left=inputs.right=inputs.jump=false;
         document.querySelectorAll('.mobile-btn').forEach(b=>b.classList.remove('press'));
     } else {
-        hud.classList.remove('hidden'); pb.classList.remove('hidden');
-        ctr.classList.toggle('hidden',!usarToque());
+        hud.classList.remove('hidden'); pb.classList.toggle('hidden', !!modoReplay);
+        ctr.classList.toggle('hidden',!!modoReplay || !usarToque());
     }
     $('fps').classList.toggle('hidden',!C.video.mostrarFps);
     const mostrarCarteira=(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby'||id==='screen-client-input');
     if(window.LaminaCoin) LaminaCoin.mostrar(mostrarCarteira);
     if(window.Missoes) Missoes.mostrar(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby');
+    if(typeof atualizarBotaoReplays==='function') atualizarBotaoReplays(id);
     if((id==='screen-online-lobby'||id==='screen-client-input')&&typeof atualizarPainelOnlineTickets==='function'){
         atualizarPainelOnlineTickets();
     }
@@ -1967,7 +1971,13 @@ function executarAtaque(entidade){
                 faiscas(bx,by,16,'150,225,255',.8);
                 anel(bx,by,'150,225,255');
                 textoBloqueio(bx,by-30);
-                if(C.video.tremor) shake=Math.max(shake,4);
+                if(C.video.tremor){
+                    shake=Math.max(shake,4);
+                    if(window.PvpCamera) PvpCamera.tremer({ intensidade:6, decaimento:0.8, dirX:entidade.direcao, pesoDirecional:0.75, ativo:true });
+                }
+                if(emPartida&&!fim&&window.PvpReplays&&PvpReplays.estaGravando()){
+                    PvpReplays.registrarEvento(metricasPartida.ticksAtivos,'block',{autor:entidade===jogador?'jogador':'oponente',x:bx,y:by,dir:entidade.direcao,dano:0});
+                }
                 if(entidade===jogador||alvo===jogador) vibrar(14);
                 atualizarHUD();
                 return;
@@ -1986,23 +1996,57 @@ function executarAtaque(entidade){
                                           : Math.max(alvo.x+alvo.width*.6,entidade.x-70);
             const hy=alvo.y+alvo.height*.42;
             alvo.flash=1;
+            const golpeLetal = alvo.hp<=0;
             if(window.PvpEfeitos){
-                if(alvo.hp<=0){
+                if(golpeLetal){
                     impactoFinalDisparado=true;
-                    PvpEfeitos.impactoFinal(hx,hy,{quantidade:36});
-                    PvpEfeitos.hitstopETremor({forte:true,tremor:C.video.tremor!==false});
+                    if(typeof PvpEfeitos.golpeFinalCinematografico==='function'){
+                        PvpEfeitos.golpeFinalCinematografico(hx,hy,{quantidade:40,tremor:false});
+                    } else {
+                        PvpEfeitos.impactoFinal(hx,hy,{quantidade:36});
+                        PvpEfeitos.hitstopETremor({forte:true,tremor:false});
+                    }
                 } else {
                     PvpEfeitos.danoRecebido(hx,hy,{critico:golpeForte,dir:entidade.direcao});
                 }
             }
-            if(C.video.tremor) shake=Math.max(shake,dano>4?15:7);
-            faiscas(hx,hy,dano>4?26:12,dano>4?'255,236,190':'190,225,255',dano>4?1:.6);
+            if(golpeLetal){
+                flash=Math.max(flash,0.82);
+                anel(hx,hy,'255,216,120');
+                if(window.PvpCamera){
+                    PvpCamera.iniciarGolpeFinal({
+                        impactoX:hx,
+                        impactoY:hy,
+                        vencedorX:entidade.x+entidade.width*0.5,
+                        vencedorY:entidade.y+entidade.height*0.45,
+                        dirX:entidade.direcao,
+                        tremorAtivo:C.video.tremor!==false
+                    });
+                }
+            } else if(C.video.tremor){
+                const intShake=golpeForte?24:(dano>4?15:8);
+                shake=Math.max(shake,dano>4?15:7);
+                if(window.PvpCamera){
+                    PvpCamera.tremer({
+                        intensidade:intShake,
+                        decaimento:golpeForte?0.86:0.83,
+                        dirX:entidade.direcao,
+                        dirY:entidade.noChao?0.12:0.35,
+                        pesoDirecional:0.7,
+                        ativo:true
+                    });
+                }
+            }
+            if(emPartida&&!fim&&window.PvpReplays&&PvpReplays.estaGravando()){
+                PvpReplays.registrarEvento(metricasPartida.ticksAtivos,golpeLetal?'final':'hit',{autor:entidade===jogador?'jogador':'oponente',x:hx,y:hy,dir:entidade.direcao,dano});
+            }
+            faiscas(hx,hy,golpeLetal?34:(dano>4?26:12),golpeLetal?'255,244,175':(dano>4?'255,236,190':'190,225,255'),golpeLetal?1.25:(dano>4?1:.6));
             anel(hx,hy,'255,240,210');
             textoDano(hx,hy-30,dano,dano>4);
             sangrar(hx,hy,dano>4?26:10,entidade.direcao,dano>4?1:.6);
             ferir(alvo,dano);
             poeira(alvo.x+alvo.width/2,Y_CHAO+4,3,.7);
-            if(entidade===jogador) vibrar(dano>4?45:18);
+            if(entidade===jogador) vibrar(golpeLetal?[35,45,35]:(dano>4?45:18));
             if(dano<=4) somBloqueio();
         }
         atualizarHUD();
@@ -2049,6 +2093,21 @@ function processarBotIA(){
    ================================================================== */
 let acumRede=0;
 let ticketDescontadoNaPartida=false;
+let matchmakingTicketId=null, matchmakingPollInterval=null, matchmakingCronoInterval=null, matchmakingSeg=0;
+let radioNumeroAtual='', radioPeerId='', radioPingInterval=null;
+let desafioRankingAtivo=false, rankingDesafiosCache=new Map();
+
+const REVANCHE_TIMEOUT_MS = 20000;
+let revancheEstado = {
+    localPronto: false,
+    rivalPronto: false,
+    desconectado: false,
+    iniciando: false,
+    timerTimeout: null
+};
+let ultimoReplaySalvoId = null;
+let modoReplay = false, replayAtual = null, replayPausado = false, replayFrameFloat = 0, replayVel = 1, replayUltimoEventoIdx = -1;
+let consentimentoReplayId = null, consentimentoCallback = null;
 
 function obterQtdTickets(){
     return (window.LaminaCoin&&typeof LaminaCoin.tickets==='function') ? LaminaCoin.tickets() : 0;
@@ -2103,35 +2162,220 @@ function fecharSocket(){
     if(socket){ socket.onopen=null; socket.onmessage=null; socket.onclose=null; socket.onerror=null;
         try{ socket.close(); }catch(e){} socket=null; }
 }
-function encerrarConexao(){ ticketDescontadoNaPartida=false; pararPartida(); fecharSocket(); }
+function limparTimersMatchmakingERadio(){
+    if(matchmakingPollInterval){ clearInterval(matchmakingPollInterval); matchmakingPollInterval=null; }
+    if(matchmakingCronoInterval){ clearInterval(matchmakingCronoInterval); matchmakingCronoInterval=null; }
+    if(radioPingInterval){ clearInterval(radioPingInterval); radioPingInterval=null; }
+    radioNumeroAtual='';
+    if(matchmakingTicketId){
+        const idTemp=matchmakingTicketId;
+        matchmakingTicketId=null;
+        if(window.PvpNuvem&&typeof PvpNuvem.sairFilaMatchmaking==='function'){
+            PvpNuvem.sairFilaMatchmaking(idTemp).catch(()=>{});
+        }
+    }
+}
+function cancelarDesafioRankingAtivo(){
+    if(!desafioRankingAtivo) return;
+    desafioRankingAtivo=false;
+    if(window.PvpNuvem&&typeof PvpNuvem.cancelarDesafioRanking==='function'){
+        PvpNuvem.cancelarDesafioRanking().catch(()=>{});
+    }
+}
+function limparRevancheEstado(){
+    if(revancheEstado.timerTimeout){ clearTimeout(revancheEstado.timerTimeout); revancheEstado.timerTimeout=null; }
+    revancheEstado.localPronto=false;
+    revancheEstado.rivalPronto=false;
+    revancheEstado.desconectado=false;
+    revancheEstado.iniciando=false;
+}
+function fecharPainelPosPartida(){
+    limparRevancheEstado();
+    const painel=$('painel-pos-partida');
+    if(painel) painel.classList.add('hidden');
+    const st=$('pos-revanche-status');
+    if(st){ st.textContent=''; st.classList.add('hidden'); st.classList.remove('aviso'); }
+    const btnRev=$('btn-pos-revanche');
+    if(btnRev){ btnRev.disabled=false; btnRev.textContent='⚔️ REVANCHE'; }
+    const btnRep=$('btn-pos-enviar-replay');
+    if(btnRep) btnRep.classList.add('hidden');
+}
+function atualizarUiRevancheOnline(){
+    const st=$('pos-revanche-status'), btn=$('btn-pos-revanche');
+    if(!st||!btn) return;
+    if(gameMode!=='online'){
+        st.textContent=''; st.classList.add('hidden'); st.classList.remove('aviso');
+        btn.disabled=false; btn.textContent='⚔️ REVANCHE';
+        return;
+    }
+    if(revancheEstado.desconectado){
+        st.textContent='⚠️ Oponente desconectou da sala.';
+        st.classList.remove('hidden'); st.classList.add('aviso');
+        btn.disabled=true; btn.textContent='INDISPONÍVEL';
+        return;
+    }
+    if(revancheEstado.localPronto && revancheEstado.rivalPronto){
+        st.textContent='⚔️ Ambos prontos! Reiniciando duelo...';
+        st.classList.remove('hidden','aviso');
+        btn.disabled=true; btn.textContent='INICIANDO...';
+        return;
+    }
+    if(revancheEstado.localPronto){
+        st.textContent='⏳ Aguardando oponente confirmar revanche...';
+        st.classList.remove('hidden','aviso');
+        btn.disabled=true; btn.textContent='AGUARDANDO...';
+        return;
+    }
+    if(revancheEstado.rivalPronto){
+        st.textContent='⚔️ Oponente quer revanche! Clique para aceitar.';
+        st.classList.remove('hidden'); st.classList.remove('aviso');
+        btn.disabled=false; btn.textContent='⚔️ ACEITAR REVANCHE';
+        return;
+    }
+    st.textContent=''; st.classList.add('hidden'); st.classList.remove('aviso');
+    btn.disabled=false; btn.textContent='⚔️ REVANCHE';
+}
+function iniciarRevancheOnlineHost(){
+    if(!isHost||revancheEstado.iniciando||revancheEstado.desconectado) return;
+    if(!socket||socket.readyState!==WebSocket.OPEN){
+        revancheEstado.desconectado=true;
+        atualizarUiRevancheOnline();
+        return;
+    }
+    if(obterQtdTickets()<1||!(window.LaminaCoin&&LaminaCoin.gastarTickets(1))){
+        try{ socket.send(JSON.stringify({tipo:'sem_ticket'})); }catch(_e){}
+        encerrarConexao(); showScreen('screen-online-lobby'); verificarTicketOnline();
+        return;
+    }
+    revancheEstado.iniciando=true;
+    ticketDescontadoNaPartida=true;
+    atualizarPainelOnlineTickets();
+    try{
+        socket.send(JSON.stringify({
+            tipo:'revanche_iniciar',
+            rivalName:C.nome,
+            rivalSkin:C.skin,
+            rivalEspada:jogador.espada,
+            rivalEscudo:jogador.escudo,
+            selo:seloEnvio(),
+            temTicket:true
+        }));
+    }catch(_e){}
+    fecharPainelPosPartida();
+    startGame();
+}
+function solicitarRevanche(){
+    if(!fim) return;
+    if(gameMode==='bot'){
+        somClique();
+        fecharPainelPosPartida();
+        startGame();
+        return;
+    }
+    if(gameMode==='online'){
+        if(revancheEstado.desconectado||revancheEstado.localPronto||revancheEstado.iniciando) return;
+        if(!socket||socket.readyState!==WebSocket.OPEN){
+            revancheEstado.desconectado=true;
+            atualizarUiRevancheOnline();
+            toast('Conexão com o oponente encerrada.');
+            return;
+        }
+        if(!verificarTicketOnline()) return;
+        somClique();
+        if(fimTimerEncerrar){ clearTimeout(fimTimerEncerrar); fimTimerEncerrar=null; }
+        revancheEstado.localPronto=true;
+        try{ socket.send(JSON.stringify({tipo:'revanche_pronto',temTicket:true})); }catch(_e){}
+        if(revancheEstado.timerTimeout) clearTimeout(revancheEstado.timerTimeout);
+        revancheEstado.timerTimeout=setTimeout(()=>{
+            if(!fim||revancheEstado.iniciando) return;
+            revancheEstado.desconectado=true;
+            const st=$('pos-revanche-status'), btn=$('btn-pos-revanche');
+            if(st){ st.textContent='⏱️ Tempo esgotado aguardando oponente.'; st.classList.remove('hidden'); st.classList.add('aviso'); }
+            if(btn){ btn.disabled=true; btn.textContent='TEMPO ESGOTADO'; }
+        },REVANCHE_TIMEOUT_MS);
+        atualizarUiRevancheOnline();
+        if(isHost&&revancheEstado.rivalPronto){
+            iniciarRevancheOnlineHost();
+        }
+    }
+}
+function mostrarPainelPosPartida(){
+    if(!fim) return;
+    const painel=$('painel-pos-partida');
+    if(!painel) return;
+    const tit=$('pos-partida-titulo'), resEl=$('pos-partida-resumo'), btnRep=$('btn-pos-enviar-replay');
+    if(tit) tit.textContent=fim.venceu?'🏆 VITÓRIA NA ARENA':'💀 DERROTA NA ARENA';
+    if(resEl){
+        const modoTxt=gameMode==='online'?'PvP Online':('Bot '+(botDifficulty||'fácil').toUpperCase());
+        const moedaTxt=(fim.venceu&&fim.moedas>0)?(' · +'+fim.moedas+' LâminaCoins'):'';
+        resEl.textContent='Modo: '+modoTxt+moedaTxt;
+    }
+    if(btnRep){
+        const podeEnviar=!!ultimoReplaySalvoId&&!!C.gravarPartidas;
+        btnRep.classList.toggle('hidden',!podeEnviar);
+    }
+    atualizarUiRevancheOnline();
+    painel.classList.remove('hidden');
+}
+
+function encerrarConexao(){
+    ticketDescontadoNaPartida=false;
+    limparTimersMatchmakingERadio();
+    cancelarDesafioRankingAtivo();
+    limparRevancheEstado();
+    pararPartida();
+    fecharSocket();
+}
 function cancelarOnline(){ encerrarConexao(); showScreen('screen-online-lobby'); }
 
-async function conectarServidorOnline(hostMode){
+async function prepararRedeOnline(){
     if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()){
         if(telaAtual!=='screen-modes') showScreen('screen-modes');
-        return;
+        return false;
     }
     if(!verificarTicketOnline()){
         if(telaAtual!=='screen-online-lobby') showScreen('screen-online-lobby');
-        return;
+        return false;
     }
-    isHost=hostMode; encerrarConexao(); gameMode="online"; initAudio();
+    initAudio();
     if(!CLUSTER_ID || !API_KEY){
         await carregarConfigCliente();
     }
     if(!CLUSTER_ID || !API_KEY){
         encerrarConexao();
         showScreen('screen-error');
-        return;
+        return false;
     }
+    return true;
+}
+
+async function conectarSalaPorCodigo(codigo, hostMode, opcoes){
+    const opts=opcoes||{};
+    const codigoLimpo=String(codigo||'').trim().toUpperCase();
+    if(codigoLimpo.length<3){ toast('Código de sala inválido.'); return; }
+    if(!(await prepararRedeOnline())) return;
+    isHost=!!hostMode;
+    if(!opts.preservarDesafio) cancelarDesafioRankingAtivo();
+    limparTimersMatchmakingERadio();
+    ticketDescontadoNaPartida=false;
+    pararPartida();
+    fecharSocket();
+    gameMode='online';
+    salaID=codigoLimpo;
     if(isHost){
-        salaID=gerarCodigoSala();
-        $('host-room-code').textContent=salaID;
-        showScreen('screen-host-wait');
+        if(opts.telaEspera==='matchmaking'){
+            if($('online-wait-titulo')) $('online-wait-titulo').textContent=opts.esperaTitulo||'SALA PRONTA';
+            if($('online-wait-codigo')) $('online-wait-codigo').textContent=salaID;
+            if($('online-wait-status')) $('online-wait-status').textContent=opts.esperaStatus||'Conectando com oponente...';
+            showScreen('screen-online-matchmaking');
+        } else {
+            if($('host-wait-titulo')) $('host-wait-titulo').textContent=opts.esperaTitulo||'SALA CRIADA';
+            if($('host-wait-sub')) $('host-wait-sub').textContent=opts.esperaSub||'Passe o código abaixo para o rival. A partida começa sozinha quando ele entrar.';
+            $('host-room-code').textContent=salaID;
+            showScreen('screen-host-wait');
+        }
     } else {
-        salaID=$('room-code-input').value.trim().toUpperCase();
-        if(salaID.length!==4){ toast("O código precisa ter 4 caracteres."); return; }
-        toast("Conectando...");
+        if(opts.mostrarConectando!==false) toast('Conectando...');
     }
     try{
         socket=new WebSocket(`wss://${CLUSTER_ID}.piesocket.com/v3/room_${salaID}?api_key=${API_KEY}&notify_self=0`);
@@ -2139,10 +2383,121 @@ async function conectarServidorOnline(hostMode){
     }catch(err){ encerrarConexao(); showScreen('screen-error'); }
 }
 
-function setupSocketEvents(){
+async function conectarServidorOnline(hostMode, opcoes){
+    const opts=opcoes||{};
+    if(hostMode){
+        const cod=opts.codigoCustom||gerarCodigoSala();
+        await conectarSalaPorCodigo(cod, true, opts);
+        return;
+    }
+    const codEntrada=$('room-code-input')?$('room-code-input').value.trim().toUpperCase():'';
+    if(codEntrada.length!==4){ toast("O código precisa ter 4 caracteres."); return; }
+    await conectarSalaPorCodigo(codEntrada, false, opts);
+}
+
+async function conectarSalaRadio(numeroBruto){
+    const numero=String(numeroBruto||'').replace(/\D+/g,'').slice(0,6);
+    if(numero.length<2){
+        toast('Digite um número de sala/frequência com 2 a 6 dígitos (ex: 8472).');
+        return;
+    }
+    if(!(await prepararRedeOnline())) return;
+    encerrarConexao();
+    gameMode='online';
+    isHost=false;
+    salaID='RAD_'+numero;
+    radioNumeroAtual=numero;
+    radioPeerId=Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+
+    if($('online-wait-titulo')) $('online-wait-titulo').textContent='FREQUÊNCIA DE RÁDIO';
+    if($('online-wait-codigo')) $('online-wait-codigo').textContent='#'+numero;
+    if($('online-wait-status')) $('online-wait-status').textContent='Aguardando outro jogador sintonizar #'+numero+'...';
+    showScreen('screen-online-matchmaking');
+
+    try{
+        socket=new WebSocket(`wss://${CLUSTER_ID}.piesocket.com/v3/radio_${numero}?api_key=${API_KEY}&notify_self=0`);
+        setupSocketEvents({ modoRadio:true, numeroRadio:numero });
+    }catch(err){ encerrarConexao(); showScreen('screen-error'); }
+}
+
+async function iniciarMatchmakingAleatorio(){
+    if(!(await prepararRedeOnline())) return;
+    if(!window.PvpNuvem||typeof PvpNuvem.entrarFilaMatchmaking!=='function'){
+        toast('Serviço de matchmaking indisponível offline.');
+        return;
+    }
+    encerrarConexao();
+    matchmakingSeg=0;
+    if($('online-wait-titulo')) $('online-wait-titulo').textContent='JOGAR COM ALEATÓRIO';
+    if($('online-wait-codigo')) $('online-wait-codigo').textContent='00:00';
+    if($('online-wait-status')) $('online-wait-status').textContent='Procurando oponente global disponível...';
+    showScreen('screen-online-matchmaking');
+
+    const res=await PvpNuvem.entrarFilaMatchmaking(C.nome||'Jogador', C.skin||'guerreiro');
+    if(!res.ok){
+        toast(res.erro||'Não foi possível entrar no matchmaking.');
+        showScreen('screen-online-lobby');
+        return;
+    }
+    const dados=res.dados||{};
+    matchmakingTicketId=dados.ticket_id||null;
+
+    if(dados.pareado&&dados.sala_codigo){
+        matchmakingTicketId=null;
+        if($('online-wait-status')) $('online-wait-status').textContent='Oponente encontrado! Conectando...';
+        await conectarSalaPorCodigo(dados.sala_codigo, !!dados.eh_host, {
+            telaEspera:'matchmaking',
+            esperaTitulo:'OPONENTE ENCONTRADO!',
+            esperaStatus:'Iniciando duelo com '+(dados.oponente_nome||'oponente')+'...'
+        });
+        return;
+    }
+
+    matchmakingCronoInterval=setInterval(()=>{
+        matchmakingSeg++;
+        const mm=String(Math.floor(matchmakingSeg/60)).padStart(2,'0');
+        const ss=String(matchmakingSeg%60).padStart(2,'0');
+        if($('online-wait-codigo')) $('online-wait-codigo').textContent=mm+':'+ss;
+    },1000);
+
+    matchmakingPollInterval=setInterval(async ()=>{
+        if(!matchmakingTicketId||telaAtual!=='screen-online-matchmaking') return;
+        const q=await PvpNuvem.consultarFilaMatchmaking(matchmakingTicketId);
+        if(!q.ok) return;
+        const d=q.dados||{};
+        if(d.pareado&&d.sala_codigo){
+            const sala=d.sala_codigo, hostFlag=!!d.eh_host, opNome=d.oponente_nome||'oponente';
+            matchmakingTicketId=null;
+            limparTimersMatchmakingERadio();
+            if($('online-wait-status')) $('online-wait-status').textContent='Oponente encontrado: '+opNome+'!';
+            await conectarSalaPorCodigo(sala, hostFlag, {
+                telaEspera:'matchmaking',
+                esperaTitulo:'OPONENTE ENCONTRADO!',
+                esperaStatus:'Iniciando duelo com '+opNome+'...'
+            });
+        } else if(d.status==='expirado'||d.status==='cancelado'){
+            matchmakingTicketId=null;
+            limparTimersMatchmakingERadio();
+            toast('Busca encerrada por inatividade. Tente novamente.');
+            showScreen('screen-online-lobby');
+        }
+    },1500);
+}
+
+function setupSocketEvents(opcoes){
     if(!socket) return;
+    const opts=opcoes||{};
     equiparJogador();
     socket.onopen=()=>{
+        if(opts.modoRadio){
+            if($('online-wait-status')) $('online-wait-status').textContent='Frequência #'+opts.numeroRadio+' conectada! Aguardando parceiro...';
+            radioPingInterval=setInterval(()=>{
+                if(socket&&socket.readyState===WebSocket.OPEN){
+                    try{ socket.send(JSON.stringify({tipo:'radio_ping',peerId:radioPeerId,nome:C.nome||'Jogador'})); }catch(_e){}
+                }
+            },650);
+            return;
+        }
         if(!isHost){
             handshakeInterval=setInterval(()=>{
                 if(socket&&socket.readyState===WebSocket.OPEN)
@@ -2153,6 +2508,21 @@ function setupSocketEvents(){
     socket.onmessage=(ev)=>{
         try{
             const p=JSON.parse(ev.data);
+            if(p.tipo==="radio_ping"&&radioNumeroAtual&&p.peerId&&p.peerId!==radioPeerId){
+                if(emPartida||ticketDescontadoNaPartida) return;
+                if(radioPingInterval){ clearInterval(radioPingInterval); radioPingInterval=null; }
+                const souHostRadio = String(radioPeerId) < String(p.peerId);
+                isHost = souHostRadio;
+                if($('online-wait-status')) $('online-wait-status').textContent='Sintonia fechada com '+(p.nome||'oponente')+'! Iniciando...';
+                if(!isHost&&!handshakeInterval){
+                    handshakeInterval=setInterval(()=>{
+                        if(socket&&socket.readyState===WebSocket.OPEN){
+                            socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:obterQtdTickets()>=1}));
+                        }
+                    },450);
+                }
+                return;
+            }
             if(p.tipo==="ready"&&isHost){
                 if(emPartida||ticketDescontadoNaPartida) return;
                 if(handshakeInterval){ clearInterval(handshakeInterval); handshakeInterval=null; }
@@ -2168,6 +2538,7 @@ function setupSocketEvents(){
                     return;
                 }
                 ticketDescontadoNaPartida=true;
+                cancelarDesafioRankingAtivo();
                 atualizarPainelOnlineTickets();
                 const rival=aplicarSeloRival(p.rivalName||"Inimigo",p.selo);
                 renderizarNomeComSelo($('name-p2'),rival.nome,rival.ativo);
@@ -2200,6 +2571,35 @@ function setupSocketEvents(){
                 if(window.PvpDenuncia&&typeof PvpDenuncia.registrarContextoPartida==='function') PvpDenuncia.registrarContextoPartida(ultimoContextoOnline);
                 startGame();
             }
+            if(p.tipo==="revanche_pronto"&&fim){
+                revancheEstado.rivalPronto=true;
+                if(fimTimerEncerrar){ clearTimeout(fimTimerEncerrar); fimTimerEncerrar=null; }
+                atualizarUiRevancheOnline();
+                if(isHost&&revancheEstado.localPronto&&!revancheEstado.iniciando){
+                    iniciarRevancheOnlineHost();
+                }
+                return;
+            }
+            if(p.tipo==="revanche_iniciar"&&!isHost){
+                if(!fim||revancheEstado.iniciando) return;
+                if(p.temTicket!==true||obterQtdTickets()<1||!(window.LaminaCoin&&LaminaCoin.gastarTickets(1))){
+                    try{ socket.send(JSON.stringify({tipo:"sem_ticket"})); }catch(_e){}
+                    encerrarConexao(); showScreen('screen-online-lobby'); verificarTicketOnline();
+                    return;
+                }
+                revancheEstado.iniciando=true;
+                ticketDescontadoNaPartida=true;
+                atualizarPainelOnlineTickets();
+                fecharPainelPosPartida();
+                startGame();
+                return;
+            }
+            if(p.tipo==="revanche_sair"&&fim){
+                revancheEstado.desconectado=true;
+                if(revancheEstado.timerTimeout){ clearTimeout(revancheEstado.timerTimeout); revancheEstado.timerTimeout=null; }
+                atualizarUiRevancheOnline();
+                return;
+            }
             if(p.tipo==="sem_ticket"){
                 encerrarConexao(); showScreen('screen-online-lobby'); atualizarPainelOnlineTickets();
                 toast('Partida cancelada: ambos os jogadores precisam ter pelo menos 1 Ticket.');
@@ -2216,16 +2616,42 @@ function setupSocketEvents(){
                     const d=jogador.hp-p.seuHp;
                     if(emPartida&&!fim) metricasPartida.danoSofrido += d;
                     somDano(); jogador.flash=1; vibrar(d>4?45:18);
-                    if(C.video.tremor) shake=Math.max(shake,12);
                     const hx=jogador.x+jogador.width/2, hy=jogador.y+jogador.height*.42;
+                    const golpeLetal = p.seuHp<=0;
                     if(window.PvpEfeitos){
-                        if(p.seuHp<=0){
+                        if(golpeLetal){
                             impactoFinalDisparado=true;
-                            PvpEfeitos.impactoFinal(hx,hy,{quantidade:36});
-                            PvpEfeitos.hitstopETremor({forte:true,tremor:C.video.tremor!==false});
+                            if(typeof PvpEfeitos.golpeFinalCinematografico==='function'){
+                                PvpEfeitos.golpeFinalCinematografico(hx,hy,{quantidade:40,tremor:false});
+                            } else {
+                                PvpEfeitos.impactoFinal(hx,hy,{quantidade:36});
+                                PvpEfeitos.hitstopETremor({forte:true,tremor:false});
+                            }
                         } else {
                             PvpEfeitos.danoRecebido(hx,hy,{critico:d>4&&!oponente.noChao,dir:oponente.direcao});
                         }
+                    }
+                    if(golpeLetal){
+                        flash=Math.max(flash,0.82);
+                        anel(hx,hy,'255,216,120');
+                        if(window.PvpCamera){
+                            PvpCamera.iniciarGolpeFinal({
+                                impactoX:hx,
+                                impactoY:hy,
+                                vencedorX:oponente.x+oponente.width*0.5,
+                                vencedorY:oponente.y+oponente.height*0.45,
+                                dirX:oponente.direcao,
+                                tremorAtivo:C.video.tremor!==false
+                            });
+                        }
+                    } else if(C.video.tremor){
+                        shake=Math.max(shake,12);
+                        if(window.PvpCamera){
+                            PvpCamera.tremer({intensidade:d>4?17:8,decaimento:0.84,dirX:oponente.direcao,pesoDirecional:0.7,ativo:true});
+                        }
+                    }
+                    if(emPartida&&!fim&&window.PvpReplays&&PvpReplays.estaGravando()){
+                        PvpReplays.registrarEvento(metricasPartida.ticksAtivos,golpeLetal?'final':'hit',{autor:'oponente',x:hx,y:hy,dir:oponente.direcao,dano:d});
                     }
                     faiscas(hx,hy,20,'255,236,190',.9); anel(hx,hy,'255,240,210');
                     textoDano(hx,hy-30,d,d>4);
@@ -2243,9 +2669,20 @@ function setupSocketEvents(){
             }
         }catch(e){}
     };
-    socket.onerror=()=>{ encerrarConexao(); showScreen('screen-error'); };
+    socket.onerror=()=>{
+        if(fim){
+            revancheEstado.desconectado=true;
+            atualizarUiRevancheOnline();
+            return;
+        }
+        encerrarConexao(); showScreen('screen-error');
+    };
     socket.onclose=()=>{
-        if(fim) return;
+        if(fim){
+            revancheEstado.desconectado=true;
+            atualizarUiRevancheOnline();
+            return;
+        }
         encerrarConexao(); showScreen('screen-error');
     };
 }
@@ -2304,11 +2741,15 @@ function atualizarBotaoPularFim(){
 function startGame(){
     initAudio();
     limparTimersFim();
+    fecharPainelPosPartida();
+    modoReplay=false; replayAtual=null;
+    if(typeof ocultarControlesReplay==='function') ocultarControlesReplay();
     if(handshakeInterval){ clearInterval(handshakeInterval); handshakeInterval=null; }
     sortearClima();
     particulas=[]; flutuantes=[]; fim=null; shake=0; introT=0; pausado=false; acumRede=0;
-    impactoFinalDisparado=false; ultimoDashFx=0;
+    impactoFinalDisparado=false; ultimoDashFx=0; ultimoReplaySalvoId=null;
     if(window.PvpEfeitos) PvpEfeitos.limpar();
+    if(window.PvpCamera) PvpCamera.resetar();
 
     jogador.hp=100; oponente.hp=100;
     jogador.x = isHost?300:1535;  oponente.x = isHost?1535:300;
@@ -2340,6 +2781,24 @@ function startGame(){
             telemetriaOptIn: !!C.telemetriaBot && !ehMenor16()
         });
     }
+    if(!!C.gravarPartidas&&window.PvpReplays&&typeof PvpReplays.iniciarGravacao==='function'){
+        const climaIdx=Array.isArray(CLIMAS)?CLIMAS.indexOf(CL):0;
+        PvpReplays.iniciarGravacao({
+            modo:gameMode==='online'?'online':'bot',
+            dificuldade:gameMode==='online'?null:botDifficulty,
+            climaIdx:climaIdx>=0?climaIdx:0,
+            jogadorNome:C.nome||'Você',
+            jogadorSkin:jogador.skin,
+            jogadorEspada:jogador.espada,
+            jogadorEscudo:jogador.escudo,
+            oponenteNome:gameMode==='online'?($('name-p2')?$('name-p2').textContent:'Rival'):('Bot '+botDifficulty),
+            oponenteSkin:oponente.skin,
+            oponenteEspada:oponente.espada,
+            oponenteEscudo:oponente.escudo
+        });
+    } else if(window.PvpReplays&&typeof PvpReplays.cancelarGravacao==='function'){
+        PvpReplays.cancelarGravacao();
+    }
     emPartida=true;
     showScreen('game'); atualizarHUD();
 }
@@ -2347,6 +2806,7 @@ function startGame(){
 function encerrarPartida(venceu){
     if(fim) return;
     limparTimersFim();
+    limparRevancheEstado();
     const agora=Date.now();
     fim={venceu,t:0,moedas:0,iniciadoEm:agora,expiraEm:agora+FIM_DURACAO_MS,podePular:false};
     if(gameMode==="bot"&&botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.finalizarPartida==='function'){
@@ -2366,14 +2826,14 @@ function encerrarPartida(venceu){
         const ganho=LaminaCoin.calcularRecompensa(gameMode,botDifficulty,jogador.hp);
         fim.moedas=LaminaCoin.ganhar(ganho);
     }
+    const duracaoSegCalc=Number((metricasPartida.ticksAtivos>0?(metricasPartida.ticksAtivos/60):Math.max(0,(agora-(metricasPartida.iniciadoEm||agora))/1000)).toFixed(2));
     if(window.Missoes){
         const diffResumoMap={'fácil':'facil','médio':'medio','difícil':'dificil','impossível':'impossivel','humano':'dificil'};
-        const duracaoSeg=Number((metricasPartida.ticksAtivos>0?(metricasPartida.ticksAtivos/60):Math.max(0,(agora-(metricasPartida.iniciadoEm||agora))/1000)).toFixed(2));
         const resumoPartida={
             modo: gameMode==='online'?'online':'bot',
             dificuldade: gameMode==='online'?null:(diffResumoMap[botDifficulty]||'facil'),
             venceu: !!venceu,
-            duracaoSeg: duracaoSeg,
+            duracaoSeg: duracaoSegCalc,
             danoCausado: Math.max(0, Math.round(metricasPartida.danoCausado||0)),
             danoSofrido: Math.max(0, Math.round(metricasPartida.danoSofrido||0)),
             vidaMax: 100,
@@ -2400,19 +2860,47 @@ function encerrarPartida(venceu){
         }
         if(typeof agendarSyncNuvem==='function') agendarSyncNuvem();
     }
-    pararPartida(); fecharSocket();
+    if(window.PvpReplays&&PvpReplays.estaGravando()){
+        PvpReplays.finalizarGravacao({ venceu:!!venceu, duracaoSeg:duracaoSegCalc, moedas:fim.moedas }).then(repId=>{
+            ultimoReplaySalvoId=repId||null;
+            if(typeof atualizarBotaoReplays==='function') atualizarBotaoReplays();
+            const btnRep=$('btn-pos-enviar-replay');
+            if(btnRep&&fim&&fim.podePular) btnRep.classList.toggle('hidden',!ultimoReplaySalvoId||!C.gravarPartidas);
+        }).catch(()=>{});
+    }
+    // Em modo Online mantém o socket aberto para confirmação dupla de revanche até sair da tela final
+    pararPartida();
+    if(gameMode!=='online') fecharSocket();
     if($('btn-pausa')) $('btn-pausa').classList.add('hidden');
     if($('btn-tela-cheia')) $('btn-tela-cheia').classList.add('hidden');
     if($('mobile-controls')) $('mobile-controls').classList.add('hidden');
-    if(C.video.tremor) shake=Math.max(shake,18);
     const alvo = venceu?oponente:jogador;
-    faiscas(alvo.x+alvo.width/2,alvo.y+alvo.height*.5,40,'255,220,170',1.4);
+    const ix=alvo.x+alvo.width/2, iy=alvo.y+alvo.height*.45;
+    if(C.video.tremor) shake=Math.max(shake,18);
+    faiscas(ix,iy,42,'255,220,170',1.4);
     matar(alvo,ultimoGolpe.dir,ultimoGolpe.dano);
     if(window.PvpEfeitos){
         if(!impactoFinalDisparado){
             impactoFinalDisparado=true;
-            PvpEfeitos.impactoFinal(alvo.x+alvo.width/2,alvo.y+alvo.height*.45,{quantidade:36});
-            PvpEfeitos.hitstopETremor({forte:true,tremor:C.video.tremor!==false});
+            if(typeof PvpEfeitos.golpeFinalCinematografico==='function'){
+                PvpEfeitos.golpeFinalCinematografico(ix,iy,{quantidade:40,tremor:false});
+            } else {
+                PvpEfeitos.impactoFinal(ix,iy,{quantidade:36});
+                PvpEfeitos.hitstopETremor({forte:true,tremor:false});
+            }
+        }
+    }
+    if(window.PvpCamera){
+        const vencedorEnt=venceu?jogador:oponente;
+        if(!PvpCamera.obterTransformacao().golpeFinalAtivo){
+            PvpCamera.iniciarGolpeFinal({
+                impactoX:ix,
+                impactoY:iy,
+                vencedorX:vencedorEnt.x+vencedorEnt.width*0.5,
+                vencedorY:vencedorEnt.y+vencedorEnt.height*0.45,
+                dirX:ultimoGolpe.dir,
+                tremorAtivo:C.video.tremor!==false
+            });
         }
     }
     venceu?somVitoria():somDerrota();
@@ -2422,13 +2910,14 @@ function encerrarPartida(venceu){
         if(!fim) return;
         fim.podePular=true;
         atualizarBotaoPularFim();
+        mostrarPainelPosPartida();
     },FIM_BLOQUEIO_MS);
     fimIntervalContagem=setInterval(()=>{
         if(!fim){ limparTimersFim(); return; }
         if(fim.podePular) atualizarBotaoPularFim();
     },250);
     fimTimerEncerrar=setTimeout(()=>{
-        if(fim) voltarDoFim();
+        if(fim&&!revancheEstado.localPronto&&!revancheEstado.rivalPronto) voltarDoFim();
     },FIM_DURACAO_MS);
 }
 
@@ -2462,8 +2951,12 @@ function desenharFim(c){
     c.restore();
 }
 function voltarDoFim(){
-    limparTimersFim(); fim=null; particulas=[]; flutuantes=[];
+    if(gameMode==='online'&&socket&&socket.readyState===WebSocket.OPEN){
+        try{ socket.send(JSON.stringify({tipo:'revanche_sair'})); }catch(_e){}
+    }
+    limparTimersFim(); fecharPainelPosPartida(); encerrarConexao(); fim=null; particulas=[]; flutuantes=[];
     if(window.PvpEfeitos) PvpEfeitos.limpar();
+    if(window.PvpCamera) PvpCamera.resetar();
     showScreen('screen-main');
     if(pendenteModalTutorialCompleto){
         pendenteModalTutorialCompleto=false;
@@ -2575,9 +3068,15 @@ function passoJogo(){
 
     moverNuvens(); moverChuva(); moverPocas(); moverAmbientes(); atualizarParticulas(); passoRagdoll(); passoJorros();
 
-    if(emPartida && !pausado){
+    if(modoReplay){
+        if(typeof atualizarReplayPlaybackTick==='function') atualizarReplayPlaybackTick();
+        atualizarAnim(jogador); atualizarAnim(oponente);
+    } else if(emPartida && !pausado){
         if(!fim) metricasPartida.ticksAtivos++;
         fisica();
+        if(!fim&&window.PvpReplays&&PvpReplays.estaGravando()){
+            PvpReplays.capturarTick(metricasPartida.ticksAtivos,jogador,oponente);
+        }
         if(gameMode!=="bot" && oponente.cooldownAtaque>0){
             oponente.cooldownAtaque--;
             if(oponente.cooldownAtaque===0) oponente.atacando=false;
@@ -2587,6 +3086,12 @@ function passoJogo(){
         if(jogador.hp<=0||oponente.hp<=0) encerrarPartida(oponente.hp<=0);
     } else if(fim){
         atualizarAnim(jogador); atualizarAnim(oponente);
+    }
+    if(window.PvpCamera){
+        PvpCamera.atualizar(jogador, oponente, {
+            ativo: !!(emPartida || fim || modoReplay),
+            pausado: modoReplay ? replayPausado : pausado
+        });
     }
     if(fim){ fim.t++; }
 }
@@ -2611,6 +3116,13 @@ function render(){
     c.setTransform(ESC,0,0,ESC,0,0);
     c.clearRect(0,0,V_WIDTH,V_HEIGHT);
 
+    const cam=window.PvpCamera?PvpCamera.obterTransformacao():null;
+    c.save();
+    if(cam&&(cam.zoom!==1||cam.tx!==0||cam.ty!==0)){
+        c.translate(cam.tx,cam.ty);
+        c.scale(cam.zoom,cam.zoom);
+    }
+
     c.drawImage(cSky,0,0,V_WIDTH,V_HEIGHT);
     desenharRaiosDeLuz(c);
     desenharNuvens(c);
@@ -2626,7 +3138,7 @@ function render(){
 
     desenharAmbientes(c);
 
-    if(emPartida||fim){
+    if(emPartida||fim||modoReplay){
         desenharManchas(c);
         renderPersonagem(jogador); renderPersonagem(oponente);
         const ordem = jogador.y<=oponente.y ? [jogador,oponente] : [oponente,jogador];
@@ -2641,18 +3153,22 @@ function render(){
     c.save(); c.transform(1,0,sh*1.8,1,-sh*1.8*V_HEIGHT,0);
     c.globalAlpha=.92; c.drawImage(cFore,0,0,V_WIDTH,V_HEIGHT); c.restore();
 
+    c.restore();
+
+    if(window.PvpEfeitos&&typeof PvpEfeitos.sincronizarCamera==='function'&&cam){
+        PvpEfeitos.sincronizarCamera(cam.tx,cam.ty,cam.zoom);
+    }
+
     desenharIntro(c);
     desenharFim(c);
     posProcessar(c);
 
-    /* imagem final centralizada, sem esticar */
-    const tr=shake>0?shake:0;
-    const fit=Math.min(canvas.width/V_WIDTH, canvas.height/V_HEIGHT)*(tr>0?1.018:1);
+    /* imagem final centralizada com limites estritos da arena */
+    const fit=Math.min(canvas.width/V_WIDTH, canvas.height/V_HEIGHT);
     const w=V_WIDTH*fit, h=V_HEIGHT*fit;
-    const ox=rnd(-tr,tr)*fit, oy=rnd(-tr,tr)*fit;
     ctx.setTransform(1,0,0,1,0,0);
     ctx.fillStyle='#05070a'; ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(buf,(canvas.width-w)/2+ox,(canvas.height-h)/2+oy,w,h);
+    ctx.drawImage(buf,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
 }
 
 function renderPreviews(){
@@ -3017,7 +3533,25 @@ if($('btn-pause-denunciar')) $('btn-pause-denunciar').addEventListener('click',(
 });
 $('btn-continuar').addEventListener('click',retomar);
 $('btn-pause-config').addEventListener('click',()=>{ voltandoParaPausa=true; showScreen('screen-config'); });
-$('btn-sair-partida').addEventListener('click',()=>{ limparTimersFim(); encerrarConexao(); fim=null; showScreen('screen-main'); });
+if($('btn-pos-revanche')) $('btn-pos-revanche').addEventListener('click',e=>{ e.stopPropagation(); solicitarRevanche(); });
+if($('btn-pos-menu')) $('btn-pos-menu').addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!fim||!fim.podePular) return;
+    somClique();
+    voltarDoFim();
+});
+if($('btn-pos-enviar-replay')) $('btn-pos-enviar-replay').addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!ultimoReplaySalvoId) return;
+    somClique();
+    limparTimersFim();
+    abrirConsentimentoReplay(ultimoReplaySalvoId, ()=>{
+        const btn=$('btn-pos-enviar-replay');
+        if(btn){ btn.textContent='✔️ REPLAY ENVIADO PARA ANÁLISE'; btn.disabled=true; }
+    });
+});
+
+if($('btn-sair-partida')) $('btn-sair-partida').addEventListener('click',()=>{ limparTimersFim(); fecharPainelPosPartida(); encerrarConexao(); fim=null; showScreen('screen-main'); });
 let voltandoParaPausa=false;
 
 /* ==================================================================
@@ -3151,6 +3685,24 @@ const OPC=[
    g:()=>!!(C.iaInteracao&&C.iaInteracao.habilitada),
    s:v=>{ definirChaveMestreIa(!!v); }},
  {a:'jogo',t:'txt',r:'Desativada por padrão. Quando ativa, a IA pede permissão granular antes de abrir cada menu ou subaba e trava você no chat durante a execução.'},
+
+ {a:'jogo',t:'sec',r:'Gravação Local de Replays'},
+ {a:'jogo',t:'liga',r:'Gravação de Partidas Locais',
+   g:()=>!!C.gravarPartidas,
+   s:v=>{
+       C.gravarPartidas=!!v;
+       if(typeof atualizarBotaoReplays==='function') atualizarBotaoReplays();
+       toast(C.gravarPartidas?'Gravação local ativada! Botão Replays visível no menu.':'Gravação local desativada.');
+   }},
+ {a:'jogo',t:'txt',r:'Privacidade: quando ativa, salva seus duelos 100% localmente no dispositivo (IndexedDB), sem nenhum envio automático externo. Você pode enviar manualmente um replay como tutorial para o Suporte caso autorize explicitamente.'},
+ {a:'jogo',t:'acao',r:'Gerenciar ou assistir replays gravados',b:'ABRIR REPLAYS',s:()=>{ if(typeof abrirGerenciadorReplays==='function') abrirGerenciadorReplays(); }},
+ {a:'jogo',t:'acao',r:'Remover todas as gravações locais',b:'APAGAR TUDO',s:async()=>{
+     if(!window.PvpReplays) return;
+     await PvpReplays.apagarTodos();
+     ultimoReplaySalvoId=null;
+     if(typeof atualizarBotaoReplays==='function') atualizarBotaoReplays();
+     toast('Todas as gravações locais foram apagadas.');
+ }},
 
  {a:'jogo',t:'sec',r:'Dados'},
  {a:'jogo',t:'acao',r:'Apagar tudo e recomeçar',b:'RESTAURAR',s:()=>{
@@ -3486,6 +4038,15 @@ if($('btn-comprar-ticket')){
 }
 $('btn-server-create').addEventListener('click',()=>{ if(verificarTicketOnline()) conectarServidorOnline(true); });
 $('btn-server-join').addEventListener('click',()=>{ if(verificarTicketOnline()) showScreen('screen-client-input'); });
+if($('btn-server-random')) $('btn-server-random').addEventListener('click',()=>{ somClique(); iniciarMatchmakingAleatorio(); });
+if($('btn-server-radio')) $('btn-server-radio').addEventListener('click',()=>{
+    somClique();
+    const num=$('radio-numero-input')?$('radio-numero-input').value:'';
+    conectarSalaRadio(num);
+});
+if($('radio-numero-input')) $('radio-numero-input').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ e.preventDefault(); conectarSalaRadio($('radio-numero-input').value); }
+});
 $('btn-connect-now').addEventListener('click',()=>{ if(verificarTicketOnline()) conectarServidorOnline(false); });
 $('btn-copiar-codigo').addEventListener('click',()=>{
     const cod=$('host-room-code').textContent;
@@ -4923,11 +5484,30 @@ function renderizarPilaresRanking(p){
     });
 }
 
+function criarBotaoAceitarDesafio(desafio, extraClasse){
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='btn-aceitar-desafio'+(extraClasse?' '+extraClasse:'');
+    btn.textContent='⚔️ ACEITAR DESAFIO';
+    btn.addEventListener('click', async e=>{
+        e.stopPropagation();
+        if(!desafio||!desafio.sala_codigo) return;
+        if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()){ showScreen('screen-modes'); return; }
+        if(!verificarTicketOnline()){ showScreen('screen-online-lobby'); return; }
+        somClique();
+        toast('Entrando no desafio de '+(desafio.nome||'jogador')+'...');
+        await conectarSalaPorCodigo(desafio.sala_codigo, false, { mostrarConectando:false });
+    });
+    return btn;
+}
+
 async function abrirRanking(){
     showScreen('screen-ranking');
-    const podium=$('ranking-podio'), lista=$('ranking-lista');
+    const podium=$('ranking-podio'), lista=$('ranking-lista'), ativosBox=$('ranking-desafios-ativos');
     if(podium) podium.textContent='';
     if(lista) lista.textContent='';
+    if(ativosBox){ ativosBox.textContent=''; ativosBox.classList.add('hidden'); }
+    rankingDesafiosCache=new Map();
 
     const perfil=(window.PvpNuvem&&PvpNuvem.perfil)||null;
     if($('ranking-minha-pontuacao')){
@@ -4940,9 +5520,32 @@ async function abrirRanking(){
         return;
     }
     msgBox('ranking-msg','Carregando ranking...',false);
-    const r=await PvpNuvem.carregarRanking(50);
+    const [r, rDesafios]=await Promise.all([
+        PvpNuvem.carregarRanking(50),
+        typeof PvpNuvem.listarDesafiosRanking==='function'?PvpNuvem.listarDesafiosRanking():Promise.resolve({ok:true,dados:[]})
+    ]);
     if(!r.ok){ msgBox('ranking-msg',r.erro||'Falha ao carregar ranking.',true); return; }
     msgBox('ranking-msg','');
+
+    const meuId=PvpNuvem.usuario?PvpNuvem.usuario.id:null;
+    const listaDesafios=(rDesafios&&rDesafios.ok&&Array.isArray(rDesafios.dados))?rDesafios.dados:[];
+    listaDesafios.forEach(d=>{ if(d&&d.user_id) rankingDesafiosCache.set(d.user_id, d); });
+
+    if(ativosBox&&listaDesafios.length){
+        const outrosDesafios=listaDesafios.filter(d=>d.user_id!==meuId);
+        if(outrosDesafios.length){
+            ativosBox.classList.remove('hidden');
+            outrosDesafios.forEach(d=>{
+                const chip=document.createElement('div');
+                chip.className='ranking-desafio-chip';
+                const txt=document.createElement('span');
+                txt.textContent='⚔️ '+d.nome+' (@'+d.identificador+') está desafiando!';
+                chip.appendChild(txt);
+                chip.appendChild(criarBotaoAceitarDesafio(d));
+                ativosBox.appendChild(chip);
+            });
+        }
+    }
 
     const { top3, lista: jogadores, recompensas }=r.dados;
     if(podium){
@@ -4960,6 +5563,10 @@ async function abrirRanking(){
                 const pr=document.createElement('div'); pr.className='podio-premio'; pr.textContent='Prêmio: '+recompensas[j.posicao]+' moedas';
                 card.appendChild(pr);
             }
+            const desafioPodio=rankingDesafiosCache.get(j.id);
+            if(desafioPodio&&j.id!==meuId){
+                card.appendChild(criarBotaoAceitarDesafio(desafioPodio,'podio-desafio-btn'));
+            }
             podium.appendChild(card);
         });
     }
@@ -4969,7 +5576,6 @@ async function abrirRanking(){
             msgBox('ranking-msg','Nenhum jogador pontuou ainda.',false);
             return;
         }
-        const meuId=PvpNuvem.usuario?PvpNuvem.usuario.id:null;
         jogadores.forEach(j=>{
             const row=document.createElement('div');
             row.className='ranking-linha'+(j.id===meuId?' eu':'');
@@ -4987,6 +5593,10 @@ async function abrirRanking(){
             const meta=document.createElement('div'); meta.className='ranking-meta';
             meta.textContent=(j.moedas||0)+'🪙 · '+(j.vitorias_multiplayer||0)+'⚔️';
             dir.appendChild(pts); dir.appendChild(meta);
+            const desafioLinha=rankingDesafiosCache.get(j.id);
+            if(desafioLinha&&j.id!==meuId){
+                dir.appendChild(criarBotaoAceitarDesafio(desafioLinha));
+            }
 
             row.appendChild(esq); row.appendChild(dir);
             lista.appendChild(row);
@@ -4995,6 +5605,30 @@ async function abrirRanking(){
 }
 
 if($('btn-ranking-atualizar')) $('btn-ranking-atualizar').addEventListener('click', abrirRanking);
+if($('btn-ranking-desafiar')){
+    $('btn-ranking-desafiar').addEventListener('click', async ()=>{
+        if(!window.PvpNuvem||!PvpNuvem.usuario||!PvpNuvem.perfil){
+            toast('Entre na sua conta em nuvem para lançar um desafio no Ranking.');
+            return;
+        }
+        if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()){ showScreen('screen-modes'); return; }
+        if(!verificarTicketOnline()){ showScreen('screen-online-lobby'); return; }
+        somClique();
+        const cod=gerarCodigoSala();
+        const pub=await PvpNuvem.publicarDesafioRanking(cod);
+        if(!pub.ok){
+            toast(pub.erro||'Não foi possível publicar desafio no Ranking.');
+            return;
+        }
+        desafioRankingAtivo=true;
+        await conectarServidorOnline(true, {
+            codigoCustom:cod,
+            preservarDesafio:true,
+            esperaTitulo:'DESAFIO ABERTO NO RANKING',
+            esperaSub:'Seu desafio está visível para todos no Ranking Global! A partida começa assim que alguém aceitar (ou informe o código '+cod+').'
+        });
+    });
+}
 
 /* ---------- Amigos & Chat Realtime ---------- */
 function trocarAbaAmigos(aba){
@@ -5627,6 +6261,274 @@ if($('btn-chat-convidar')){
     });
 }
 
+/* ---------- Replays Locais, Player & Envio Voluntário ---------- */
+async function atualizarBotaoReplays(telaAlvo){
+    const btn=$('btn-replays'), badge=$('replays-badge');
+    if(!btn) return;
+    const tela=telaAlvo||telaAtual;
+    const telaPermitida=(tela==='screen-main'||tela==='screen-loja'||tela==='screen-online-lobby');
+    const visivel=!!C.gravarPartidas && telaPermitida;
+    btn.classList.toggle('hidden',!visivel);
+    if(visivel&&window.PvpReplays&&typeof PvpReplays.listarReplays==='function'){
+        try{
+            const res=await PvpReplays.listarReplays();
+            const qtd=(res&&res.itens)?res.itens.length:0;
+            if(badge){
+                badge.textContent=String(qtd);
+                badge.classList.toggle('hidden',qtd<=0);
+            }
+        }catch(_e){}
+    }
+}
+function formatarSegMmSs(seg){
+    const s=Math.max(0,Math.floor(Number(seg)||0));
+    return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function ocultarControlesReplay(){
+    const bar=$('replay-controles-barra');
+    if(bar) bar.classList.add('hidden');
+}
+function fecharGerenciadorReplays(){
+    if($('painel-replays')) $('painel-replays').classList.add('hidden');
+}
+async function abrirGerenciadorReplays(){
+    const painel=$('painel-replays'), lista=$('replays-lista'), pill=$('replays-espaco-pill');
+    if(!painel||!lista||!window.PvpReplays) return;
+    lista.textContent='';
+    painel.classList.remove('hidden');
+    const res=await PvpReplays.listarReplays();
+    const itens=(res&&res.itens)||[];
+    if(pill) pill.textContent='💾 '+PvpReplays.formatarBytes(res?res.bytesTotais:0);
+    if(!itens.length){
+        const vazio=document.createElement('p');
+        vazio.className='nuvem-ajuda';
+        vazio.textContent=C.gravarPartidas
+            ? 'Nenhuma partida gravada localmente ainda. Jogue um duelo para salvar seu primeiro replay!'
+            : 'Nenhuma partida gravada localmente. Ative "Gravação de Partidas Locais" em Configurações → Jogo.';
+        lista.appendChild(vazio);
+        return;
+    }
+    itens.forEach(rep=>{
+        const card=document.createElement('div');
+        card.className='replay-card';
+        const info=document.createElement('div'); info.className='replay-card-info';
+        const tit=document.createElement('div'); tit.className='replay-card-titulo';
+        const resTxt=rep.venceu?'🏆 Vitória':'💀 Derrota';
+        const modoTxt=rep.modo==='online'?'Online':('Bot '+(rep.dificuldade||'fácil'));
+        tit.textContent=resTxt+' · '+((rep.jogador&&rep.jogador.nome)||'Você')+' vs '+((rep.oponente&&rep.oponente.nome)||'Oponente');
+        const meta=document.createElement('div'); meta.className='replay-card-meta';
+        let dataStr='';
+        try{ dataStr=new Date(rep.criadoEm).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(_e){}
+        meta.textContent=(dataStr?dataStr+' · ':'')+modoTxt+' · '+formatarSegMmSs(rep.duracaoSeg)+' · '+PvpReplays.formatarBytes(rep.tamanhoBytes)+(rep.enviadoTutorialEm?' · 📤 Enviado':'');
+        info.appendChild(tit); info.appendChild(meta);
+
+        const acoes=document.createElement('div'); acoes.className='replay-card-acoes';
+        const btnWatch=document.createElement('button'); btnWatch.type='button'; btnWatch.className='btn-destaque'; btnWatch.textContent='▶ Assistir';
+        btnWatch.addEventListener('click', async ()=>{
+            const completo=await PvpReplays.obterReplay(rep.id);
+            if(!completo){ toast('Não foi possível abrir este replay.'); return; }
+            fecharGerenciadorReplays();
+            iniciarPlaybackReplay(completo);
+        });
+        const btnEnv=document.createElement('button'); btnEnv.type='button'; btnEnv.textContent='📤 Enviar para Tutorial';
+        btnEnv.addEventListener('click',()=>{
+            abrirConsentimentoReplay(rep.id, ()=>abrirGerenciadorReplays());
+        });
+        const btnDel=document.createElement('button'); btnDel.type='button'; btnDel.textContent='🗑️ Apagar';
+        btnDel.addEventListener('click', async ()=>{
+            await PvpReplays.apagarReplay(rep.id);
+            atualizarBotaoReplays();
+            abrirGerenciadorReplays();
+            toast('Replay removido deste dispositivo.');
+        });
+        acoes.appendChild(btnWatch); acoes.appendChild(btnEnv); acoes.appendChild(btnDel);
+        card.appendChild(info); card.appendChild(acoes);
+        lista.appendChild(card);
+    });
+}
+function fecharConsentimentoReplay(){
+    consentimentoReplayId=null;
+    consentimentoCallback=null;
+    if($('modal-consentimento-replay')) $('modal-consentimento-replay').classList.add('hidden');
+}
+function abrirConsentimentoReplay(replayId, onEnviado){
+    const modal=$('modal-consentimento-replay');
+    if(!modal||!replayId) return;
+    consentimentoReplayId=replayId;
+    consentimentoCallback=typeof onEnviado==='function'?onEnviado:null;
+    if($('replay-consent-obs')) $('replay-consent-obs').value='';
+    if($('replay-consent-check')) $('replay-consent-check').checked=false;
+    if($('btn-replay-consent-confirmar')) $('btn-replay-consent-confirmar').disabled=true;
+    msgBox('replay-consent-msg','');
+    modal.classList.remove('hidden');
+}
+function aplicarQuadroReplay(idxFloat){
+    if(!replayAtual||!Array.isArray(replayAtual.frames)||!replayAtual.frames.length) return;
+    const frames=replayAtual.frames;
+    const i0=clamp(Math.floor(idxFloat),0,frames.length-1);
+    const i1=clamp(i0+1,0,frames.length-1);
+    const frac=clamp(idxFloat-i0,0,1);
+    const f0=frames[i0], f1=frames[i1];
+    jogador.x=lerp(f0[1],f1[1],frac); jogador.y=lerp(f0[2],f1[2],frac);
+    jogador.direcao=f0[3]<0?-1:1; jogador.hp=f0[4]; jogador.slotAtivo=f0[5]===2?2:1;
+    jogador.atacando=!!f0[6]; if(jogador.atacando&&jogador.animAtaque<=0) jogador.animAtaque=ANIM_ATAQUE_DUR;
+    jogador.noChao=jogador.y>=Y_CHAO-jogador.height-3;
+
+    oponente.x=lerp(f0[7],f1[7],frac); oponente.y=lerp(f0[8],f1[8],frac);
+    oponente.direcao=f0[9]<0?-1:1; oponente.hp=f0[10]; oponente.slotAtivo=f0[11]===2?2:1;
+    oponente.atacando=!!f0[12]; if(oponente.atacando&&oponente.animAtaque<=0) oponente.animAtaque=ANIM_ATAQUE_DUR;
+    oponente.noChao=oponente.y>=Y_CHAO-oponente.height-3;
+    atualizarHUD();
+
+    const tickAtual=f0[0];
+    if(Array.isArray(replayAtual.eventos)){
+        for(let eIdx=replayUltimoEventoIdx+1;eIdx<replayAtual.eventos.length;eIdx++){
+            const ev=replayAtual.eventos[eIdx];
+            if(ev.t>tickAtual) break;
+            replayUltimoEventoIdx=eIdx;
+            if(ev.tipo==='block'){
+                faiscas(ev.x,ev.y,14,'150,225,255',.75);
+                anel(ev.x,ev.y,'150,225,255');
+                if(window.PvpCamera&&C.video.tremor) PvpCamera.tremer({intensidade:6,decaimento:0.8,dirX:ev.dir,ativo:true});
+            } else {
+                faiscas(ev.x,ev.y,ev.tipo==='final'?34:18,'255,236,190',ev.tipo==='final'?1.2:0.9);
+                anel(ev.x,ev.y,'255,240,210');
+                if(window.PvpCamera&&C.video.tremor) PvpCamera.tremer({intensidade:ev.tipo==='final'?28:14,decaimento:0.85,dirX:ev.dir,ativo:true});
+            }
+        }
+    }
+
+    const totalFrames=Math.max(1,frames.length-1);
+    const prog=$('replay-progresso'), tempoTxt=$('replay-tempo-txt');
+    if(prog) prog.value=String(Math.round((i0/totalFrames)*100));
+    if(tempoTxt){
+        const dur=replayAtual.duracaoSeg||Math.round((totalFrames*(replayAtual.taxaTicks||3))/60);
+        const cur=Math.round((i0/totalFrames)*dur);
+        tempoTxt.textContent=formatarSegMmSs(cur)+' / '+formatarSegMmSs(dur);
+    }
+}
+function iniciarPlaybackReplay(replay){
+    if(!replay||!Array.isArray(replay.frames)||!replay.frames.length){
+        toast('Replay vazio ou inválido.');
+        return;
+    }
+    limparTimersFim(); fecharPainelPosPartida(); encerrarConexao();
+    if(window.PvpEfeitos) PvpEfeitos.limpar();
+    if(window.PvpCamera) PvpCamera.resetar();
+    particulas=[]; flutuantes=[]; manchas=[]; limparSangue(); rag=null; fim=null;
+    CL=escolherClima(Number.isFinite(replay.climaIdx)?replay.climaIdx:0);
+    gerarGotas(); gerarNuvens(); gerarPocas(); gerarAmbientes();
+
+    replayAtual=replay;
+    modoReplay=true;
+    replayPausado=false;
+    replayFrameFloat=0;
+    replayVel=1;
+    replayUltimoEventoIdx=-1;
+
+    jogador.skin=(replay.jogador&&replay.jogador.skin)||'guerreiro';
+    jogador.espada=(replay.jogador&&replay.jogador.espada)||'guerreiro';
+    jogador.escudo=(replay.jogador&&replay.jogador.escudo)||'guerreiro';
+    oponente.skin=(replay.oponente&&replay.oponente.skin)||'cyber';
+    oponente.espada=(replay.oponente&&replay.oponente.espada)||'cyber';
+    oponente.escudo=(replay.oponente&&replay.oponente.escudo)||'cyber';
+    renderizarNomeComSelo($('name-p1'),(replay.jogador&&replay.jogador.nome)||'Você',false);
+    renderizarNomeComSelo($('name-p2'),(replay.oponente&&replay.oponente.nome)||'Oponente',false);
+
+    if($('btn-replay-playpause')) $('btn-replay-playpause').textContent='❚❚';
+    if($('btn-replay-vel')) $('btn-replay-vel').textContent='1x';
+    showScreen('game');
+    if($('replay-controles-barra')) $('replay-controles-barra').classList.remove('hidden');
+    aplicarQuadroReplay(0);
+}
+function atualizarReplayPlaybackTick(){
+    if(!modoReplay||!replayAtual||replayPausado) return;
+    const frames=replayAtual.frames||[];
+    if(!frames.length) return;
+    const avanco=(1/(replayAtual.taxaTicks||3))*replayVel;
+    replayFrameFloat+=avanco;
+    if(replayFrameFloat>=frames.length-1){
+        replayFrameFloat=frames.length-1;
+        replayPausado=true;
+        if($('btn-replay-playpause')) $('btn-replay-playpause').textContent='▶';
+    }
+    aplicarQuadroReplay(replayFrameFloat);
+}
+function encerrarPlaybackReplay(){
+    modoReplay=false; replayAtual=null; replayPausado=false; replayFrameFloat=0;
+    ocultarControlesReplay();
+    particulas=[]; flutuantes=[];
+    if(window.PvpEfeitos) PvpEfeitos.limpar();
+    if(window.PvpCamera) PvpCamera.resetar();
+    equiparJogador(); atualizarNomes();
+    showScreen('screen-main');
+}
+
+if($('btn-replays')) $('btn-replays').addEventListener('click',()=>{ somClique(); abrirGerenciadorReplays(); });
+if($('btn-fechar-replays')) $('btn-fechar-replays').addEventListener('click',()=>{ somClique(); fecharGerenciadorReplays(); });
+if($('painel-replays')) $('painel-replays').addEventListener('click',e=>{ if(e.target===$('painel-replays')) fecharGerenciadorReplays(); });
+if($('btn-replays-apagar-todos')) $('btn-replays-apagar-todos').addEventListener('click',async()=>{
+    if(!window.PvpReplays) return;
+    await PvpReplays.apagarTodos();
+    ultimoReplaySalvoId=null;
+    atualizarBotaoReplays();
+    abrirGerenciadorReplays();
+    toast('Todas as gravações locais foram apagadas.');
+});
+if($('btn-fechar-consent-replay')) $('btn-fechar-consent-replay').addEventListener('click',fecharConsentimentoReplay);
+if($('btn-replay-consent-cancelar')) $('btn-replay-consent-cancelar').addEventListener('click',fecharConsentimentoReplay);
+if($('replay-consent-check')) $('replay-consent-check').addEventListener('change',e=>{
+    if($('btn-replay-consent-confirmar')) $('btn-replay-consent-confirmar').disabled=!e.target.checked;
+});
+if($('btn-replay-consent-confirmar')) $('btn-replay-consent-confirmar').addEventListener('click',async()=>{
+    if(!window.PvpReplays||!consentimentoReplayId) return;
+    const chk=$('replay-consent-check');
+    if(!chk||!chk.checked) return;
+    const btn=$('btn-replay-consent-confirmar');
+    btn.disabled=true;
+    msgBox('replay-consent-msg','Enviando replay voluntário ao Supabase...',false);
+    const uid=(window.PvpNuvem&&PvpNuvem.usuario&&PvpNuvem.usuario.id)||(window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario&&PvpFirebaseAuth.usuario.uid)||null;
+    const obs=$('replay-consent-obs')?$('replay-consent-obs').value:'';
+    const r=await PvpReplays.enviarParaTutorialSuporte(consentimentoReplayId,{
+        consentimentoConfirmado:true,
+        observacao:obs,
+        enviadoPorUid:uid,
+        autorNick:C.nome||'Jogador',
+        apiBaseUrl:obterApiBaseUrl()
+    });
+    if(r&&r.ok){
+        const cb=consentimentoCallback;
+        fecharConsentimentoReplay();
+        toast('✔️ Replay enviado voluntariamente para Tutoriais do Suporte!');
+        if(cb) cb();
+    } else {
+        btn.disabled=false;
+        msgBox('replay-consent-msg',(r&&r.erro)||'Falha ao enviar replay.',true);
+    }
+});
+if($('btn-replay-playpause')) $('btn-replay-playpause').addEventListener('click',()=>{
+    if(!modoReplay||!replayAtual) return;
+    replayPausado=!replayPausado;
+    if(!replayPausado&&replayFrameFloat>=(replayAtual.frames.length-1)){
+        replayFrameFloat=0; replayUltimoEventoIdx=-1;
+    }
+    $('btn-replay-playpause').textContent=replayPausado?'▶':'❚❚';
+});
+if($('replay-progresso')) $('replay-progresso').addEventListener('input',e=>{
+    if(!modoReplay||!replayAtual) return;
+    const pct=clamp(Number(e.target.value)||0,0,100)/100;
+    replayFrameFloat=pct*Math.max(0,replayAtual.frames.length-1);
+    replayUltimoEventoIdx=-1;
+    aplicarQuadroReplay(replayFrameFloat);
+});
+if($('btn-replay-vel')) $('btn-replay-vel').addEventListener('click',()=>{
+    const vels=[0.5,1,2];
+    const i=(vels.indexOf(replayVel)+1)%vels.length;
+    replayVel=vels[i];
+    $('btn-replay-vel').textContent=replayVel+'x';
+});
+if($('btn-replay-sair')) $('btn-replay-sair').addEventListener('click',()=>{ somClique(); encerrarPlaybackReplay(); });
+
 /* ---------- botões do menu principal ---------- */
 if($('conta-barra')) $('conta-barra').addEventListener('click',()=>{ somClique(); abrirConta(); });
 if($('btn-goto-conta')) $('btn-goto-conta').addEventListener('click',()=>{ somClique(); abrirConta(); });
@@ -5654,6 +6556,7 @@ function iniciar(){
     atualizarEscadaBots();
     atualizarModoOnline();
     atualizarCabecalhoSuporte();
+    if(typeof atualizarBotaoReplays==='function') atualizarBotaoReplays();
     verificarExpiracaoEquipamentos(false);
     if(window.PvpDenuncia&&typeof PvpDenuncia.inicializar==='function') PvpDenuncia.inicializar({ toast });
 

@@ -42,6 +42,7 @@ model Perfil {
   iaPermissoesLogs    IaPermissaoLog[]
   missoesResgatesLogs MissaoResgateLog[]
   progressaoEconomia  ProgressaoEconomia?
+  desafioRanking      DesafioRanking?
 
   @@index([pontuacao(sort: Desc), criadoEm(sort: Asc)], map: "perfis_ranking_idx")
   @@map("perfis")
@@ -323,4 +324,58 @@ model ProgressaoEconomia {
   perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("progressao_economia")
+}
+
+model FilaMatchmaking {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chaveJogador  String   @map("chave_jogador")
+  nome          String   @default("Jogador")
+  skin          String   @default("guerreiro")
+  status        String   @default("aguardando")
+  salaCodigo    String?  @map("sala_codigo")
+  ehHost        Boolean  @default(false) @map("eh_host")
+  oponenteChave String?  @map("oponente_chave")
+  oponenteNome  String?  @map("oponente_nome")
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  expiraEm      DateTime @default(dbgenerated("(now() + '00:01:30'::interval)")) @map("expira_em") @db.Timestamptz(6)
+
+  @@index([status, criadoEm(sort: Asc)], map: "fila_matchmaking_status_criado_idx")
+  @@index([chaveJogador, status], map: "fila_matchmaking_chave_status_idx")
+  @@map("fila_matchmaking")
+}
+
+model DesafioRanking {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @unique @map("user_id") @db.Uuid
+  nome          String
+  identificador String
+  salaCodigo    String   @map("sala_codigo")
+  ativo         Boolean  @default(true)
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  expiraEm      DateTime @default(dbgenerated("(now() + '00:05:00'::interval)")) @map("expira_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ativo, expiraEm(sort: Desc)], map: "desafios_ranking_ativo_expira_idx")
+  @@map("desafios_ranking")
+}
+
+model ReplayTutorialSuporte {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enviadoPorUid           String?  @map("enviado_por_uid")
+  autorNick               String?  @map("autor_nick")
+  modo                    String
+  dificuldade             String?
+  resultado               String
+  duracaoSeg              Decimal  @default(0) @map("duracao_seg") @db.Decimal(8, 2)
+  consentimentoConfirmado Boolean  @default(false) @map("consentimento_confirmado")
+  observacaoJogador       String?  @map("observacao_jogador")
+  resumo                  Json     @default("{}")
+  framesAmostra           Json     @default("[]") @map("frames_amostra")
+  eventos                 Json     @default("[]")
+  status                  String   @default("pendente")
+  criadoEm                DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  @@index([status, criadoEm(sort: Desc)], map: "replays_tutorial_suporte_status_idx")
+  @@map("replays_tutorial_suporte")
 }
