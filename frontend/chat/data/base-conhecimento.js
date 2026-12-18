@@ -599,6 +599,181 @@ const BASE = {
       "2. Clique em **Esqueci minha senha**, preencha seu e-mail e envie para receber as instruções de redefinição.\n" +
       "3. Você também pode entrar direto com **Google** ou **e-mail e senha** (Firebase + backup no Supabase), mantendo o login salvo no `localStorage`."
     ]
+  },
+  bot_humano: {
+    titulo: "Bot Humano (5ª Dificuldade Adaptativa)",
+    resumos: [
+      "O **Bot Humano** é a 5ª dificuldade do modo contra robô: ele simula tempo de reação humano (~180–340 ms), leitura espacial com footsies, erros ocasionais, fadiga e se adapta em **RAM** ao seu estilo durante a partida (salvando seu perfil local ao final).",
+      "Além de Fácil, Médio, Difícil e Impossível, existe o **Bot Humano**: uma IA adaptativa híbrida com baseline global na nuvem e aprendizado local sem travar o loop de 60 Hz.",
+      "Quer um desafio mais natural? O **Bot Humano** erra golpes no ar, alterna postura, muda ritmo por fadiga/foco e aprende o seu padrão de luta em tempo real.",
+      "O **Bot Humano** fica livre na escada como desafio extra: usa buffer de atraso humano, estados táticos variáveis e calibração adaptativa individual no `localStorage`."
+    ],
+    detalhados: [
+      "**Como Funciona o Bot Humano (5ª Dificuldade)**\n" +
+      "• **Percepção Realista:** usa fila de percepção atrasada (180–340 ms), estados táticos (*aproximar, espaçar, pressionar, defender, recuar, hesitar*), troca imperfeita de espada/escudo e curva de foco.\n" +
+      "• **Aprendizado Híbrido:** baixa o baseline global do Supabase no início (com fallback offline) e adapta pesos em **RAM** a 60 Hz, salvando localmente ao encerrar o duelo.\n" +
+      "• **Telemetria Opcional:** você pode ativar/desativar o envio de vetores anônimos em **CONFIGURAÇÕES → Jogo** (sempre bloqueado para contas `<16` anos).",
+      "**Arquitetura do Bot Humano em Combate**\n" +
+      "1. **Baseline + Perfil Local:** mescla o baseline global do Supabase com o histórico de aprendizado salvo para sua conta/dispositivo.\n" +
+      "2. **Comportamento Orgânico:** sorteia posturas em janelas de 1,5–3s e sofre oscilações senoidais de atenção para evitar movimentos robóticos perfeitos.\n" +
+      "3. **Desempenho 60 Hz:** toda adaptação roda apenas em RAM durante a luta e grava no `localStorage` só ao encerrar a partida.",
+      "**Dicas para Enfrentar o Bot Humano**\n" +
+      "• Não repita sempre o mesmo ritmo de entrada ou pulo, pois ele ajusta os pesos conforme suas aberturas!\n" +
+      "• Aproveite as janelas de *hesitação* ou *whiff* (golpes fora do alcance) para punir no contra-ataque.\n" +
+      "• Você pode alternar a telemetria anônima a qualquer momento em **CONFIGURAÇÕES → Jogo** (desabilitada automaticamente para menores de 16)."
+    ]
+  },
+  sistema_denuncia: {
+    titulo: "Sistema de Denúncia de Jogadores",
+    resumos: [
+      "Você pode denunciar jogadores usando o botão **🚩 Denunciar** no cabeçalho do Suporte 24h, na tela de Pausa, na tela de Fim de Partida ou no Chat entre Amigos. Basta descrever o ocorrido (mínimo 5 caracteres) com cooldown de 30s entre envios.",
+      "O **PVP Livre** possui denúncia direta via botão **🚩 Denunciar**: informe o motivo detalhado (mín. 5 caracteres) e o sistema registra o relato com o contexto da partida no Supabase para análise.",
+      "Encontrou comportamento abusivo no chat ou em duelo online? Clique em **🚩 Denunciar**, escreva o motivo claro (mínimo 5 caracteres) e envie para a fila de moderação.",
+      "O sistema **Denunciar** captura automaticamente o contexto básico da sessão (modo, timestamp e mensagens recentes no chat) e protege contra spam com trava de 30 segundos."
+    ],
+    detalhados: [
+      "**Como Fazer uma Denúncia no PVP Livre**\n" +
+      "• **Onde encontrar:** botão **🚩 Denunciar** no Suporte 24h, no menu de Pausa, na tela final da partida ou no Chat entre Amigos.\n" +
+      "• **Como enviar:** preencha o campo *\"Especifique sua denúncia\"* com pelo menos 5 caracteres (descrições vazias são recusadas por falta de informação) e clique em **Enviar denúncia**.\n" +
+      "• **Proteção:** o sistema registra automaticamente o contexto básico (modo, timestamp e nick/mensagens recentes quando aplicável) no Supabase e aplica cooldown de **30 segundos** contra envios acidentais.",
+      "**Onde o Botão 🚩 Denunciar Aparece**\n" +
+      "1. No topo do modal **Suporte 24h**;\n" +
+      "2. No menu de **Pausa** e na **Tela Final** em partidas elegíveis;\n" +
+      "3. Na janela de **Chat entre Amigos** (anexando contexto básico da conversa).\n" +
+      "• Lembre-se de especificar detalhes claros — textos curtos demais ou vazios são recusados antes do envio.",
+      "**Segurança e Privacidade das Denúncias**\n" +
+      "• O registro vai para a tabela protegida `denuncias` no Supabase (jogadores não veem relatos de terceiros).\n" +
+      "• Há um intervalo mínimo de **30 segundos** entre denúncias para evitar envios repetidos acidentais."
+    ]
+  },
+  progressao_alugueis: {
+    titulo: "Escada de Bots, Aluguéis 24h e Liberações",
+    resumos: [
+      "A progressão funciona 100% com **LâminaCoins** ganhas jogando: os bots seguem **escada linear cega** (**Fácil** grátis → **Médio** → **Difícil** → **Impossível**), equipamentos e bots têm **aluguel de 24h**, o **PvP Online** libera ao derrotar todos os 4 bots da escada e **Missões**/**Suporte Completo** têm desbloqueio único.",
+      "Novas contas começam com o **Bot Fácil** grátis e o **Suporte Básico** liberado. Você pode alugar bots e itens por **24 horas** para testar, comprar em definitivo e liberar o **PvP Online** completando o tutorial dos 4 bots.",
+      "Sem pay-to-win: tudo é desbloqueado com **LâminaCoins** das partidas! Você pode testar skins, espadas, escudos e o próximo bot da escada por **24h** pagando pouco antes de decidir pela compra definitiva.",
+      "O modo **PvP Online** só abre quando você desbloqueia e vence pelo menos 1 vez todos os **4 bots da escada** (**Fácil**, **Médio**, **Difícil** e **Impossível**). Já o painel de **Missões** e o **Suporte Completo** possuem compra única permanente."
+    ],
+    detalhados: [
+      "**Progressão Econômica e Desbloqueios Graduais**\n" +
+      "• **Escada Linear de Bots:** **Fácil** é gratuito; **Médio**, **Difícil** e **Impossível** desbloqueiam em ordem estrita (você só vê o preço do próximo degrau) por compra definitiva ou **aluguel 24h**.\n" +
+      "• **Aluguel 24h na Loja:** personagens, espadas e escudos podem ser alugados por **24h (UTC)** por um valor baixo antes da compra definitiva; ao expirar, voltam ao kit padrão **Guerreiro**.\n" +
+      "• **PvP Online:** libera após desbloquear e derrotar ao menos 1 vez todos os 4 bots da escada (incluindo o Impossível).\n" +
+      "• **Missões e Suporte:** o painel **Missões da Arena** tem desbloqueio fixo único em LâminaCoins; o **Suporte 24h** é grátis no modo **Básico** e libera todos os recursos no **Completo**.",
+      "**Como Funciona o Aluguel de 24 Horas (UTC)**\n" +
+      "• **Na Loja:** você pode alugar um personagem, espada ou escudo por **24 horas** para experimentar antes de comprar em definitivo. Quando o tempo acaba, a conta reverte automaticamente para o item inicial **Guerreiro**.\n" +
+      "• **Nos Bots:** você pode alugar o próximo degrau ainda não comprado por **24h**; se o prazo expirar, ele volta a travar até novo aluguel ou compra definitiva.",
+      "**Roteiro Rápido de Progressão para Contas Novas**\n" +
+      "1. Vença o **Bot Fácil** (grátis) para juntar suas primeiras **LâminaCoins**.\n" +
+      "2. Avance comprando ou alugando **Médio → Difícil → Impossível** na escada linear.\n" +
+      "3. Ao derrotar todos os 4 bots da escada, o banner **Tutorial Completo** aparece e libera o **PvP Online**!"
+    ]
+  },
+  missoes_dinamicas: {
+    titulo: "Missões Dinâmicas (10 Modelos)",
+    resumos: [
+      "Além dos desafios fixos, a Arena gera **5 missões dinâmicas** (**3 Diárias** que resetam em **24h** e **2 Recicláveis** que trocam ao resgatar) sorteadas entre **10 modelos** (Bots, Online, Maestria com seus itens, Vitória Rápida, Defesa Sólida, Streak, Dano Total, Sobrevivência, Engajamento e Desafio Extremo).",
+      "As **Missões Dinâmicas** sorteiam 5 desafios entre 10 modelos combinatórios sem repetir o mesmo modelo na vaga nem sortear itens que você ainda não possui.",
+      "No painel **Missões da Arena**, você tem sempre **3 missões Diárias (24h)** e **2 Recicláveis** que se renovam na hora ao resgatar — garantindo LâminaCoins e Tickets continuamente.",
+      "Para manter tudo justo, duelos com menos de **15 segundos** não contam para Online/Engajamento e bloqueios totais no escudo não contam como dano sofrido nas missões!"
+    ],
+    detalhados: [
+      "**Como Funcionam os 10 Modelos de Missões Dinâmicas**\n" +
+      "• **Vagas ativas:** **3 diárias (24h)** e **2 recicláveis** substituídas automaticamente ao resgatar (a reciclável Online tem cooldown individual de 24h).\n" +
+      "• **Os 10 modelos:** *Caçador de Bots*, *Gladiador da Arena Online* (`+10 Tickets`), *Maestria* (apenas equipamentos que você possui), *Golpe Relâmpago* (tempo), *Armadura Intacta* (pouca perda de vida), *Imbatível* (streak), *Lâmina Brutal* (dano acumulado), *Sobrevivente* (Difícil/Impossível), *Veterano da Arena* (engajamento) e *Desafio Supremo*.\n" +
+      "• **Regras justas:** partidas abaixo de **15s** não contam para Online/Engajamento e dano bloqueado 100% no escudo não conta como perda de vida.",
+      "**Ciclos Diário vs. Reciclável nas Missões Dinâmicas**\n" +
+      "• **3 Vagas Diárias:** renovam a cada **24h** automaticamente.\n" +
+      "• **2 Vagas Recicláveis:** ao clicar em **RESGATAR**, um novo desafio é sorteado na hora para aquela vaga (sem repetir o mesmo modelo seguido); a reciclável de Online possui cooldown individual de **24h**.",
+      "**Dicas para Completar Rápido**\n" +
+      "• Combine várias missões numa mesma luta (ex.: use seu item da missão *Maestria* enquanto enfrenta o bot exigido por *Caçador de Bots* ou *Golpe Relâmpago*).\n" +
+      "• No *Desafio Supremo* sem usar escudo, lembre que trocar para o escudo (`Q`) ou bloquear marca `usouEscudo = true`!"
+    ]
+  },
+  ia_acoes_interface: {
+    titulo: "Ações da IA na Interface com Permissões",
+    resumos: [
+      "Com o **Suporte Completo** e a chave **\"Permitir que a IA interaja com minha conta\"** ativada em **CONFIGURAÇÕES → Jogo**, posso navegar pelos menus reais mediante sua permissão granular: equipar/combinar/comprar/alugar na **Loja**, consultar/resgatar **Missões**, ver **Rankings**, alugar/comprar **Bots**, comprar **Tickets** e ajustar **Configurações**.",
+      "Eu consigo interagir pela **interface real** se o **Suporte Completo** estiver liberado e você ativar **\"Permitir que a IA interaja com minha conta\"** em **CONFIGURAÇÕES → Jogo** — sempre pedindo permissão granular antes de abrir cada menu ou aba!",
+      "Você pode pedir ações em linguagem natural (inclusive combinações aleatórias na loja, otimização gráfica, checar se é Top 1, contagem de bots/missões e compra de tickets) e acompanhar cada passo em tempo real com total controle de permissões.",
+      "Todas as ações na interface são 100% seguras e transparentes: você autoriza cada menu e subaba antes da execução, pode revogar permissões salvas nas Configurações e eu nunca altero senha, nick, idade ou chave mestre."
+    ],
+    detalhados: [
+      "**Como Funcionam as Ações da IA na Interface**\n" +
+      "1. Requer o **Suporte Completo** desbloqueado e a chave **\"Permitir que a IA interaja com minha conta\"** ligada em **CONFIGURAÇÕES → Jogo → Assistente IA**.\n" +
+      "2. Antes de abrir qualquer menu ou subaba (**Loja > Personagem/Espada/Escudo**, **Missões**, **Rankings**, **Conta**, **Amigos**, **Bots**, **Online** ou **Configurações**), exibo um card de confirmação com opção *\"Não perguntar novamente\"* estritamente para aquele escopo.\n" +
+      "3. Você pode pedir em linguagem natural: fazer uma combinação maluca na loja, equipar itens/kits, consultar ou resgatar missões, ver o Top 50, checar se é #1, otimizar gráficos, ativar modo família ou comprar tickets.",
+      "**Exemplos de Pedidos que Você Pode Fazer Aqui**\n" +
+      "• **Loja:** *\"faça uma combinação maluca misturando os itens\"*, *\"troque meu personagem para o Mago Sombrio\"*, *\"eu tenho todos os itens da loja?\"*\n" +
+      "• **Rankings & Progresso:** *\"quantas pessoas tem na tabela?\"*, *\"eu sou o top um?\"*, *\"quantos bots eu já desbloqueei?\"*, *\"estou pronto pro online?\"*\n" +
+      "• **Missões & Tickets:** *\"quantas missões eu já desbloqueei?\"*, *\"resgate minhas missões prontas\"*, *\"compre 1 ticket online\"*\n" +
+      "• **Gráficos & Áudio:** *\"otimize meu jogo no máximo\"*, *\"mude o clima para noite estrelada\"*, *\"deixe o jogo silencioso\"*",
+      "**Segurança e Permissões Granulares**\n" +
+      "• Marcar *\"Não perguntar novamente\"* em uma subaba libera **apenas aquela subaba** (não libera outras abas nem menus diferentes).\n" +
+      "• Durante a execução o chat mantém progresso ao vivo com botão **Cancelar** e histórico completo de autorizações visível em **CONFIGURAÇÕES → Jogo**."
+    ]
+  },
+  combinacao_mistura_louca: {
+    titulo: "Combinação Livre de Personagem, Espada e Escudo",
+    resumos: [
+      "Na **Loja** do PVP Livre, **Personagem**, **Espada** e **Escudo** são independentes! Você pode misturar livremente itens de conjuntos diferentes (como na missão **Mistura Louca**) e inclusive me pedir *\"faça uma combinação maluca na loja\"* para eu montar um visual misturado com o que você já possui!",
+      "Você não precisa usar o conjunto inteiro igual: dá para combinar qualquer personagem com qualquer espada e escudo liberados — e lembre que todos os equipamentos são cosméticos/combináveis sem mudar o dano da luta.",
+      "Para montar um estilo único (ou cumprir a missão **Mistura Louca**), equipe personagem, espada e escudo de conjuntos diferentes nas 3 abas da Loja. Se quiser, eu mesmo sorteio uma combinação diferente para você pela interface!"
+    ],
+    detalhados: [
+      "**Como Funciona a Combinação Livre na Loja**\n" +
+      "• A Loja possui **3 abas independentes**: **PERSONAGEM**, **ESPADA** e **ESCUDO**.\n" +
+      "• Você pode misturar itens livres ou alugados por **24h** — por exemplo: personagem **Guerreiro**, **Lâmina Solar** e **Escudo de Cristal**.\n" +
+      "• **Dica extra:** com a interação da IA ativada nas Configurações, você pode simplesmente mandar *\"faça uma combinação maluca na loja\"* que eu sorteio e equipo 3 itens diferentes para você!",
+      "**Vantagem de Misturar na Arena**\n" +
+      "• Além do visual personalizado, vencer 1 partida com personagem, espada e escudo de conjuntos diferentes completa a missão fixa **Mistura Louca (+15 LâminaCoins)**!\n" +
+      "• Para voltar ao estilo original a qualquer momento, você pode pedir *\"coloque meu kit padrão\"* ou selecionar o **Guerreiro** manualmente."
+    ]
+  },
+  otimizacao_desempenho: {
+    titulo: "Otimização de Desempenho e FPS",
+    resumos: [
+      "Para deixar o **PVP Livre** ultra leve e sem travamentos: em **CONFIGURAÇÕES → Gráficos**, use a predefinição **Baixa** (ou peça *\"otimize meu jogo no máximo\"* para eu reduzir resolução para **40%**, desligar sombras, partículas, bloom, chuva, névoa, rastro e liberar o **Limite de FPS**).",
+      "Se o jogo estiver pesado no seu PC ou celular, reduza **Resolução da imagem**, desligue **Sombras**, **Partículas**, **Clima** e **Brilho (bloom)** em **CONFIGURAÇÕES → Gráficos** — ou deixe em **Automática** para o jogo se ajustar sozinho.",
+      "Quer FPS máximo sem lag? Desative os efeitos pesados em **Gráficos** (ou diga *\"otimize meu jogo no máximo\"* com a interação ativa para que eu aplique todos os ajustes leves automaticamente)."
+    ],
+    detalhados: [
+      "**Guia Completo para Tirar Lag e Aumentar FPS**\n" +
+      "1. **Atalho rápido:** use **Predefinição: Baixa** (ou **Automática**, que mede o tempo por quadro e se adapta sozinha).\n" +
+      "2. **Ajuste manual máximo:** baixe **Resolução da imagem** para **40%–60%**, coloque **Sombras: Nenhuma**, **Partículas: Desligadas** e desative **Chuva**, **Névoa**, **Raios de luz**, **Brilho (bloom)**, **Granulação** e **Rastro da lâmina**.\n" +
+      "3. **Dica:** peça aqui no chat *\"otimize meu jogo no máximo\"* ou *\"coloque o gráfico automático\"* para eu ajustar pela interface com sua permissão.",
+      "**E se Você Preferir Máxima Beleza Visual?**\n" +
+      "• Basta escolher **Predefinição: Ultra**, **Resolução: 100%**, **Sombras: Suaves** e **Partículas: Muitas** (ou pedir *\"coloque os gráficos no máximo\"*)."
+    ]
+  },
+  dicas_combate_estrategia: {
+    titulo: "Dicas e Estratégias de Combate na Arena",
+    resumos: [
+      "O segredo do combate no **PVP Livre** é alternar rápido entre **Espada** (`Q` ou `🔄`) e **Escudo**: o escudo garante **100% de bloqueio** e também dá **2 de dano** com empurrão leve, ótimo para aparar investidas antes de punir com **8 de dano** da espada!",
+      "Domine o espaçamento (*footsies*): não fique só segurando o botão de ataque fora de alcance (`155 px`). Use pulo (`W`/`Espaço`/`▲`) e recuos curtos para forçar o erro do bot ou do rival e contra-atacar!",
+      "Quer pontuar alto e ganhar o bônus de **+2 LâminaCoins**? Termine a luta com **70 HP ou mais** usando o escudo no timing certo dos golpes inimigos."
+    ],
+    detalhados: [
+      "**Fundamentos Avançados de Duelo no PVP Livre**\n" +
+      "• **Espada (`8` de dano, alcance `155 px`):** mais rápida e letal; evite bater no ar para não abrir guarda durante o recuo.\n" +
+      "• **Escudo (`100%` bloqueio, `2` de dano):** neutraliza completamente golpes bloqueados pela frente e cria abertura para contra-ataque imediato com `Q`.\n" +
+      "• **Controle de Espaço e Pulo:** em níveis altos (**Difícil**, **Impossível** e **Humano**), pular previsivelmente facilita punição — alterne fintas no chão e bloqueios.\n" +
+      "• **Bônus de Vitória Limpa:** vencer bots com `>= 70 HP` rende **+2 LâminaCoins extras** (até o teto de 10)."
+    ]
+  },
+  farm_moedas_tickets: {
+    titulo: "Como Ganhar LâminaCoins e Tickets Rápido",
+    resumos: [
+      "Os jeitos mais rápidos de farmar **LâminaCoins** e **Tickets** são: completar as **Missões da Arena** (fixas rendem `250 🪙` + **Missões Dinâmicas Diárias/Recicláveis**), vencer bots com **>= 70 HP** para bônus (`+2 🪙`), alcançar o **Top 2 do Ranking** e concluir a **Missão Reciclada Online (`+10 Tickets`)**!",
+      "Cada partida contra o Bot rende até `10 🪙` (dependendo da dificuldade e HP restante), mas o maior impulso vem combinando vitórias com **Missões Dinâmicas** recicláveis — e cada **Ticket Online** custa apenas `10 🪙`!",
+      "Quer crescer sem gastar errado? Use o **aluguel 24h** só quando quiser testar ou vencer um degrau da escada, e priorize desbloquear as **Missões da Arena** para multiplicar seus ganhos diários."
+    ],
+    detalhados: [
+      "**Melhores Fontes de LâminaCoins e Tickets**\n" +
+      "1. **Missões da Arena:** as **7 fixas** somam `250 LâminaCoins`; depois de desbloquear o painel, as **5 missões dinâmicas** (3 diárias 24h + 2 recicláveis) geram moedas e tickets o tempo todo.\n" +
+      "2. **Bots da Escada:** **Fácil** (`4` / `+2` c/ 70+ HP), **Médio** (`6` / `+2`), **Difícil** (`8` / `+2`), **Impossível** (`10` base); partidas Online dão `6 🪙` na vitória ou `2 🪙` na derrota.\n" +
+      "3. **Tickets Online:** cada Ticket custa `10 🪙` no lobby Online, e você ganha **+10 Tickets grátis** na **Missão Reciclada** ao vencer no Online (cooldown de 24h) + tickets extras nas dinâmicas."
+    ]
   }
 };
 
@@ -684,12 +859,12 @@ const RESPOSTAS_VARIAVEIS = {
     "Eu sou apenas um assistente de texto{nome_virgula}, então não consigo entrar em partidas nem jogar com você no multiplayer. Se quiser jogar agora, você pode enfrentar o **Robô** (**Fácil**, **Médio**, **Difícil** ou **Impossível**) ou criar uma sala em **JOGAR ONLINE** e compartilhar o código de **4 caracteres**."
   ],
   limite_config: [
-    "Sou apenas um modelo focado em te ajudar por texto e não consigo alterar configurações nem ativar funções no seu jogo. Você pode ajustar isso direto no menu **CONFIGURAÇÕES** (**Gráficos**, **Controles**, **Áudio** ou **Jogo**).",
-    "Não tenho acesso ao seu jogo para mudar configurações por você, já que atuo apenas por texto. Me diga qual opção você quer alterar que eu te mostro exatamente onde ela fica em **CONFIGURAÇÕES**."
+    "Por segurança, não modifico configurações diretamente por código. Porém, com o **Suporte Completo** e a opção **\"Permitir que a IA interaja com minha conta\"** ativada em **Configurações → Jogo**, posso navegar até **CONFIGURAÇÕES** (**Gráficos**, **Controles**, **Áudio** ou **Jogo**) e ajustar opções permitidas na interface após sua autorização.",
+    "Não tenho acesso oculto para mudar configurações sem sua autorização. Me diga qual opção você quer ajustar (ou ative **\"Permitir que a IA interaja com minha conta\"** em **Configurações → Jogo** para que eu faça pela interface com sua permissão)."
   ],
   limite_conta: [
-    "Sou apenas um modelo focado em te ajudar por texto. Não posso interagir com sua conta, ativar funções para você ou executar ações dentro do jogo — você precisa fazer isso diretamente em **CONTA & NUVEM**, **AMIGOS & CHAT**, **LOJA** ou **RESGATE DE CÓDIGO**.",
-    "Não consigo acessar sua conta nem resgatar códigos ou sincronizar dados no seu lugar, pois sou apenas um modelo de texto. Se quiser, posso te passar o caminho exato no menu para você fazer isso."
+    "Não posso executar ações proibidas ou alterar saldos, códigos e credenciais diretamente na sua conta. Porém, com o **Suporte Completo** e a opção **\"Permitir que a IA interaja com minha conta\"** ativada em **Configurações → Jogo**, posso abrir menus como **CONTA**, **RANKINGS**, **AMIGOS**, **LOJA** e **CONFIGURAÇÕES** pela interface real mediante sua permissão granular.",
+    "Não consigo resgatar códigos, apagar dados ou alterar saldo no seu lugar. Para ações visíveis de leitura e ajustes na interface, ative **\"Permitir que a IA interaja com minha conta\"** em **Configurações → Jogo** (no **Suporte Completo**) e me peça o que deseja consultar."
   ],
   limite_acesso: [
     "Sou apenas um modelo focado em te ajudar por texto. Não posso interagir com sua conta, ativar funções para você ou jogar com você através do multiplayer — meu papel é te ensinar o básico sobre o **PVP Livre** usando a documentação oficial.",

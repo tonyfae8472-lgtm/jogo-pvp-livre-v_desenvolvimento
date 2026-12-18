@@ -16,11 +16,15 @@ const ARQUIVOS_JS = [
   'scripts/firebase-auth.js',
   'scripts/supabase-client.js',
   'scripts/moeda.js',
+  'scripts/progressao-economia.js',
+  'scripts/missoes-dinamicas.js',
   'scripts/missoes.js',
   'scripts/espada.js',
   'scripts/escudo.js',
   'scripts/efeitos.js',
   'scripts/bot-humano.js',
+  'scripts/denuncia.js',
+  'scripts/ia-acoes-ui.js',
   'scripts/script.js'
 ];
 

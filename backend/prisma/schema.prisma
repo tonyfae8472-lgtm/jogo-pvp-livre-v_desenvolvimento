@@ -38,6 +38,10 @@ model Perfil {
   mensagensRecebidas  Mensagem[]       @relation("DestinatarioMensagem")
   entregasRanking     EntregaRanking[]
   cotasSuporteIa      SuporteIaCota[]
+  iaPermissaoUsuario  IaPermissaoUsuario?
+  iaPermissoesLogs    IaPermissaoLog[]
+  missoesResgatesLogs MissaoResgateLog[]
+  progressaoEconomia  ProgressaoEconomia?
 
   @@index([pontuacao(sort: Desc), criadoEm(sort: Asc)], map: "perfis_ranking_idx")
   @@map("perfis")
@@ -243,4 +247,80 @@ model BotHumanoTelemetria {
 
   @@index([criadoEm(sort: Desc)], map: "bot_humano_telemetria_criado_idx")
   @@map("bot_humano_telemetria")
+}
+
+model Denuncia {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  denuncianteUid  String?  @map("denunciante_uid")
+  denunciadoUid   String?  @map("denunciado_uid")
+  denunciadoNick  String?  @map("denunciado_nick")
+  descricao       String
+  contextoPartida Json?    @map("contexto_partida")
+  status          String   @default("pendente")
+  notasAnalise    String?  @map("notas_analise")
+
+  @@index([status, createdAt(sort: Desc)], map: "denuncias_status_created_idx")
+  @@map("denuncias")
+}
+
+model IaPermissaoUsuario {
+  userId                 String   @id @map("user_id") @db.Uuid
+  iaInteracaoHabilitada  Boolean  @default(false) @map("ia_interacao_habilitada")
+  permissoes             Json     @default("{}")
+  criadoEm               DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm           DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ia_permissoes_usuario")
+}
+
+model IaPermissaoLog {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  escopo       String
+  escopoRotulo String   @map("escopo_rotulo")
+  acao         String
+  decisao      String
+  detalhes     Json     @default("{}")
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, criadoEm(sort: Desc)], map: "ia_permissoes_logs_user_criado_idx")
+  @@map("ia_permissoes_logs")
+}
+
+model MissaoResgateLog {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  missaoId          String   @map("missao_id")
+  modeloId          String   @map("modelo_id")
+  recompensaMoedas  Int      @default(0) @map("recompensa_moedas")
+  recompensaTickets Int      @default(0) @map("recompensa_tickets")
+  resgatadoEm       DateTime @default(now()) @map("resgatado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missaoId], map: "missoes_resgates_logs_unico")
+  @@index([userId, modeloId, resgatadoEm(sort: Desc)], map: "missoes_resgates_logs_user_modelo_idx")
+  @@map("missoes_resgates_logs")
+}
+
+model ProgressaoEconomia {
+  userId                      String   @id @map("user_id") @db.Uuid
+  botsComprados               Json     @default("[\"fácil\"]") @map("bots_comprados")
+  botsAlugados                Json     @default("{}") @map("bots_alugados")
+  equipamentosAlugados        Json     @default("{\"personagem\":{},\"espada\":{},\"escudo\":{}}") @map("equipamentos_alugados")
+  botsDerrotados              Json     @default("{\"fácil\":false,\"médio\":false,\"difícil\":false,\"impossível\":false}") @map("bots_derrotados")
+  tutorialCompleto            Boolean  @default(false) @map("tutorial_completo")
+  missoesDesbloqueadas        Boolean  @default(false) @map("missoes_desbloqueadas")
+  suporteCompletoDesbloqueado Boolean  @default(false) @map("suporte_completo_desbloqueado")
+  criadoEm                    DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm                DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("progressao_economia")
 }

@@ -35,6 +35,11 @@ backend/
 | `recompensas_ranking` | `RecompensaRanking` | Premiação em moedas para Top 1 (`500`), 2 (`300`) e 3 (`150`). |
 | `entregas_ranking` | `EntregaRanking` | Histórico de recompensas entregues ao Top 3. |
 | `pacotes_operador` | `PacoteOperador` | Pacote visual exclusivo entregue somente para contas com `perfis.operador = true` via RLS. |
+| `denuncias` | `Denuncia` | Registros de denúncias enviadas pelos jogadores com contexto da partida/chat (`INSERT` via RLS). |
+| `ia_permissoes_usuario` | `IaPermissaoUsuario` | Chave mestre opt-in e permissões granulares da IA por menu/subaba. |
+| `ia_permissoes_logs` | `IaPermissaoLog` | Auditoria das decisões de consentimento/negação/revogação da IA na interface. |
+| `missoes_resgates_logs` | `MissaoResgateLog` | Comprovante anti-duplicação e cooldown de 24h dos resgates validados pela RPC `resgatar_missao_dinamica`. |
+| `progressao_economia` | `ProgressaoEconomia` | Bots comprados/alugados, equipamentos alugados 24h, `bots_derrotados`, `tutorial_completo`, `missoes_desbloqueadas` e `suporte_completo_desbloqueado`. |
 
 ---
 
@@ -67,9 +72,11 @@ backend/
 ---
 
 ## 5. Persistência no Navegador (`localStorage`)
-O cliente armazena cinco chaves distintas no `localStorage`:
-- `pvp_livre_v3` (`frontend/scripts/script.js`): preferências de vídeo, controles, áudio, rede, nick e skin selecionada.
+O cliente armazena seis chaves principais no `localStorage`:
+- `pvp_livre_v3` (`frontend/scripts/script.js`): preferências de vídeo, controles, áudio, rede, permissões da IA, nick e skin selecionada.
 - `pvp_livre_usuario_v1` (`frontend/scripts/firebase-auth.js` e `frontend/scripts/script.js`): dados públicos da sessão do usuário logado (`uid`, `supabaseId`, `email`, `nome`, `identificador`, `fotoUrl`, `provedor`).
-- `pvp_livre_loja_v1` (`frontend/scripts/moeda.js`): saldo de LâminaCoins e itens da loja desbloqueados/equipados.
-- `pvp_livre_missoes_v1` (`frontend/scripts/missoes.js`): progresso das missões e recompensas resgatadas.
+- `pvp_livre_loja_v1` (`frontend/scripts/moeda.js`): saldo de LâminaCoins, Tickets Online e itens da loja desbloqueados/equipados.
+- `pvp_livre_progressao_v1` (`frontend/scripts/progressao-economia.js`): progressão da escada de bots, aluguéis 24h (`expiresAt` UTC), `botsDerrotados`, `tutorialCompleto`, `missoesDesbloqueadas` e `suporteCompletoDesbloqueado`.
+- `pvp_livre_missoes_v1` (`frontend/scripts/missoes.js`): progresso dos desafios fixos e sincronização de `perfis.missoes`.
+- `pvp_livre_missoes_dinamicas_v1` (`frontend/scripts/missoes-dinamicas.js`): missões dinâmicas ativas (3 diárias + 2 recicláveis), `streakAtual`, `melhorStreak`, `proximoResetDiario` e `cooldownOnlineAte`.
 - `pvp_device_id` (`frontend/scripts/supabase-client.js`): identificador aleatório do dispositivo para verificação de punições.

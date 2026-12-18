@@ -180,3 +180,72 @@ body.em-modal .chat-container { max-width: none; max-height: none; border: 0; bo
 body.em-modal .btn-voltar-jogo { display: none; }
 body.em-modal .game-subtitle { display: none; }
 body.em-modal .chat-header { padding: 10px 14px; }
+
+.ia-progress-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background: linear-gradient(180deg, rgba(20, 44, 66, 0.96) 0%, rgba(12, 26, 40, 0.98) 100%);
+  border-top: 1px solid rgba(110, 225, 255, 0.35);
+  border-bottom: 1px solid rgba(110, 225, 255, 0.25);
+  flex-shrink: 0;
+}
+.ia-progress-banner.hidden { display: none; }
+.ia-progress-info { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ia-spinner {
+  width: 14px; height: 14px; flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(154, 244, 255, 0.28);
+  border-top-color: #9af4ff;
+  animation: iaSpin 0.8s linear infinite;
+}
+@keyframes iaSpin { to { transform: rotate(360deg); } }
+.ia-progress-text {
+  font-size: 0.82rem; font-weight: 700; color: #c7f7ff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ia-btn-cancelar {
+  padding: 6px 12px; font-size: 0.72rem; flex-shrink: 0;
+  border-color: rgba(255, 120, 105, 0.55); color: #ffd0c8;
+}
+
+.ia-perm-card {
+  margin-top: 4px;
+  padding: 12px 13px;
+  border-radius: 9px;
+  background: rgba(11, 17, 26, 0.9);
+  border: 1px solid rgba(110, 225, 255, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ia-perm-header {
+  font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.45px;
+  color: #9ef3ff;
+}
+.ia-perm-desc { font-size: 0.88rem; color: #eaf2fb; line-height: 1.45; }
+.ia-perm-change {
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: rgba(240, 200, 105, 0.12);
+  border: 1px solid rgba(240, 200, 105, 0.38);
+  font-size: 0.84rem;
+  color: #ffe8a3;
+}
+.ia-perm-check {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.82rem; color: #c4d1e2; cursor: pointer; user-select: none;
+}
+.ia-perm-check input { width: 16px; height: 16px; accent-color: #6ee7ff; cursor: pointer; }
+.ia-perm-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.ia-perm-buttons .game-btn { padding: 8px 16px; font-size: 0.76rem; flex: 1 1 110px; }
+.ia-btn-negar {
+  border-color: rgba(224, 82, 82, 0.55);
+  color: #ffc2ba;
+}
+.ia-perm-status {
+  font-size: 0.78rem; font-weight: 700; color: #9affc0;
+}
+.ia-perm-status.negado { color: #ffaaa0; }

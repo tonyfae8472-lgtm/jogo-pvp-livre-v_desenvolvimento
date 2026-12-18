@@ -227,6 +227,7 @@
                 </div>
                 <div class="chat-topo-acoes">
                     <button type="button" id="btn-chat-convidar" class="btn-destaque">⚔️ CONVIDAR</button>
+                    <button type="button" id="btn-chat-denunciar" class="btn-denunciar-discreto" title="Denunciar este jogador">🚩 Denunciar</button>
                     <button type="button" id="btn-fechar-chat" class="btn-fechar-chat" aria-label="Fechar chat">✕</button>
                 </div>
             </div>
@@ -250,5 +251,30 @@
             <p id="punicao-motivo" class="punicao-motivo">Violação das regras do jogo.</p>
             <p id="punicao-restante" class="punicao-restante">Tempo restante: —</p>
             <p class="nuvem-ajuda">Esta verificação é aplicada por conta, dispositivo e IP conforme as regras de moderação do PvP Livre.</p>
+        </div>
+    </div>
+
+    <div id="painel-denuncia" class="painel-denuncia hidden" role="dialog" aria-modal="true" aria-labelledby="denuncia-titulo">
+        <div class="nuvem-card denuncia-card">
+            <div class="denuncia-topo">
+                <h2 id="denuncia-titulo">Denunciar</h2>
+                <button type="button" id="btn-denuncia-fechar" class="btn-fechar-chat" aria-label="Fechar janela de denúncia">✕</button>
+            </div>
+            <p id="denuncia-alvo" class="denuncia-alvo hidden"></p>
+            <form id="denuncia-form" class="denuncia-form" novalidate>
+                <div class="nuvem-campo">
+                    <label for="denuncia-texto">Especifique sua denúncia</label>
+                    <textarea id="denuncia-texto" class="denuncia-textarea" rows="5" maxlength="800" placeholder="Especifique sua denúncia"></textarea>
+                    <div class="denuncia-rodape-campo">
+                        <span class="denuncia-dica">Relato enviado diretamente à moderação.</span>
+                        <span id="denuncia-contador" class="denuncia-contador">0 / 800</span>
+                    </div>
+                </div>
+                <p id="denuncia-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+                <div class="denuncia-acoes">
+                    <button type="button" id="btn-denuncia-cancelar" class="nuvem-btn-secundario">Cancelar</button>
+                    <button type="submit" id="btn-denuncia-enviar" class="btn-destaque btn-perigo">Enviar denúncia</button>
+                </div>
+            </form>
         </div>
     </div>

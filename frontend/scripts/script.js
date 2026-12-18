@@ -77,9 +77,9 @@ const IDS_OPERADOR = { personagem: [], espada: [], escudo: [] };
 
 /* ---- LOJA: personagens à venda (espadas e escudos ficam em espada.js / escudo.js) ---- */
 const LOJA_PERSONAGENS = {
-    guerreiro: { nome:'Guerreiro de Armadura', preco:0 },
-    cyber:     { nome:'Robô Cibernético',      preco:40 },
-    mago:      { nome:'Mago Sombrio',          preco:60 }
+    guerreiro: { nome:'Guerreiro de Armadura', preco:(typeof CONFIG_ECONOMIA!=='undefined'&&CONFIG_ECONOMIA.equipamentos&&CONFIG_ECONOMIA.equipamentos.personagem.guerreiro.compra)||0 },
+    cyber:     { nome:'Robô Cibernético',      preco:(typeof CONFIG_ECONOMIA!=='undefined'&&CONFIG_ECONOMIA.equipamentos&&CONFIG_ECONOMIA.equipamentos.personagem.cyber.compra)||40 },
+    mago:      { nome:'Mago Sombrio',          preco:(typeof CONFIG_ECONOMIA!=='undefined'&&CONFIG_ECONOMIA.equipamentos&&CONFIG_ECONOMIA.equipamentos.personagem.mago.compra)||60 }
 };
 function itemLoja(cat,id){
     if(cat==='personagem') return LOJA_PERSONAGENS[id]||null;
@@ -92,7 +92,8 @@ function itemLiberado(cat,id){
     if(!it) return false;
     if(it.soOperador) return C.operador===true && operadorPacoteAtivo;
     if(it.preco===0) return true;
-    return !!(window.LaminaCoin&&LaminaCoin.possui(cat,id));
+    if(window.LaminaCoin&&LaminaCoin.possui(cat,id)) return true;
+    return !!(window.PvpProgressao&&typeof PvpProgressao.equipamentoDisponivel==='function'&&PvpProgressao.equipamentoDisponivel(cat,id));
 }
 const skinLiberada = s => itemLiberado('personagem', s);
 const TAU = Math.PI * 2;
@@ -144,7 +145,16 @@ const CFG_PADRAO = {
     chuva:true, nevoa:true, raiosLuz:true, nuvens:true,
     rastro:true, tremor:true, numerosDano:true, suavizar:true, sangue:true, gore:true },
   audio:{ master:.9, sfx:1, ambiente:1, mudo:false },
-  rede:{ taxa:30, interpolar:true }
+  rede:{ taxa:30, interpolar:true },
+  iaInteracao:{
+    habilitada:false,
+    permissoes:{
+      rankings:false, conta:false, amigos:false, loja:false,
+      loja_personagem:false, loja_espada:false, loja_escudo:false,
+      modos_bot:false, missoes:false, online_lobby:false,
+      config_menu:false, config_video:false, config_controles:false, config_audio:false, config_jogo:false
+    }
+  }
 };
 
 let C = JSON.parse(JSON.stringify(CFG_PADRAO));
@@ -1867,6 +1877,11 @@ function showScreen(id){
     if((id==='screen-online-lobby'||id==='screen-client-input')&&typeof atualizarPainelOnlineTickets==='function'){
         atualizarPainelOnlineTickets();
     }
+    if(typeof verificarExpiracaoEquipamentos==='function'&&(id==='screen-main'||id==='screen-loja'||id==='screen-bot-difficulty'||id==='screen-modes')){
+        verificarExpiracaoEquipamentos(id==='screen-loja');
+    }
+    if(id==='screen-modes'&&typeof atualizarModoOnline==='function') atualizarModoOnline();
+    if(id==='screen-bot-difficulty'&&typeof atualizarEscadaBots==='function') atualizarEscadaBots();
     const mostrarSuporte=(id==='screen-main'||id==='screen-loja');
     if($('btn-suporte-ia')) $('btn-suporte-ia').classList.toggle('hidden',!mostrarSuporte);
     if(!mostrarSuporte&&$('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){
@@ -1898,8 +1913,13 @@ function atualizarHUD(){
 /* ==================================================================
    COMBATE (regras originais)
    ================================================================== */
+let metricasPartida={ iniciadaEm:0, ticksAtivos:0, danoCausado:0, danoSofrido:0, usouEscudo:false };
+
 function swapSlot(){
     jogador.slotAtivo=jogador.slotAtivo===1?2:1;
+    if(emPartida&&!pausado&&!fim&&jogador.slotAtivo===2){
+        metricasPartida.usouEscudo=true;
+    }
     atualizarHUD(); somClique();
     if(emPartida&&gameMode==='bot'&&botDifficulty==='humano'&&window.PvpBotHumano&&PvpBotHumano.registrarTrocaSlot){
         PvpBotHumano.registrarTrocaSlot('jogador', jogador.slotAtivo);
@@ -1912,6 +1932,9 @@ let ultimoGolpe={dir:1,dano:8};
 function executarAtaque(entidade){
     if(entidade.cooldownAtaque<=0){
         entidade.atacando=true; entidade.cooldownAtaque=9; entidade.animAtaque=ANIM_ATAQUE_DUR; entidade.trail=[]; somAtaque();
+        if(emPartida&&!fim&&entidade===jogador&&jogador.slotAtivo===2){
+            metricasPartida.usouEscudo=true;
+        }
 
         const alcance=155;
         const hitX=entityDirectionX(entidade,alcance);
@@ -1934,6 +1957,9 @@ function executarAtaque(entidade){
         if(vaiAcertar){
             if(alvo.slotAtivo===2){
                 /* ESCUDO EQUIPADO: anula 100% do dano */
+                if(emPartida&&!fim&&alvo===jogador){
+                    metricasPartida.usouEscudo=true;
+                }
                 const bx=entidade.direcao===1 ? Math.min(alvo.x+alvo.width*.4,entidade.x+entidade.width+70)
                                               : Math.max(alvo.x+alvo.width*.6,entidade.x-70);
                 const by=alvo.y+alvo.height*.42;
@@ -1947,6 +1973,11 @@ function executarAtaque(entidade){
                 return;
             }
             const dano = entidade.slotAtivo===1?8:2;
+            const danoReal = Math.min(alvo.hp, dano);
+            if(emPartida&&!fim){
+                if(entidade===jogador) metricasPartida.danoCausado += danoReal;
+                else if(alvo===jogador) metricasPartida.danoSofrido += danoReal;
+            }
             alvo.hp-=dano; if(alvo.hp<0) alvo.hp=0;
             ultimoGolpe={dir:entidade.direcao,dano};
             somDano();
@@ -2076,6 +2107,10 @@ function encerrarConexao(){ ticketDescontadoNaPartida=false; pararPartida(); fec
 function cancelarOnline(){ encerrarConexao(); showScreen('screen-online-lobby'); }
 
 async function conectarServidorOnline(hostMode){
+    if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()){
+        if(telaAtual!=='screen-modes') showScreen('screen-modes');
+        return;
+    }
     if(!verificarTicketOnline()){
         if(telaAtual!=='screen-online-lobby') showScreen('screen-online-lobby');
         return;
@@ -2139,6 +2174,8 @@ function setupSocketEvents(){
                 atualizarNomes();
                 oponente.skin=p.rivalSkin||"cyber";
                 aplicarItensRival(p);
+                ultimoContextoOnline={ modo:'online', sala_id:salaID, denunciado_nick:rival.nome, timestamp_partida:Date.now(), resultado:null };
+                if(window.PvpDenuncia&&typeof PvpDenuncia.registrarContextoPartida==='function') PvpDenuncia.registrarContextoPartida(ultimoContextoOnline);
                 socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:true}));
                 startGame();
             }
@@ -2159,6 +2196,8 @@ function setupSocketEvents(){
                 atualizarNomes();
                 oponente.skin=p.rivalSkin||"cyber";
                 aplicarItensRival(p);
+                ultimoContextoOnline={ modo:'online', sala_id:salaID, denunciado_nick:rival.nome, timestamp_partida:Date.now(), resultado:null };
+                if(window.PvpDenuncia&&typeof PvpDenuncia.registrarContextoPartida==='function') PvpDenuncia.registrarContextoPartida(ultimoContextoOnline);
                 startGame();
             }
             if(p.tipo==="sem_ticket"){
@@ -2175,6 +2214,7 @@ function setupSocketEvents(){
                 }
                 if(p.seuHp<jogador.hp){
                     const d=jogador.hp-p.seuHp;
+                    if(emPartida&&!fim) metricasPartida.danoSofrido += d;
                     somDano(); jogador.flash=1; vibrar(d>4?45:18);
                     if(C.video.tremor) shake=Math.max(shake,12);
                     const hx=jogador.x+jogador.width/2, hy=jogador.y+jogador.height*.42;
@@ -2216,6 +2256,7 @@ function setupSocketEvents(){
 const FIM_DURACAO_MS = 10000;
 const FIM_BLOQUEIO_MS = 3000;
 let fimTimerLiberar = null, fimTimerEncerrar = null, fimIntervalContagem = null;
+let ultimoContextoOnline = null, ultimasMensagensChat = [];
 
 function limparTimersFim(){
     if(fimTimerLiberar){ clearTimeout(fimTimerLiberar); fimTimerLiberar=null; }
@@ -2227,21 +2268,36 @@ function limparTimersFim(){
         btn.disabled=true;
         btn.textContent='Pular';
     }
+    const btnDen=$('btn-fim-denunciar');
+    if(btnDen){
+        btnDen.classList.add('hidden');
+        btnDen.disabled=true;
+    }
 }
 
 function atualizarBotaoPularFim(){
     if(!fim){ limparTimersFim(); return; }
     const btn=$('btn-pular-fim');
+    const btnDen=$('btn-fim-denunciar');
     if(!btn) return;
     const restanteSeg=Math.max(1,Math.ceil((fim.expiraEm-Date.now())/1000));
     if(fim.podePular){
         btn.classList.remove('hidden');
         btn.disabled=false;
         btn.textContent='Pular ('+restanteSeg+'s)';
+        if(btnDen){
+            const mostrarDen=gameMode==='online';
+            btnDen.classList.toggle('hidden',!mostrarDen);
+            btnDen.disabled=!mostrarDen;
+        }
     } else {
         btn.classList.add('hidden');
         btn.disabled=true;
         btn.textContent='Pular';
+        if(btnDen){
+            btnDen.classList.add('hidden');
+            btnDen.disabled=true;
+        }
     }
 }
 
@@ -2267,7 +2323,10 @@ function startGame(){
     oponente.atacando=false; oponente.cooldownAtaque=0; oponente.animAtaque=0;
     jogador.skin=C.skin||"guerreiro";
     jogador.espada=jogador.espada||'guerreiro'; jogador.escudo=jogador.escudo||'guerreiro';
+    if(typeof verificarExpiracaoEquipamentos==='function') verificarExpiracaoEquipamentos(false);
+    equiparJogador();
     jogador.morto=false; oponente.morto=false; rag=null; manchas=[]; limparSangue(); lente=[]; jorros=[]; jogador.feridas=[]; oponente.feridas=[]; ultimoGolpe={dir:1,dano:8};
+    metricasPartida={ iniciadaEm:Date.now(), ticksAtivos:0, danoCausado:0, danoSofrido:0, usouEscudo:false };
 
     if(CL.chuva>0&&C.video.chuva) ambienteIniciar(CL.chuva);
     if(gameMode==="bot"&&botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.iniciarPartida==='function'){
@@ -2297,19 +2356,40 @@ function encerrarPartida(venceu){
             telemetriaOptIn: !!C.telemetriaBot && !ehMenor16()
         });
     }
+    if(gameMode==='online'&&ultimoContextoOnline){
+        ultimoContextoOnline.resultado=venceu?'vitoria':'derrota';
+        if(window.PvpDenuncia&&typeof PvpDenuncia.registrarContextoPartida==='function'){
+            PvpDenuncia.registrarContextoPartida(ultimoContextoOnline);
+        }
+    }
     if(venceu&&window.LaminaCoin){
         const ganho=LaminaCoin.calcularRecompensa(gameMode,botDifficulty,jogador.hp);
         fim.moedas=LaminaCoin.ganhar(ganho);
     }
     if(window.Missoes){
-        Missoes.registrarPartida({
-            venceu,
-            modo: gameMode,
-            dificuldade: botDifficulty,
+        const diffResumoMap={'fácil':'facil','médio':'medio','difícil':'dificil','impossível':'impossivel','humano':'dificil'};
+        const duracaoSeg=Number((metricasPartida.ticksAtivos>0?(metricasPartida.ticksAtivos/60):Math.max(0,(agora-(metricasPartida.iniciadoEm||agora))/1000)).toFixed(2));
+        const resumoPartida={
+            modo: gameMode==='online'?'online':'bot',
+            dificuldade: gameMode==='online'?null:(diffResumoMap[botDifficulty]||'facil'),
+            venceu: !!venceu,
+            duracaoSeg: duracaoSeg,
+            danoCausado: Math.max(0, Math.round(metricasPartida.danoCausado||0)),
+            danoSofrido: Math.max(0, Math.round(metricasPartida.danoSofrido||0)),
+            vidaMax: 100,
+            usouEscudo: !!metricasPartida.usouEscudo,
+            espadaId: jogador.espada||'guerreiro',
+            escudoId: jogador.escudo||'guerreiro',
+            oponenteId: gameMode==='online'?((ultimoContextoOnline&&ultimoContextoOnline.denunciado_nick)||($('name-p2')?$('name-p2').textContent.trim():null)||salaID||null):null,
             skin: jogador.skin,
             espada: jogador.espada,
             escudo: jogador.escudo
-        });
+        };
+        Missoes.registrarPartida(resumoPartida);
+    }
+    if(venceu&&gameMode==='bot'&&window.PvpProgressao&&typeof PvpProgressao.registrarVitoriaBot==='function'){
+        const tutRes=PvpProgressao.registrarVitoriaBot(botDifficulty);
+        if(tutRes&&tutRes.tutorialRecemCompleto) pendenteModalTutorialCompleto=true;
     }
     if(venceu&&window.PvpNuvem&&PvpNuvem.perfil){
         const NIVEL_BOT={'fácil':1,'médio':2,'difícil':3,'impossível':4};
@@ -2381,7 +2461,16 @@ function desenharFim(c){
     c.fillText(subFim,0,66);
     c.restore();
 }
-function voltarDoFim(){ limparTimersFim(); fim=null; particulas=[]; flutuantes=[]; if(window.PvpEfeitos) PvpEfeitos.limpar(); showScreen('screen-main'); }
+function voltarDoFim(){
+    limparTimersFim(); fim=null; particulas=[]; flutuantes=[];
+    if(window.PvpEfeitos) PvpEfeitos.limpar();
+    showScreen('screen-main');
+    if(pendenteModalTutorialCompleto){
+        pendenteModalTutorialCompleto=false;
+        if($('modal-tutorial-completo')) $('modal-tutorial-completo').classList.remove('hidden');
+        if(typeof toast==='function') toast('🏆 Tutorial Completo! Modo PvP Online liberado!');
+    }
+}
 
 /* ==================================================================
    PÓS-PROCESSAMENTO
@@ -2487,6 +2576,7 @@ function passoJogo(){
     moverNuvens(); moverChuva(); moverPocas(); moverAmbientes(); atualizarParticulas(); passoRagdoll(); passoJorros();
 
     if(emPartida && !pausado){
+        if(!fim) metricasPartida.ticksAtivos++;
         fisica();
         if(gameMode!=="bot" && oponente.cooldownAtaque>0){
             oponente.cooldownAtaque--;
@@ -2833,9 +2923,17 @@ window.addEventListener('keydown',e=>{
         return;
     }
     trocarEntrada('teclado');
+    if(window.PvpDenuncia&&PvpDenuncia.estaAberto()){
+        if(e.code==='Escape') PvpDenuncia.fechar();
+        return;
+    }
     if(fim) return;
     if(e.code==='Escape'){
-        if($('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){ if(typeof fecharSuporteIA==='function') fecharSuporteIA(); return; }
+        if($('painel-suporte-ia')&&!$('painel-suporte-ia').classList.contains('hidden')){
+            if(iaAcaoEmExecucao){ toast('Aguarde a IA concluir ou clique em Cancelar dentro do chat.'); return; }
+            if(typeof fecharSuporteIA==='function') fecharSuporteIA();
+            return;
+        }
         if($('painel-chat')&&!$('painel-chat').classList.contains('hidden')){ if(typeof fecharChat==='function') fecharChat(); return; }
         if(telaAtual==='screen-punicao') return;
         if(telaAtual==='screen-idade'&&idadeObrigatoria) return;
@@ -2879,6 +2977,7 @@ function alternarPausa(){
     if(!emPartida||fim) return;
     if(gameMode==='bot'){ pausado=true; }
     else toast('Na partida online o tempo continua correndo.');
+    if($('btn-pause-denunciar')) $('btn-pause-denunciar').classList.toggle('hidden', gameMode!=='online');
     showScreen('screen-pause');
 }
 function retomar(){ if(!emPartida){ showScreen('screen-main'); return; } pausado=false; showScreen('game'); }
@@ -2888,6 +2987,33 @@ if($('btn-pular-fim')) $('btn-pular-fim').addEventListener('click',e=>{
     if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<FIM_BLOQUEIO_MS) return;
     somClique();
     voltarDoFim();
+});
+if($('btn-fim-denunciar')) $('btn-fim-denunciar').addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<FIM_BLOQUEIO_MS) return;
+    if(!window.PvpDenuncia) return;
+    somClique();
+    limparTimersFim();
+    PvpDenuncia.abrir({
+        origem:'fim_partida',
+        modo:'online',
+        sala_id:(ultimoContextoOnline&&ultimoContextoOnline.sala_id)||salaID||null,
+        denunciado_nick:(ultimoContextoOnline&&ultimoContextoOnline.denunciado_nick)||($('name-p2')?$('name-p2').textContent:null),
+        resultado:fim.venceu?'vitoria':'derrota',
+        timestamp_partida:(ultimoContextoOnline&&ultimoContextoOnline.timestamp_partida)||fim.iniciadoEm,
+        onFechar:()=>{ if(fim) voltarDoFim(); }
+    });
+});
+if($('btn-pause-denunciar')) $('btn-pause-denunciar').addEventListener('click',()=>{
+    if(!window.PvpDenuncia) return;
+    somClique();
+    PvpDenuncia.abrir({
+        origem:'pausa',
+        modo:gameMode,
+        sala_id:(ultimoContextoOnline&&ultimoContextoOnline.sala_id)||salaID||null,
+        denunciado_nick:(ultimoContextoOnline&&ultimoContextoOnline.denunciado_nick)||($('name-p2')?$('name-p2').textContent:null),
+        timestamp_partida:(ultimoContextoOnline&&ultimoContextoOnline.timestamp_partida)||Date.now()
+    });
 });
 $('btn-continuar').addEventListener('click',retomar);
 $('btn-pause-config').addEventListener('click',()=>{ voltandoParaPausa=true; showScreen('screen-config'); });
@@ -3020,13 +3146,20 @@ const OPC=[
  {a:'jogo',t:'liga',r:'Suavizar movimento do rival',g:()=>C.rede.interpolar,s:v=>{C.rede.interpolar=v;}},
  {a:'jogo',t:'txt',r:'Menos envios por segundo gastam menos internet, mas o rival pode ficar menos preciso.'},
 
+ {a:'jogo',t:'sec',r:'Assistente IA'},
+ {a:'jogo',t:'liga',r:'Permitir que a IA interaja com minha conta',
+   g:()=>!!(C.iaInteracao&&C.iaInteracao.habilitada),
+   s:v=>{ definirChaveMestreIa(!!v); }},
+ {a:'jogo',t:'txt',r:'Desativada por padrão. Quando ativa, a IA pede permissão granular antes de abrir cada menu ou subaba e trava você no chat durante a execução.'},
+
  {a:'jogo',t:'sec',r:'Dados'},
  {a:'jogo',t:'acao',r:'Apagar tudo e recomeçar',b:'RESTAURAR',s:()=>{
      const uidAntes=(window.PvpNuvem&&PvpNuvem.perfil&&PvpNuvem.perfil.id)||(window.PvpFirebaseAuth&&PvpFirebaseAuth.usuario&&PvpFirebaseAuth.usuario.uid)||(obterSessaoLocalAtiva()&&obterSessaoLocalAtiva().uid)||null;
-     try{ localStorage.removeItem(CHAVE_SALVA); }catch(e){}
+     try{ localStorage.removeItem(CHAVE_SALVA); localStorage.removeItem(CHAVE_LOGS_IA); }catch(e){}
      limparSessaoLocal();
      if(window.PvpBotHumano&&PvpBotHumano.resetarPerfilLocal) PvpBotHumano.resetarPerfilLocal(uidAntes);
      if(window.LaminaCoin) LaminaCoin.resetar();
+     if(window.PvpProgressao&&PvpProgressao.resetar) PvpProgressao.resetar();
      if(window.Missoes) Missoes.resetar();
      toast('Tudo restaurado. Recarregando...');
      setTimeout(()=>location.reload(),900); }}
@@ -3234,6 +3367,16 @@ function construirConfig(){
         if(o.op) elsSoOperador.push(c.parentNode);
     });
     elsSoCelular.forEach(el=>el.classList.toggle('hidden',!ehCelular));
+    const painelJogo=$('painel-jogo');
+    if(painelJogo&&!$('cfg-ia-permissoes-box')){
+        const box=document.createElement('div');
+        box.id='cfg-ia-permissoes-box';
+        box.className='ia-permissoes-box';
+        const secDados=Array.prototype.find.call(painelJogo.querySelectorAll('.sec'),s=>s.textContent.trim()==='Dados');
+        if(secDados) painelJogo.insertBefore(box, secDados);
+        else painelJogo.appendChild(box);
+        sincronizadores.push(renderizarGerenciadorPermissoesIa);
+    }
     atualizarOperador();
     sincronizarUI();
 }
@@ -3313,12 +3456,15 @@ $('btn-resgatar').addEventListener('click',resgatarCodigo);
 $('codigo-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); resgatarCodigo(); } });
 $('btn-codigo-voltar').addEventListener('click',()=>showScreen('screen-main'));
 
-$('btn-goto-modes').addEventListener('click',()=>{ initAudio(); showScreen('screen-modes'); });
+$('btn-goto-modes').addEventListener('click',()=>{ initAudio(); if(typeof atualizarModoOnline==='function') atualizarModoOnline(); showScreen('screen-modes'); });
 $('btn-goto-loja').addEventListener('click',()=>abrirLoja());
 $('btn-goto-config').addEventListener('click',()=>{ voltandoParaPausa=false; sincronizarUI(); showScreen('screen-config'); });
 $('btn-goto-ajuda').addEventListener('click',()=>{ atualizarAjuda(); showScreen('screen-ajuda'); });
 $('btn-mode-bot').addEventListener('click',()=> showScreen('screen-bot-difficulty'));
-$('btn-mode-online').addEventListener('click',()=> showScreen('screen-online-lobby'));
+$('btn-mode-online').addEventListener('click',()=>{
+    if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()) return;
+    showScreen('screen-online-lobby');
+});
 
 if($('btn-comprar-ticket')){
     $('btn-comprar-ticket').addEventListener('click',()=>{
@@ -3392,16 +3538,206 @@ function aplicarItensRival(p){
     oponente.escudo=(typeof escudoExiste==='function'&&escudoExiste(p.rivalEscudo))?p.rivalEscudo:oponente.skin;
 }
 
+let pendenteModalTutorialCompleto=false;
+
+function verificarExpiracaoEquipamentos(mostrarAviso){
+    if(!window.PvpProgressao||typeof PvpProgressao.limparExpirados!=='function') return;
+    const res=PvpProgressao.limparExpirados();
+    let reverteu=false;
+    if(!skinLiberada(C.skin)){
+        C.skin='guerreiro';
+        salvarLocal();
+        reverteu=true;
+    }
+    ['espada','escudo'].forEach(cat=>{
+        const atual=equipadoLoja(cat);
+        if(atual&&!itemLiberado(cat,atual)){
+            if(window.LaminaCoin) LaminaCoin.equipar(cat,'guerreiro');
+            reverteu=true;
+        }
+    });
+    if(reverteu){
+        equiparJogador();
+        atualizarLoja();
+        if(mostrarAviso) toast('Um aluguel de 24h expirou; equipamento revertido para Guerreiro.');
+    } else if(res&&res.alterou){
+        atualizarLoja();
+        atualizarEscadaBots();
+    }
+}
+
+function onlineLiberadoOuAvisar(){
+    if(!window.PvpProgressao||typeof PvpProgressao.podeJogarOnline!=='function') return true;
+    if(PvpProgressao.podeJogarOnline()) return true;
+    const r=PvpProgressao.resumoTutorial();
+    const listaFalta=r.faltando.map(d=>d.toUpperCase()).join(', ');
+    toast('PvP Online bloqueado! Vença todos os bots primeiro (faltam: '+(listaFalta||'Impossível')+').');
+    atualizarModoOnline();
+    return false;
+}
+
+function atualizarModoOnline(){
+    const btn=$('btn-mode-online'), dica=$('online-bloqueio-dica');
+    if(!btn) return;
+    if(!window.PvpProgressao||typeof PvpProgressao.resumoTutorial!=='function'){
+        btn.classList.remove('online-travado');
+        btn.textContent='JOGAR ONLINE';
+        if(dica) dica.classList.add('hidden');
+        return;
+    }
+    const r=PvpProgressao.resumoTutorial();
+    if(r.completo){
+        btn.classList.remove('online-travado');
+        btn.textContent='JOGAR ONLINE';
+        if(dica){ dica.textContent=''; dica.classList.add('hidden'); }
+    } else {
+        btn.classList.add('online-travado');
+        btn.textContent='🔒 JOGAR ONLINE ('+r.totalDerrotados+'/'+r.totalNecessario+' bots)';
+        if(dica){
+            const nomes=r.faltando.map(d=>d.toUpperCase()).join(', ');
+            dica.textContent='Complete o tutorial para liberar o PvP Online: desbloqueie os 4 bots na escada e derrote '+nomes+'.';
+            dica.classList.remove('hidden');
+        }
+    }
+}
+
+function atualizarEscadaBots(){
+    if(!window.PvpProgressao||typeof PvpProgressao.obterEstadoBot!=='function') return;
+    PvpProgressao.limparExpirados();
+    const rotulos={ 'fácil':'FÁCIL', 'médio':'MÉDIO', 'difícil':'DIFÍCIL', 'impossível':'IMPOSSÍVEL', 'humano':'HUMANO' };
+
+    document.querySelectorAll('.bot-degrau[data-bot-degrau]').forEach(degrau=>{
+        const diff=degrau.dataset.botDegrau;
+        const est=PvpProgressao.obterEstadoBot(diff);
+        if(!est) return;
+        const btn=degrau.querySelector('.btn-bot-choose');
+        const meta=degrau.querySelector('.bot-degrau-meta');
+        degrau.classList.remove('comprado','alugado','proximo','bloqueado-cego','extra');
+        degrau.classList.add(est.status);
+
+        if(btn){
+            btn.disabled=!est.jogavel;
+            const rot=rotulos[diff]||diff.toUpperCase();
+            if(est.status==='comprado'||est.status==='extra') btn.textContent=rot;
+            else if(est.status==='alugado') btn.textContent=rot+' (ALUGADO · '+est.restanteTexto+')';
+            else if(est.status==='proximo') btn.textContent='🔒 '+rot+' (PRÓXIMO DESBLOQUEIO)';
+            else btn.textContent='🔒 '+rot;
+        }
+
+        if(!meta) return;
+        meta.textContent='';
+
+        if(est.status==='comprado'){
+            const b=document.createElement('span');
+            b.className='bot-badge-estado comprado';
+            b.textContent=diff==='fácil'?'✔️ Gratuito'+(est.derrotado?' · Derrotado':''):'✔️ Comprado'+(est.derrotado?' · Derrotado':'');
+            meta.appendChild(b);
+        } else if(est.status==='alugado'){
+            const b=document.createElement('span');
+            b.className='bot-badge-estado alugado';
+            b.textContent='⏳ Restam '+est.restanteTexto;
+            meta.appendChild(b);
+            const btnComp=document.createElement('button');
+            btnComp.type='button';
+            btnComp.className='bot-degrau-btn-acao comprar';
+            btnComp.textContent='Comprar ('+est.precoCompra+' 🪙)';
+            btnComp.addEventListener('click',()=>{
+                const r=PvpProgressao.comprarBot(diff);
+                if(r.ok){ somClique(); toast('Bot '+diff+' comprado permanentemente!'); atualizarEscadaBots(); atualizarLoja(); }
+                else toast('Faltam '+(r.falta||est.precoCompra)+' LâminaCoins.');
+            });
+            meta.appendChild(btnComp);
+        } else if(est.status==='proximo'){
+            const btnComp=document.createElement('button');
+            btnComp.type='button';
+            btnComp.className='bot-degrau-btn-acao comprar';
+            btnComp.textContent='Comprar ('+est.precoCompra+' 🪙)';
+            btnComp.addEventListener('click',()=>{
+                const r=PvpProgressao.comprarBot(diff);
+                if(r.ok){ somClique(); toast('Bot '+diff+' comprado permanentemente!'); atualizarEscadaBots(); atualizarLoja(); }
+                else toast('Faltam '+(r.falta||est.precoCompra)+' LâminaCoins.');
+            });
+            const btnAlug=document.createElement('button');
+            btnAlug.type='button';
+            btnAlug.className='bot-degrau-btn-acao alugar';
+            btnAlug.textContent='Alugar 24h ('+est.precoAluguel+' 🪙)';
+            btnAlug.addEventListener('click',()=>{
+                const r=PvpProgressao.alugarBot(diff);
+                if(r.ok){ somClique(); toast('Bot '+diff+' alugado por 24h!'); atualizarEscadaBots(); atualizarLoja(); }
+                else toast('Faltam '+(r.falta||est.precoAluguel)+' LâminaCoins.');
+            });
+            meta.appendChild(btnComp);
+            meta.appendChild(btnAlug);
+        } else if(est.status==='bloqueado_cego'){
+            const b=document.createElement('span');
+            b.className='bot-badge-estado bloqueado';
+            b.textContent='🔒 Bloqueado — compre o degrau anterior';
+            meta.appendChild(b);
+        } else if(est.status==='extra'){
+            const b=document.createElement('span');
+            b.className='bot-badge-estado';
+            b.textContent='🤖 Desafio Adaptativo';
+            meta.appendChild(b);
+        }
+    });
+}
+
+if($('btn-fechar-tutorial-completo')){
+    $('btn-fechar-tutorial-completo').addEventListener('click',()=>{
+        somClique();
+        if($('modal-tutorial-completo')) $('modal-tutorial-completo').classList.add('hidden');
+    });
+}
+if($('modal-tutorial-completo')){
+    $('modal-tutorial-completo').addEventListener('click',e=>{
+        if(e.target===$('modal-tutorial-completo')) $('modal-tutorial-completo').classList.add('hidden');
+    });
+}
+
 function textoEstadoLoja(el,cat,id,it){
     el.textContent='';
     const card=el.parentElement;
-    card.classList.remove('sel','a-venda','sem-saldo','confirmar','bloqueado');
+    card.classList.remove('sel','a-venda','sem-saldo','confirmar','bloqueado','alugado');
+    const prevExtra=card.querySelector('.loja-acoes-extra');
+    if(prevExtra) prevExtra.remove();
+
     if(it.soOperador&&!C.operador){ card.classList.add('bloqueado'); el.textContent='🔒 OPERADOR'; return; }
-    if(itemLiberado(cat,id)){
+
+    const possuiDefinitivo = it.preco===0 || (window.LaminaCoin&&LaminaCoin.possui(cat,id));
+    const alugadoRestMs = (!possuiDefinitivo && window.PvpProgressao && PvpProgressao.tempoRestanteEquipamento)
+        ? PvpProgressao.tempoRestanteEquipamento(cat, id)
+        : 0;
+    const alugadoAtivo = alugadoRestMs > 0;
+
+    if(possuiDefinitivo){
         if(equipadoLoja(cat)===id){ card.classList.add('sel'); el.textContent='✔️ EQUIPADO'; }
         else el.textContent='EQUIPAR';
         return;
     }
+
+    if(alugadoAtivo){
+        card.classList.add('alugado');
+        const tempoTxt=PvpProgressao.formatarTempoRestante(alugadoRestMs);
+        if(equipadoLoja(cat)===id){ card.classList.add('sel'); el.textContent='✔️ EQUIPADO (⏳ '+tempoTxt+')'; }
+        else el.textContent='EQUIPAR (⏳ '+tempoTxt+')';
+
+        const extra=document.createElement('div');
+        extra.className='loja-acoes-extra';
+        const btnComp=document.createElement('button');
+        btnComp.type='button';
+        btnComp.className='loja-btn-alugar';
+        btnComp.textContent='Comprar ('+it.preco+' 🪙)';
+        btnComp.addEventListener('click',ev=>{
+            ev.stopPropagation();
+            const r=window.LaminaCoin?LaminaCoin.comprar(cat,id,it.preco):{ok:false,falta:it.preco};
+            if(!r.ok){ toast('Faltam '+(r.falta||it.preco)+' LâminaCoins.'); atualizarLoja(); return; }
+            equiparLoja(cat,id); somClique(); toast('Você comprou '+it.nome+' em definitivo!'); atualizarLoja();
+        });
+        extra.appendChild(btnComp);
+        card.appendChild(extra);
+        return;
+    }
+
     card.classList.add('bloqueado');
     if(compraPendente===cat+':'+id){ card.classList.add('confirmar'); el.textContent='CONFIRMAR COMPRA'; return; }
     const saldo=window.LaminaCoin?LaminaCoin.saldo():0;
@@ -3409,6 +3745,31 @@ function textoEstadoLoja(el,cat,id,it){
     const moeda=document.createElement('span'); moeda.className='lamina-coin pequena'; moeda.setAttribute('aria-hidden','true');
     el.appendChild(moeda);
     el.appendChild(document.createTextNode(' '+it.preco));
+
+    const precoCfg=(window.PvpProgressao&&PvpProgressao.obterPrecoEquipamento)?PvpProgressao.obterPrecoEquipamento(cat,id):null;
+    if(precoCfg&&precoCfg.aluguel24h>0){
+        const extra=document.createElement('div');
+        extra.className='loja-acoes-extra';
+        const btnAlugar=document.createElement('button');
+        btnAlugar.type='button';
+        btnAlugar.className='loja-btn-alugar';
+        btnAlugar.textContent='⏳ Alugar 24h · '+precoCfg.aluguel24h+' 🪙';
+        btnAlugar.addEventListener('click',ev=>{
+            ev.stopPropagation();
+            const r=PvpProgressao.alugarEquipamento(cat,id);
+            if(!r.ok){
+                toast('Faltam '+(r.falta||precoCfg.aluguel24h)+' LâminaCoins para alugar.');
+                atualizarLoja();
+                return;
+            }
+            equiparLoja(cat,id);
+            somClique();
+            toast(it.nome+' alugado por 24h!');
+            atualizarLoja();
+        });
+        extra.appendChild(btnAlugar);
+        card.appendChild(extra);
+    }
 }
 function atualizarLoja(){
     document.querySelectorAll('.loja-item').forEach(card=>{
@@ -3481,7 +3842,18 @@ document.querySelectorAll('.loja-item').forEach(card=>{
 });
 document.querySelectorAll('.btn-bot-choose').forEach(btn=>{
     btn.addEventListener('click',()=>{
-        botDifficulty=btn.dataset.diff; C.dificuldade=botDifficulty; salvar();
+        const diffEscolhida=btn.dataset.diff;
+        if(window.PvpProgressao&&typeof PvpProgressao.botJogavel==='function'&&!PvpProgressao.botJogavel(diffEscolhida)){
+            const est=PvpProgressao.obterEstadoBot(diffEscolhida);
+            if(est&&est.status==='proximo'){
+                toast('Compre ('+est.precoCompra+' 🪙) ou alugue por 24h ('+est.precoAluguel+' 🪙) o Bot '+diffEscolhida+' primeiro.');
+            } else {
+                const prox=PvpProgressao.proximoBotDaFila();
+                toast('Bloqueado! Compre primeiro o Bot '+(prox?prox.toUpperCase():'anterior')+' na escada.');
+            }
+            return;
+        }
+        botDifficulty=diffEscolhida; C.dificuldade=botDifficulty; salvar();
         gameMode="bot"; isHost=true; encerrarConexao();
         equiparJogador();
         const skinsHumanas=['guerreiro','cyber','mago'];
@@ -3657,6 +4029,46 @@ async function hidratarDaNuvem(perfil){
         salvarLocal();
     } finally {
         hidratandoNuvem=false;
+    }
+
+    if(window.PvpNuvem&&typeof PvpNuvem.carregarPermissoesIA==='function'){
+        try{
+            const rpIa=await PvpNuvem.carregarPermissoesIA();
+            if(rpIa&&rpIa.ok&&rpIa.dados){
+                if(rpIa.dados.registro){
+                    hidratandoNuvem=true;
+                    try{
+                        garantirEstruturaIaConfig();
+                        C.iaInteracao.habilitada=!!rpIa.dados.registro.ia_interacao_habilitada;
+                        if(rpIa.dados.registro.permissoes&&typeof rpIa.dados.registro.permissoes==='object'){
+                            Object.keys(ESCOPOS_IA_INFO).forEach(k=>{
+                                C.iaInteracao.permissoes[k]=!!rpIa.dados.registro.permissoes[k];
+                            });
+                        }
+                        salvarLocal();
+                    } finally { hidratandoNuvem=false; }
+                } else if(C.iaInteracao&&(C.iaInteracao.habilitada||Object.values(C.iaInteracao.permissoes||{}).some(Boolean))){
+                    PvpNuvem.salvarPermissoesIA(!!C.iaInteracao.habilitada, C.iaInteracao.permissoes);
+                }
+                if(Array.isArray(rpIa.dados.logs)){
+                    iaLogsCache=rpIa.dados.logs.slice(0,30);
+                    salvarLogsIaLocais();
+                }
+            }
+        }catch(_e){}
+    }
+
+    if(window.PvpNuvem&&typeof PvpNuvem.carregarProgressaoEconomia==='function'){
+        try{
+            const rpProg=await PvpNuvem.carregarProgressaoEconomia();
+            if(rpProg&&rpProg.ok&&window.PvpProgressao){
+                if(rpProg.dados){
+                    PvpProgressao.hidratar(rpProg.dados);
+                } else {
+                    PvpNuvem.salvarProgressaoEconomia(PvpProgressao.exportar());
+                }
+            }
+        }catch(_e){}
     }
 
     if(!temProgressoNuvem && window.PvpNuvem && PvpNuvem.perfil){
@@ -3947,6 +4359,19 @@ async function inicializarServicosNuvem(){
         });
     }
     if(window.Missoes&&Missoes.aoAlterar) Missoes.aoAlterar(agendarSyncNuvem);
+    if(window.MissoesDinamicas&&MissoesDinamicas.aoAlterar) MissoesDinamicas.aoAlterar(agendarSyncNuvem);
+    if(window.PvpProgressao&&PvpProgressao.aoAlterar){
+        PvpProgressao.aoAlterar(snap=>{
+            if(window.PvpNuvem&&PvpNuvem.perfil&&typeof PvpNuvem.salvarProgressaoEconomia==='function'){
+                PvpNuvem.salvarProgressaoEconomia(snap);
+            }
+            if(window.Missoes&&Missoes.renderizar) Missoes.renderizar();
+            atualizarEscadaBots();
+            atualizarModoOnline();
+            atualizarLoja();
+            atualizarCabecalhoSuporte();
+        });
+    }
 
     if(window.PvpFirebaseAuth&&PvpFirebaseAuth.aoMudarEstado){
         PvpFirebaseAuth.aoMudarEstado(async (user)=>{
@@ -4709,6 +5134,7 @@ function anexarMensagemChat(msg){
             btn.textContent='ENTRAR NA SALA '+codMatch[0];
             btn.addEventListener('click',()=>{
                 fecharChat();
+                if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()){ showScreen('screen-modes'); return; }
                 if(!verificarTicketOnline()){ showScreen('screen-online-lobby'); return; }
                 if($('room-code-input')) $('room-code-input').value=codMatch[0];
                 conectarServidorOnline(false);
@@ -4725,6 +5151,17 @@ function anexarMensagemChat(msg){
     try{ hr.textContent=new Date(msg.criada_em).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }catch(e){ hr.textContent=''; }
     bolha.appendChild(hr);
 
+    ultimasMensagensChat.push({
+        autor: ehMinha ? 'eu' : ((chatAmigoAtual && chatAmigoAtual.nome) || 'amigo'),
+        tipo: msg.tipo || 'texto',
+        conteudo: msg.conteudo || '',
+        criada_em: msg.criada_em || null
+    });
+    if(ultimasMensagensChat.length>8) ultimasMensagensChat.shift();
+    if(window.PvpDenuncia&&typeof PvpDenuncia.registrarMensagensRecentes==='function'){
+        PvpDenuncia.registrarMensagensRecentes(ultimasMensagensChat);
+    }
+
     box.appendChild(bolha);
     box.scrollTop=box.scrollHeight;
 }
@@ -4732,6 +5169,8 @@ function anexarMensagemChat(msg){
 async function abrirChat(amigo){
     if(!window.PvpNuvem||!PvpNuvem.usuario) return;
     chatAmigoAtual=amigo;
+    ultimasMensagensChat=[];
+    if(window.PvpDenuncia&&typeof PvpDenuncia.registrarMensagensRecentes==='function') PvpDenuncia.registrarMensagensRecentes([]);
     delete naoLidasChat[amigo.id];
     atualizarBadgeAmigos();
     renderizarListaAmigos();
@@ -4759,6 +5198,8 @@ async function abrirChat(amigo){
 
 function fecharChat(){
     chatAmigoAtual=null;
+    ultimasMensagensChat=[];
+    if(window.PvpDenuncia&&typeof PvpDenuncia.registrarMensagensRecentes==='function') PvpDenuncia.registrarMensagensRecentes([]);
     if($('painel-chat')) $('painel-chat').classList.add('hidden');
 }
 
@@ -4767,27 +5208,391 @@ if($('painel-chat')){
     $('painel-chat').addEventListener('click',e=>{ if(e.target===$('painel-chat')) fecharChat(); });
 }
 
+const CHAVE_LOGS_IA = 'pvp_livre_ia_permissoes_logs_v1';
+const ESCOPOS_IA_INFO = {
+    rankings: 'Menu: Rankings',
+    conta: 'Menu: Conta',
+    amigos: 'Menu: Amigos',
+    loja: 'Menu: Loja',
+    loja_personagem: 'Loja > Personagem',
+    loja_espada: 'Loja > Espada',
+    loja_escudo: 'Loja > Escudo',
+    modos_bot: 'Menu: Jogar > Dificuldade do Robô',
+    missoes: 'Menu: Missões da Arena',
+    online_lobby: 'Menu: Jogar Online (Tickets)',
+    config_menu: 'Menu: Configurações',
+    config_video: 'Configurações > Gráficos',
+    config_controles: 'Configurações > Controles',
+    config_audio: 'Configurações > Áudio',
+    config_jogo: 'Configurações > Jogo (Geral)'
+};
+let iaAcaoEmExecucao = false;
+let iaLogsCache = [];
+try{
+    const logsBrutos = localStorage.getItem(CHAVE_LOGS_IA);
+    if(logsBrutos){ const parsed=JSON.parse(logsBrutos); if(Array.isArray(parsed)) iaLogsCache=parsed.slice(0,30); }
+}catch(_e){}
+
+function garantirEstruturaIaConfig(){
+    if(!C.iaInteracao||typeof C.iaInteracao!=='object') C.iaInteracao={ habilitada:false, permissoes:{} };
+    C.iaInteracao.habilitada=!!C.iaInteracao.habilitada;
+    if(!C.iaInteracao.permissoes||typeof C.iaInteracao.permissoes!=='object') C.iaInteracao.permissoes={};
+    Object.keys(ESCOPOS_IA_INFO).forEach(k=>{ C.iaInteracao.permissoes[k]=!!C.iaInteracao.permissoes[k]; });
+    return C.iaInteracao;
+}
+
+function salvarLogsIaLocais(){
+    try{ localStorage.setItem(CHAVE_LOGS_IA, JSON.stringify(iaLogsCache.slice(0,30))); }catch(_e){}
+}
+
+function sincronizarPermissoesIaComNuvem(){
+    const cfg=garantirEstruturaIaConfig();
+    if(window.PvpNuvem&&PvpNuvem.perfil&&typeof PvpNuvem.salvarPermissoesIA==='function'){
+        PvpNuvem.salvarPermissoesIA(cfg.habilitada, cfg.permissoes).catch(()=>{});
+    }
+}
+
+function registrarLogIa(escopo, acao, decisao, detalhes){
+    const esc=String(escopo||'geral');
+    const rotulo=ESCOPOS_IA_INFO[esc]||(esc==='chave_mestre'?'Chave Mestre da IA':esc);
+    const entrada={
+        escopo:esc,
+        escopo_rotulo:rotulo,
+        acao:String(acao||'Interação na interface'),
+        decisao:String(decisao||'negado'),
+        detalhes:(detalhes&&typeof detalhes==='object')?detalhes:{},
+        criado_em:new Date().toISOString()
+    };
+    iaLogsCache.unshift(entrada);
+    if(iaLogsCache.length>30) iaLogsCache.length=30;
+    salvarLogsIaLocais();
+    if(window.PvpNuvem&&PvpNuvem.perfil&&typeof PvpNuvem.registrarLogPermissaoIA==='function'){
+        PvpNuvem.registrarLogPermissaoIA(entrada).catch(()=>{});
+    }
+    renderizarGerenciadorPermissoesIa();
+}
+
+function definirChaveMestreIa(habilitada){
+    const cfg=garantirEstruturaIaConfig();
+    cfg.habilitada=!!habilitada;
+    sincronizarPermissoesIaComNuvem();
+    registrarLogIa(
+        'chave_mestre',
+        cfg.habilitada?'Ativou interação da IA com a conta':'Desativou interação da IA com a conta',
+        cfg.habilitada?'chave_mestre_on':'chave_mestre_off',
+        {}
+    );
+    renderizarGerenciadorPermissoesIa();
+}
+
+function revogarPermissaoIa(escopo){
+    const cfg=garantirEstruturaIaConfig();
+    if(!(escopo in cfg.permissoes)||!cfg.permissoes[escopo]) return;
+    cfg.permissoes[escopo]=false;
+    salvar();
+    sincronizarPermissoesIaComNuvem();
+    registrarLogIa(escopo, 'Permissão revogada manualmente nas Configurações', 'revogado', {});
+    sincronizarUI();
+    toast('Permissão revogada para '+(ESCOPOS_IA_INFO[escopo]||escopo)+'.');
+}
+
+function revogarTodasPermissoesIa(){
+    const cfg=garantirEstruturaIaConfig();
+    const ativas=Object.keys(cfg.permissoes).filter(k=>cfg.permissoes[k]);
+    if(!ativas.length) return;
+    ativas.forEach(k=>{ cfg.permissoes[k]=false; });
+    salvar();
+    sincronizarPermissoesIaComNuvem();
+    registrarLogIa('geral', 'Revogou todas as permissões salvas ('+ativas.length+')', 'revogado', { escopos:ativas });
+    sincronizarUI();
+    toast('Todas as permissões da IA foram revogadas.');
+}
+
+function rotuloDecisaoIa(decisao){
+    switch(decisao){
+        case 'permitido_sempre': return 'Permitido sempre';
+        case 'permitido_unico': return 'Permitido (1x)';
+        case 'negado': return 'Negado';
+        case 'revogado': return 'Revogado';
+        case 'chave_mestre_on': return 'Chave ativada';
+        case 'chave_mestre_off': return 'Chave desativada';
+        default: return decisao||'—';
+    }
+}
+
+function renderizarGerenciadorPermissoesIa(){
+    const box=$('cfg-ia-permissoes-box');
+    if(!box) return;
+    const cfg=garantirEstruturaIaConfig();
+    const liberadas=Object.keys(ESCOPOS_IA_INFO).filter(k=>!!cfg.permissoes[k]);
+
+    box.textContent='';
+    const cab=document.createElement('div');
+    cab.className='ia-perm-cabecalho';
+    const tit=document.createElement('span');
+    tit.className='ia-perm-titulo';
+    tit.textContent='Permissões granulares salvas ('+liberadas.length+')';
+    cab.appendChild(tit);
+
+    if(liberadas.length){
+        const btnTudo=document.createElement('button');
+        btnTudo.type='button';
+        btnTudo.className='ia-perm-btn-limpar';
+        btnTudo.textContent='Revogar todas';
+        btnTudo.addEventListener('click', revogarTodasPermissoesIa);
+        cab.appendChild(btnTudo);
+    }
+    box.appendChild(cab);
+
+    const lista=document.createElement('div');
+    lista.className='ia-perm-lista';
+    if(!liberadas.length){
+        const vazio=document.createElement('p');
+        vazio.className='ia-perm-vazio';
+        vazio.textContent='Nenhuma permissão permanente salva. A IA sempre perguntará antes de abrir cada menu ou subaba.';
+        lista.appendChild(vazio);
+    } else {
+        liberadas.forEach(esc=>{
+            const item=document.createElement('div');
+            item.className='ia-perm-item';
+            const nm=document.createElement('span');
+            nm.className='ia-perm-item-nome';
+            nm.textContent=ESCOPOS_IA_INFO[esc]||esc;
+            const btnRev=document.createElement('button');
+            btnRev.type='button';
+            btnRev.className='ia-perm-btn-revogar';
+            btnRev.dataset.escopo=esc;
+            btnRev.textContent='Revogar';
+            btnRev.addEventListener('click',()=>revogarPermissaoIa(esc));
+            item.appendChild(nm);
+            item.appendChild(btnRev);
+            lista.appendChild(item);
+        });
+    }
+    box.appendChild(lista);
+
+    const subLog=document.createElement('div');
+    subLog.className='ia-log-subtitulo';
+    subLog.textContent='Registro recente de autorizações';
+    box.appendChild(subLog);
+
+    const logLista=document.createElement('div');
+    logLista.className='ia-log-lista';
+    const recentes=iaLogsCache.slice(0,8);
+    if(!recentes.length){
+        const semLog=document.createElement('p');
+        semLog.className='ia-perm-vazio';
+        semLog.textContent='Nenhuma decisão registrada ainda.';
+        logLista.appendChild(semLog);
+    } else {
+        recentes.forEach(lg=>{
+            const row=document.createElement('div');
+            row.className='ia-log-item';
+            let dataStr='';
+            try{ dataStr=new Date(lg.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(_e){}
+            const principal=document.createElement('div');
+            principal.textContent=(lg.escopo_rotulo||lg.escopo)+' — '+rotuloDecisaoIa(lg.decisao);
+            const meta=document.createElement('div');
+            meta.className='ia-log-meta';
+            meta.textContent=(dataStr?dataStr+' · ':'')+(lg.acao||'');
+            row.appendChild(principal);
+            row.appendChild(meta);
+            logLista.appendChild(row);
+        });
+    }
+    box.appendChild(logLista);
+}
+
+function definirTravaSuporteIA(ativo, statusTexto){
+    iaAcaoEmExecucao=!!ativo;
+    const painel=$('painel-suporte-ia');
+    const cont=$('game-container');
+    const badge=$('suporte-ia-status-trava');
+    const btnFechar=$('btn-fechar-suporte');
+    const btnDen=$('btn-suporte-denunciar');
+
+    if(painel) painel.classList.toggle('ia-executando', iaAcaoEmExecucao);
+    if(cont) cont.classList.toggle('ia-travado', iaAcaoEmExecucao);
+    if(btnFechar) btnFechar.disabled=iaAcaoEmExecucao;
+    if(btnDen) btnDen.disabled=iaAcaoEmExecucao;
+    if(badge){
+        if(iaAcaoEmExecucao){
+            badge.textContent=statusTexto||'Executando na tela...';
+            badge.classList.remove('hidden');
+        } else {
+            badge.textContent='Executando na tela...';
+            badge.classList.add('hidden');
+        }
+    }
+}
+
+function atualizarCabecalhoSuporte(){
+    const badge=$('badge-suporte-modo');
+    const btnUp=$('btn-desbloquear-suporte-completo');
+    const precoSpan=$('suporte-upgrade-preco');
+    const preco=(window.CONFIG_ECONOMIA&&CONFIG_ECONOMIA.recursos&&CONFIG_ECONOMIA.recursos.suporteCompleto)?CONFIG_ECONOMIA.recursos.suporteCompleto.compra:90;
+    const completo=!(window.PvpProgressao&&typeof PvpProgressao.suporteCompletoDesbloqueado==='function')
+        || PvpProgressao.suporteCompletoDesbloqueado();
+    if(precoSpan) precoSpan.textContent=String(preco);
+    if(badge){
+        badge.textContent=completo?'⭐ Completo':'Básico';
+        badge.classList.toggle('completo',completo);
+    }
+    if(btnUp) btnUp.classList.toggle('hidden',completo);
+}
+
+function notificarModoSuporteIframe(){
+    const iframe=$('iframe-suporte-ia');
+    if(!iframe||!iframe.contentWindow) return;
+    const completo=!(window.PvpProgressao&&typeof PvpProgressao.suporteCompletoDesbloqueado==='function')
+        || PvpProgressao.suporteCompletoDesbloqueado();
+    const preco=(window.CONFIG_ECONOMIA&&CONFIG_ECONOMIA.recursos&&CONFIG_ECONOMIA.recursos.suporteCompleto)?CONFIG_ECONOMIA.recursos.suporteCompleto.compra:90;
+    const origem=(window.location.origin&&window.location.origin!=='null')?window.location.origin:'*';
+    try{ iframe.contentWindow.postMessage({ tipo:'pvp_suporte_modo', completo, preco }, origem); }catch(_e){}
+}
+
 function abrirSuporteIA(){
     const painel=$('painel-suporte-ia'), iframe=$('iframe-suporte-ia');
     if(!painel) return;
+    atualizarCabecalhoSuporte();
     if(iframe&&(!iframe.getAttribute('src')||iframe.getAttribute('src')==='about:blank')){
         iframe.setAttribute('src','../chat/suporte.html');
     }
     painel.classList.remove('hidden');
+    notificarModoSuporteIframe();
+}
+
+if($('btn-desbloquear-suporte-completo')){
+    $('btn-desbloquear-suporte-completo').addEventListener('click',()=>{
+        if(iaAcaoEmExecucao||!window.PvpProgressao) return;
+        const r=PvpProgressao.comprarSuporteCompleto();
+        if(r.ok){
+            somClique();
+            atualizarCabecalhoSuporte();
+            notificarModoSuporteIframe();
+            toast('⭐ Suporte 24h Completo desbloqueado permanentemente!');
+        } else {
+            toast('Faltam '+(r.falta||90)+' LâminaCoins para desbloquear o Suporte Completo.');
+        }
+    });
 }
 
 function fecharSuporteIA(){
+    if(iaAcaoEmExecucao){
+        toast('Aguarde a IA concluir ou clique em Cancelar dentro do chat.');
+        return;
+    }
     const painel=$('painel-suporte-ia');
     if(painel) painel.classList.add('hidden');
 }
 
 if($('btn-suporte-ia')) $('btn-suporte-ia').addEventListener('click',()=>{ somClique(); abrirSuporteIA(); });
+if($('btn-suporte-denunciar')) $('btn-suporte-denunciar').addEventListener('click',()=>{
+    if(iaAcaoEmExecucao||!window.PvpDenuncia) return;
+    somClique();
+    PvpDenuncia.abrir({
+        origem:'suporte',
+        modo:emPartida?gameMode:(ultimoContextoOnline?'online':'menu'),
+        sala_id:ultimoContextoOnline?ultimoContextoOnline.sala_id:null,
+        denunciado_nick:ultimoContextoOnline?ultimoContextoOnline.denunciado_nick:null,
+        timestamp_partida:ultimoContextoOnline?ultimoContextoOnline.timestamp_partida:null
+    });
+});
+if($('btn-chat-denunciar')) $('btn-chat-denunciar').addEventListener('click',()=>{
+    if(!window.PvpDenuncia) return;
+    somClique();
+    const alvo=chatAmigoAtual;
+    PvpDenuncia.abrir({
+        origem:'chat',
+        modo:'chat',
+        usarContextoPartida:false,
+        denunciado_uid:alvo?alvo.id:null,
+        denunciado_nick:alvo?(alvo.nome+' (@'+alvo.identificador+')'):null,
+        incluirMensagensChat:true,
+        mensagens_recentes:ultimasMensagensChat.slice()
+    });
+});
 if($('btn-fechar-suporte')) $('btn-fechar-suporte').addEventListener('click',()=>{ somClique(); fecharSuporteIA(); });
 if($('painel-suporte-ia')){
-    $('painel-suporte-ia').addEventListener('click',e=>{ if(e.target===$('painel-suporte-ia')) fecharSuporteIA(); });
+    $('painel-suporte-ia').addEventListener('click',e=>{
+        if(e.target===$('painel-suporte-ia')&&!iaAcaoEmExecucao) fecharSuporteIA();
+    });
 }
-window.addEventListener('message',e=>{
-    if(e&&e.data&&e.data.tipo==='pvp_fechar_suporte') fecharSuporteIA();
+window.addEventListener('message', async e=>{
+    const d=e&&e.data;
+    if(!d||typeof d!=='object'||!d.tipo) return;
+    if(window.location.origin&&window.location.origin!=='null'&&e.origin&&e.origin!=='null'&&e.origin!==window.location.origin) return;
+
+    if(d.tipo==='pvp_fechar_suporte'){ fecharSuporteIA(); return; }
+    if(d.tipo==='pvp_suporte_consultar_modo'){ notificarModoSuporteIframe(); return; }
+    if(!d.tipo.startsWith('pvp_ia_')) return;
+
+    const responderBridge=(resultado)=>{
+        if(!e.source||typeof e.source.postMessage!=='function') return;
+        const destino=(e.origin&&e.origin!=='null')?e.origin:'*';
+        e.source.postMessage({ tipo:'pvp_ia_resposta', reqId:d.reqId, resultado }, destino);
+    };
+
+    try{
+        if(d.tipo==='pvp_ia_obter_estado'){
+            const cfg=garantirEstruturaIaConfig();
+            responderBridge({
+                ok:true,
+                habilitada:!!cfg.habilitada,
+                permissoes:Object.assign({}, cfg.permissoes),
+                autenticado:!!(window.PvpNuvem&&PvpNuvem.usuario&&PvpNuvem.perfil),
+                emPartida:!!(emPartida&&!fim)
+            });
+            return;
+        }
+        if(d.tipo==='pvp_ia_travar'){
+            definirTravaSuporteIA(!!d.ativo, d.texto);
+            responderBridge({ ok:true });
+            return;
+        }
+        if(d.tipo==='pvp_ia_salvar_permissao'){
+            const cfg=garantirEstruturaIaConfig();
+            const esc=String(d.escopo||'');
+            const sempre=!!d.sempre;
+            if(sempre&&(esc in cfg.permissoes)){
+                cfg.permissoes[esc]=true;
+                salvar();
+                sincronizarPermissoesIaComNuvem();
+                sincronizarUI();
+            }
+            registrarLogIa(esc, d.acao||'Ação autorizada', sempre?'permitido_sempre':'permitido_unico', d.detalhes||{});
+            responderBridge({ ok:true, permissoes:Object.assign({}, cfg.permissoes) });
+            return;
+        }
+        if(d.tipo==='pvp_ia_registrar_log'){
+            registrarLogIa(d.escopo, d.acao, d.decisao||'negado', d.detalhes||{});
+            responderBridge({ ok:true });
+            return;
+        }
+        if(d.tipo==='pvp_ia_executar_passo'){
+            const cfg=garantirEstruturaIaConfig();
+            if(!cfg.habilitada){
+                responderBridge({ ok:false, erro:'Chave mestre desativada nas Configurações.' });
+                return;
+            }
+            if(!window.PvpIaAcoesUi||typeof PvpIaAcoesUi.executarPasso!=='function'){
+                responderBridge({ ok:false, erro:'Driver de interface PvpIaAcoesUi não carregado.' });
+                return;
+            }
+            const resPasso=await PvpIaAcoesUi.executarPasso(d.passo, {
+                onProgresso:(msg)=>{
+                    definirTravaSuporteIA(true, msg);
+                    if(e.source&&typeof e.source.postMessage==='function'){
+                        const destino=(e.origin&&e.origin!=='null')?e.origin:'*';
+                        e.source.postMessage({ tipo:'pvp_ia_progresso', reqId:d.reqId, texto:msg }, destino);
+                    }
+                }
+            });
+            responderBridge(resPasso);
+        }
+    }catch(err){
+        responderBridge({ ok:false, erro:(err&&err.message)||'Falha ao executar ação na interface.' });
+    }
 });
 
 if($('chat-form')){
@@ -4811,6 +5616,7 @@ if($('btn-chat-convidar')){
         if(!chatAmigoAtual||!window.PvpNuvem) return;
         const destino=chatAmigoAtual;
         fecharChat();
+        if(typeof onlineLiberadoOuAvisar==='function'&&!onlineLiberadoOuAvisar()){ showScreen('screen-modes'); return; }
         if(!verificarTicketOnline()){ showScreen('screen-online-lobby'); return; }
         await conectarServidorOnline(true);
         if(salaID){
@@ -4845,6 +5651,11 @@ function iniciar(){
     equiparJogador();
     marcarSkin();
     atualizarPainelOnlineTickets();
+    atualizarEscadaBots();
+    atualizarModoOnline();
+    atualizarCabecalhoSuporte();
+    verificarExpiracaoEquipamentos(false);
+    if(window.PvpDenuncia&&typeof PvpDenuncia.inicializar==='function') PvpDenuncia.inicializar({ toast });
 
     const sessLocal=obterSessaoLocalAtiva();
     if(!C.nome&&sessLocal&&sessLocal.nome){

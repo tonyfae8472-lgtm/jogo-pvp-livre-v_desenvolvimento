@@ -7,7 +7,7 @@
 - **Acesso imediato e PWA**: splash screen em `frontend/index.html` com suporte a instalação como Web App no celular (`manifest.webmanifest` + `sw.js`), redirecionando para `frontend/pages/jogo.html`.
 - **Autenticação e Nuvem**: login com **e-mail e senha**, **Google**, **GitHub** e **redefinição de senha (forgot password)** via **Firebase Auth** (`frontend/scripts/firebase-auth.js`) integrado ao **Supabase Auth / PostgreSQL** (`frontend/scripts/supabase-client.js`), com persistência local do usuário logado em `localStorage` (`pvp_livre_usuario_v1`).
 - **Paridade multiplataforma**: mesma física, mesmas regras de combate e mesmo protocolo de rede entre celular e PC.
-- **Progressão, economia e missões**: moedas **LâminaCoins** (`frontend/scripts/moeda.js`), loja de cosméticos sem vantagem em combate (`personagem`, `espada`, `escudo`), **7 Missões da Arena** (`frontend/scripts/missoes.js`) e sincronização automática em nuvem.
+- **Progressão, economia e missões**: moedas **LâminaCoins** (`frontend/scripts/moeda.js`), **Tickets Online** (`10 LâminaCoins` por ticket, mínimo de 1 ticket por jogador), loja de cosméticos sem vantagem em combate (`personagem`, `espada`, `escudo`), **Sistema de 10 Modelos de Missões Dinâmicas** (`frontend/scripts/missoes-dinamicas.js`) + desafios fixos da Arena (`frontend/scripts/missoes.js`), e sincronização automática em nuvem com validação server-side via RPC no Supabase.
 - **Recursos sociais e moderação**: Ranking Global por pontuação justa em 7 pilares (`moedas`, `vitorias_multiplayer`, `vitorias_bot_1..4`, `missoes_concluidas`) com premiação para Top 1/2/3 (`500`/`300`/`150` moedas), sistema de amizades, chat em tempo real (somente texto simples até `300 caracteres`, sem links), verificação de idade (`< 16` anos) e punições verificadas por conta/dispositivo/IP.
 - **Personalização avançada**: ajustes detalhados de gráficos, controles (remapeamento de teclas e editor visual de botões touch), áudio e taxa de rede.
 
@@ -36,9 +36,22 @@ Os itens da loja são exclusivamente cosméticos e podem ser combinados livremen
 3. **Escudos (`frontend/scripts/escudo.js`)**: `guerreiro` (grátis), `cyber` (15), `mago` (30) e `cristal` (Escudo de Cristal, 45).
 4. **Pacote Exclusivo de Operador**: carregado dinamicamente do Supabase (`pacotes_operador`) apenas para perfis autorizados via RLS (`operador = true`).
 
-### 4.3. Missões e Economia (`LâminaCoin` + `Missoes`)
+### 4.3. Missões e Economia (`LâminaCoin` + `MissoesDinamicas` + `Missoes`)
 - Vitórias concedem de **4 a 10 LâminaCoins** conforme a dificuldade do robô ou duelo online (com bônus de `+2` ao vencer com `HP >= 70`).
-- **7 Missões da Arena**: `aquecimento`, `mistura`, `cacador_dificil`, `rei_sala`, `escada_gradual`, `dominio_medio` e `desafio_impossivel`.
+- **Tickets Online**: cada ticket custa **10 LâminaCoins**, sendo necessário `>= 1 Ticket` de cada jogador para iniciar partidas online (descontado somente quando os dois confirmam entrada).
+- **10 Modelos de Missões Dinâmicas (`frontend/scripts/missoes-dinamicas.js`)**: gera até **5 missões ativas** simultaneamente (3 Diárias com reset em 24h + 2 Recicláveis substituídas automaticamente ao resgatar), com trava anti-repetição na mesma vaga, ID único por missão, rastreamento de sequência (`streakAtual`), filtro de equipamentos já desbloqueados no Modelo 3 (`maestria_equipamento`) e validação server-side via RPC `resgatar_missao_dinamica` no Supabase:
+  1. **Caçador de Bots (`vitorias_bots`)** — Diária 24h, `5–25` LâminaCoins.
+  2. **Gladiador da Arena Online (`vitorias_online`)** — Reciclável com cooldown de 24h, ignora partidas `< 15s`, `10–25` LâminaCoins + `10` Tickets.
+  3. **Maestria (`maestria_equipamento`)** — Reciclável, usa apenas espada/escudo já possuído pelo jogador, `10–20` LâminaCoins.
+  4. **Golpe Relâmpago (`vitoria_rapida`)** — Reciclável, vencer em menos de `30s`/`45s`/`60s`, `10–25` LâminaCoins.
+  5. **Armadura Intacta (`defesa_solida`)** — Diária 24h, perder no máximo `10%`/`20%`/`30%` da vida em Médio+ ou Online, `15–30` LâminaCoins.
+  6. **Imbatível (`sequencia_vitorias`)** — Diária 24h, `2–5` vitórias seguidas sem perder em Bots Médio+ / Online / Qualquer Médio+, `15–35` LâminaCoins (`+1–3` Tickets se exclusivo Online).
+  7. **Lâmina Brutal (`dano_total`)** — Reciclável, `300`/`600`/`1000`/`1500` de dano acumulado, `10–25` LâminaCoins.
+  8. **Sobrevivente (`sobrevivencia_alta`)** — Reciclável, sobreviver `40s`/`60s`/`90s` no Difícil/Impossível causando dano mínimo (vitória ou derrota conta), `15–25` LâminaCoins.
+  9. **Veterano da Arena (`engajamento`)** — Diária 24h, completar `3`/`5`/`8` partidas (`duracaoSeg >= 15`), `5–15` LâminaCoins + `1–2` Tickets.
+  10. **Desafio Supremo (`desafio_extremo`)** — Diária 24h, vencer no Difícil/Impossível sem usar escudo ou sem perder vida, `25–50` LâminaCoins + `2–4` Tickets.
+- Ao encerrar cada duelo, `script.js` gera o objeto padronizado `resumoPartida` respeitando a **regra única de dano e escudo**: ataques bloqueados `100%` no escudo não contam como `danoSofrido`, mas marcam `usouEscudo = true`.
+- **Desafios Fixos da Arena (`frontend/scripts/missoes.js`)**: mantém também os desafios permanentes clássicos e a missão reciclada online de compatibilidade.
 
 ### 4.4. Modos de Jogo
 - **Jogar com o Robô (`bot`)**: 4 níveis de dificuldade (`fácil`, `médio`, `difícil`, `impossível`), com pausa real (`ESC` ou `#btn-pausa`).

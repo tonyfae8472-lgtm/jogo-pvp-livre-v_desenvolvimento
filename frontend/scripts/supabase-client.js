@@ -584,6 +584,158 @@
     return ok(r.data || null);
   }
 
+  /* ------------------ Permissões Granulares e Logs da IA ----------------- */
+  async function carregarPermissoesIA() {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var r = await sb
+      .from('ia_permissoes_usuario')
+      .select('user_id, ia_interacao_habilitada, permissoes, atualizado_em')
+      .eq('user_id', estado.usuario.id)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+
+    var logs = [];
+    var rl = await sb
+      .from('ia_permissoes_logs')
+      .select('id, escopo, escopo_rotulo, acao, decisao, detalhes, criado_em')
+      .eq('user_id', estado.usuario.id)
+      .order('criado_em', { ascending: false })
+      .limit(30);
+    if (!rl.error && Array.isArray(rl.data)) {
+      logs = rl.data;
+    }
+
+    return ok({
+      registro: r.data || null,
+      logs: logs
+    });
+  }
+
+  async function salvarPermissoesIA(habilitada, permissoes) {
+    if (!estado.usuario || !estado.perfil) return falha('Entre na sua conta em nuvem para sincronizar na nuvem.');
+    var limpo = {};
+    if (permissoes && typeof permissoes === 'object') {
+      Object.keys(permissoes).forEach(function (k) {
+        if (typeof permissoes[k] === 'boolean') limpo[k] = permissoes[k];
+      });
+    }
+    var r = await sb
+      .from('ia_permissoes_usuario')
+      .upsert({
+        user_id: estado.usuario.id,
+        ia_interacao_habilitada: !!habilitada,
+        permissoes: limpo,
+        atualizado_em: new Date().toISOString()
+      }, { onConflict: 'user_id' })
+      .select('user_id, ia_interacao_habilitada, permissoes, atualizado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
+  async function registrarLogPermissaoIA(dados) {
+    if (!estado.usuario || !estado.perfil) return falha('Sem conta autenticada no Supabase.');
+    var item = dados && typeof dados === 'object' ? dados : {};
+    var payload = {
+      user_id: estado.usuario.id,
+      escopo: String(item.escopo || 'geral').slice(0, 64),
+      escopo_rotulo: String(item.escopoRotulo || item.escopo_rotulo || item.escopo || 'Geral').slice(0, 120),
+      acao: String(item.acao || 'Interação na interface').slice(0, 240),
+      decisao: String(item.decisao || 'negado').slice(0, 32),
+      detalhes: (item.detalhes && typeof item.detalhes === 'object' && !Array.isArray(item.detalhes)) ? item.detalhes : {}
+    };
+    var r = await sb
+      .from('ia_permissoes_logs')
+      .insert(payload)
+      .select('id, escopo, escopo_rotulo, acao, decisao, detalhes, criado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
+  async function listarLogsPermissoesIA(limite) {
+    if (!estado.usuario || !estado.perfil) return ok([]);
+    var max = Math.max(1, Math.min(50, parseInt(limite, 10) || 20));
+    var r = await sb
+      .from('ia_permissoes_logs')
+      .select('id, escopo, escopo_rotulo, acao, decisao, detalhes, criado_em')
+      .eq('user_id', estado.usuario.id)
+      .order('criado_em', { ascending: false })
+      .limit(max);
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || []);
+  }
+
+  /* ------------------ Missões Dinâmicas (Validação RPC) ---------------- */
+  async function resgatarMissaoDinamica(dados) {
+    if (!estado.usuario || !estado.perfil) {
+      return falha('Entre na sua conta em nuvem para validar o resgate no Supabase.');
+    }
+    var item = dados && typeof dados === 'object' ? dados : {};
+    var r = await sb.rpc('resgatar_missao_dinamica', {
+      p_missao_id: String(item.missaoId || ''),
+      p_modelo_id: String(item.modeloId || ''),
+      p_moedas: Math.max(0, Math.floor(Number(item.moedas) || 0)),
+      p_tickets: Math.max(0, Math.floor(Number(item.tickets) || 0)),
+      p_estado_missoes: item.estadoMissoes && typeof item.estadoMissoes === 'object' ? item.estadoMissoes : null
+    });
+    if (r.error) return falha(msgErro(r.error));
+    var linha = Array.isArray(r.data) ? r.data[0] : r.data;
+    if (!linha || linha.ok !== true) {
+      return falha((linha && linha.erro) || 'Não foi possível validar o resgate no servidor.');
+    }
+    estado.perfil.moedas = Number(linha.saldo_moedas) || 0;
+    estado.perfil.missoes_concluidas = Number(linha.missoes_concluidas) || 0;
+    estado.perfil.itens = estado.perfil.itens || { armas: [], escudos: [], skins: [] };
+    estado.perfil.itens.tickets = Number(linha.saldo_tickets) || 0;
+    if (item.estadoMissoes && typeof item.estadoMissoes === 'object') {
+      estado.perfil.missoes = item.estadoMissoes;
+    }
+    emitir('perfil', estado.perfil);
+    return ok({
+      saldoMoedas: Number(linha.saldo_moedas) || 0,
+      saldoTickets: Number(linha.saldo_tickets) || 0,
+      missoesConcluidas: Number(linha.missoes_concluidas) || 0
+    });
+  }
+
+  /* -------------- Progressão Econômica, Aluguéis e Desbloqueios ---------- */
+  async function carregarProgressaoEconomia() {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var r = await sb
+      .from('progressao_economia')
+      .select('user_id, bots_comprados, bots_alugados, equipamentos_alugados, bots_derrotados, tutorial_completo, missoes_desbloqueadas, suporte_completo_desbloqueado, atualizado_em')
+      .eq('user_id', estado.usuario.id)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || null);
+  }
+
+  async function salvarProgressaoEconomia(dados) {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var p = dados && typeof dados === 'object' ? dados : {};
+    var payload = {
+      user_id: estado.usuario.id,
+      bots_comprados: Array.isArray(p.botsComprados) ? p.botsComprados : ['fácil'],
+      bots_alugados: p.botsAlugados && typeof p.botsAlugados === 'object' ? p.botsAlugados : {},
+      equipamentos_alugados: p.equipamentosAlugados && typeof p.equipamentosAlugados === 'object'
+        ? p.equipamentosAlugados : { personagem: {}, espada: {}, escudo: {} },
+      bots_derrotados: p.botsDerrotados && typeof p.botsDerrotados === 'object'
+        ? p.botsDerrotados : { 'fácil': false, 'médio': false, 'difícil': false, 'impossível': false },
+      tutorial_completo: Boolean(p.tutorialCompleto),
+      missoes_desbloqueadas: Boolean(p.missoesDesbloqueadas),
+      suporte_completo_desbloqueado: Boolean(p.suporteCompletoDesbloqueado),
+      atualizado_em: new Date().toISOString()
+    };
+    var r = await sb
+      .from('progressao_economia')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('user_id, atualizado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
   /* --------------------------- Salvar ao fechar ------------------------ */
   window.addEventListener('pagehide', function () { descarregarProgresso(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) descarregarProgresso(); });
@@ -606,8 +758,15 @@
     verificarIdentificador: verificarIdentificador, identificadorDisponivel: identificadorDisponivel, completarPerfil: completarPerfil,
     definirIdade: definirIdade, restricaoIdade: restricaoIdade, aplicarRestricaoConfig: aplicarRestricaoConfig,
     enviarAvatar: enviarAvatar,
-    // progresso
+    // progresso / IA na interface
     carregarPacoteOperador: carregarPacoteOperador,
+    carregarPermissoesIA: carregarPermissoesIA,
+    salvarPermissoesIA: salvarPermissoesIA,
+    registrarLogPermissaoIA: registrarLogPermissaoIA,
+    listarLogsPermissoesIA: listarLogsPermissoesIA,
+    resgatarMissaoDinamica: resgatarMissaoDinamica,
+    carregarProgressaoEconomia: carregarProgressaoEconomia,
+    salvarProgressaoEconomia: salvarProgressaoEconomia,
     salvarProgresso: salvarProgresso, descarregarProgresso: descarregarProgresso,
     adicionarMoedas: adicionarMoedas, registrarVitoria: registrarVitoria, concluirMissao: concluirMissao,
     comprarItem: comprarItem, calcularPontuacao: calcularPontuacao,

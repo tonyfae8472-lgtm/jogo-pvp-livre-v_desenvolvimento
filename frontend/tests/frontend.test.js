@@ -77,8 +77,8 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
   for (const rota of [
     '/css/style.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
     '/scripts/config-nuvem.js', '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
-    '/scripts/moeda.js', '/scripts/missoes.js',
-    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/bot-humano.js', '/scripts/script.js',
+    '/scripts/moeda.js', '/scripts/progressao-economia.js', '/scripts/missoes-dinamicas.js', '/scripts/missoes.js',
+    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/efeitos.js', '/scripts/bot-humano.js', '/scripts/denuncia.js', '/scripts/ia-acoes-ui.js', '/scripts/script.js',
     '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'
   ]) {
     const resp = await fetch(`${baseUrl}${rota}`);
@@ -141,15 +141,28 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
 
   const nuvemHtml = await readFile(join(raizFrontend, 'pages/nuvem.html'), 'utf8');
   assert.ok(nuvemHtml.includes('id="btn-conta-esqueci-link"'));
+  assert.ok(nuvemHtml.includes('id="painel-denuncia"'));
+  assert.ok(nuvemHtml.includes('id="denuncia-texto"'));
+  assert.ok(nuvemHtml.includes('id="btn-chat-denunciar"'));
 
   const botoesHtml = await readFile(join(raizFrontend, 'pages/botoes.html'), 'utf8');
   assert.ok(botoesHtml.includes('id="btn-comprar-ticket"'));
   assert.ok(botoesHtml.includes('data-ticket-saldo'));
   assert.ok(botoesHtml.includes('data-diff="humano"'));
+  assert.ok(botoesHtml.includes('id="btn-pause-denunciar"'));
+  assert.ok(botoesHtml.includes('id="modal-tutorial-completo"'));
   assert.match(motor, /PvpBotHumano/);
+  assert.match(motor, /PvpDenuncia/);
+  assert.match(motor, /Permitir que a IA interaja com minha conta/);
+  assert.match(motor, /PvpIaAcoesUi/);
+  assert.match(motor, /PvpProgressao/);
+
+  const hudFinalHtml = await readFile(join(raizFrontend, 'pages/hud.html'), 'utf8');
+  assert.ok(hudFinalHtml.includes('id="btn-fim-denunciar"'));
 
   const moedaHtml = await readFile(join(raizFrontend, 'pages/moeda.html'), 'utf8');
   assert.ok(moedaHtml.includes('data-ticket-saldo'));
+  assert.ok(moedaHtml.includes('id="btn-suporte-denunciar"'));
 
   const missoesJs = await readFile(join(raizFrontend, 'scripts/missoes.js'), 'utf8');
   assert.match(missoesJs, /tipo:\s*'reciclada'/);
@@ -158,6 +171,9 @@ test('contratos críticos do motor estável e HTML permanecem íntegros', async 
   assert.match(motor, /ticketDescontadoNaPartida/);
   assert.match(motor, /sem_ticket/);
   assert.match(motor, /verificarTicketOnline/);
+  assert.match(motor, /resumoPartida/);
+  assert.match(motor, /metricasPartida/);
+  assert.match(motor, /MissoesDinamicas/);
 
   const rootIndexPath = join(raizFrontend, '..', 'index.html');
   assert.ok(existsSync(rootIndexPath), 'index.html deve existir na raiz do repositório');

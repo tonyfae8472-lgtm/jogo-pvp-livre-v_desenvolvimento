@@ -35,6 +35,14 @@
 
       <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
 
+      <div class="ia-progress-banner hidden" id="iaProgressBanner" role="status" aria-live="polite">
+        <div class="ia-progress-info">
+          <span class="ia-spinner" aria-hidden="true"></span>
+          <span class="ia-progress-text" id="iaProgressText">Aguardando permissão...</span>
+        </div>
+        <button type="button" class="game-btn ia-btn-cancelar" id="btnCancelarAcaoIa">Cancelar</button>
+      </div>
+
       <footer class="chat-footer">
         <form class="input-form" id="chatForm" autocomplete="off">
           <input
@@ -61,6 +69,7 @@
   <script src="engine/motor-decisao.js"></script>
   <script src="services/base-conhecimento-supabase.js"></script>
   <script src="services/cotas-suporte.js"></script>
+  <script src="services/acoes-interface.js"></script>
   <script src="ui/interface-chat.js"></script>
 </body>
 </html>

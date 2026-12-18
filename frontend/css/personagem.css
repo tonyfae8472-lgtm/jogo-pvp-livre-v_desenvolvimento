@@ -87,3 +87,46 @@
 .loja-item.bloqueado canvas {
     filter: grayscale(0.7) brightness(0.65);
 }
+
+.loja-item.alugado {
+    border-color: rgba(110, 225, 255, 0.72);
+    background: linear-gradient(180deg, rgba(20, 48, 68, 0.94), rgba(10, 26, 38, 0.96));
+}
+
+.loja-item.alugado .loja-estado {
+    color: #9bf4ff;
+    border-color: rgba(110, 225, 255, 0.55);
+    background: rgba(20, 72, 98, 0.42);
+}
+
+.loja-acoes-extra {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 4px;
+    width: 100%;
+}
+
+.loja-btn-alugar {
+    min-width: 0;
+    margin: 0;
+    padding: 3px 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(110, 225, 255, 0.55);
+    background: rgba(18, 56, 78, 0.85);
+    color: #b7f4ff;
+    font-size: calc(var(--ui) * 0.68);
+    font-weight: 700;
+}
+
+.loja-btn-alugar:hover {
+    border-color: #9bf4ff;
+    background: rgba(26, 78, 108, 0.95);
+}
+
+.loja-sub-comprar {
+    font-size: calc(var(--ui) * 0.66);
+    color: #ffe08a;
+    margin-top: 2px;
+}

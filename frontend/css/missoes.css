@@ -190,6 +190,72 @@
     color: #9bf4ff;
 }
 
+.missoes-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: calc(var(--ui) * 0.55);
+    border-radius: 9px;
+    border: 1px solid rgba(255, 205, 105, 0.28);
+    background: rgba(255, 205, 105, 0.08);
+    font-size: calc(var(--ui) * 0.78);
+    font-weight: 700;
+    color: #ffe39b;
+}
+
+.missoes-secao-titulo {
+    font-size: calc(var(--ui) * 0.76);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9fb8d4;
+    text-align: left;
+    margin: 4px 0 2px;
+}
+
+.missao-tag-diaria {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.7em;
+    font-weight: 800;
+    color: #ffe08a;
+    background: rgba(110, 78, 22, 0.45);
+    border: 1px solid rgba(255, 205, 105, 0.42);
+    vertical-align: middle;
+}
+
+.missao-tag-reciclavel {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.7em;
+    font-weight: 800;
+    color: #9bf4ff;
+    background: rgba(22, 82, 112, 0.48);
+    border: 1px solid rgba(110, 225, 255, 0.45);
+    vertical-align: middle;
+}
+
+.missao-recompensa-dupla {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.missao-submeta {
+    margin-top: 4px;
+    font-size: calc(var(--ui) * 0.7);
+    color: #8b9bb0;
+}
+
 .missao-info {
     flex: 1 1 auto;
     min-width: 0;
@@ -282,4 +348,46 @@
     .missoes-rotulo {
         display: none;
     }
+}
+
+.missoes-bloqueio-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    padding: 22px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 205, 105, 0.42);
+    background: linear-gradient(180deg, rgba(24, 30, 42, 0.92), rgba(12, 16, 24, 0.96));
+}
+
+.missoes-bloqueio-card.hidden,
+.missoes-status-bar.hidden,
+.missoes-lista.hidden {
+    display: none !important;
+}
+
+.missoes-bloqueio-icone {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.missoes-bloqueio-card h3 {
+    margin: 0;
+    color: #ffe29a;
+    font-size: calc(var(--ui) * 1.08);
+}
+
+.missoes-bloqueio-card p {
+    margin: 0;
+    max-width: 440px;
+    color: #b7c4d4;
+    font-size: calc(var(--ui) * 0.84);
+    line-height: 1.45;
+}
+
+.btn-missoes.bloqueado {
+    border-color: rgba(255, 140, 115, 0.55);
+    color: #ffd3cb;
 }

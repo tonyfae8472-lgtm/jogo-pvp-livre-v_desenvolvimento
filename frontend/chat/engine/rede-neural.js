@@ -4,13 +4,27 @@
 // 7. NORMALIZAÇÃO + CORRETOR FUZZY + REDE NEURAL (MLP)
 // =========================================================================
 const MAPA_ERROS = {
-  oline: "online", onlaine: "online", onine: "online",
+  oline: "online", onlaine: "online", onine: "online", onlne: "online",
   mutiplayer: "multiplayer", multplayer: "multiplayer", multiplaier: "multiplayer", multiplay: "multiplayer",
-  inpossivel: "impossivel", imposivel: "impossivel", inposivel: "impossivel",
-  dificiu: "dificil", dificel: "dificil", faciu: "facil", fasil: "facil",
+  inpossivel: "impossivel", imposivel: "impossivel", inposivel: "impossivel", impossvel: "impossivel",
+  dificiu: "dificil", dificel: "dificil", faciu: "facil", fasil: "facil", mediun: "medio",
   convesa: "conversa", convesas: "conversas", cohencimento: "conhecimento",
-  laminacoin: "laminacoins", config: "configuracoes", configs: "configuracoes",
-  logim: "login", loguin: "login", neoral: "neural", inportante: "importante"
+  laminacoin: "laminacoins", laminascoin: "laminacoins", moedas: "laminacoins",
+  config: "configuracoes", configs: "configuracoes", configuracao: "configuracoes",
+  logim: "login", loguin: "login", neoral: "neural", inportante: "importante",
+  persoangem: "personagem", persongem: "personagem", personagen: "personagem",
+  ekipar: "equipar", ekipa: "equipa", iquipar: "equipar", iquipa: "equipa",
+  cobinacao: "combinacao", conbinacao: "combinacao", combinassao: "combinacao",
+  misoes: "missoes", misao: "missao", missaos: "missoes",
+  tiket: "ticket", tikets: "tickets", tiquete: "ticket", tiquetes: "tickets",
+  grafikos: "graficos", grafiko: "grafico", otimisa: "otimiza", otimise: "otimize",
+  aluguer: "alugar", alugueu: "aluguel", desblokeia: "desbloqueia", desbloquiar: "desbloquear",
+  rezgatar: "resgatar", volumi: "volume", espda: "espada", esucdo: "escudo",
+  guereiro: "guerreiro", sombriu: "sombrio", humanu: "humano",
+  denucia: "denuncia", denuciar: "denunciar", suport: "suporte",
+  permicao: "permissao", permisoes: "permissoes", climatico: "clima",
+  sombrs: "sombras", partikulas: "particulas", ranque: "ranking", rankin: "ranking",
+  agr: "agora", qnt: "quantos", qnts: "quantos", qntas: "quantas", pfv: "por favor"
 };
 
 function normalizarBasico(texto) {
@@ -93,10 +107,10 @@ class RedeNeuralSuporte {
       }
     }
     this.numFeatures = this.vocab.size;
-    this.hiddenSize = 58;
+    this.hiddenSize = 68;
     this.numClasses = this.intents.length;
     this.inicializarPesos();
-    this.treinar(130, 0.22);
+    this.treinar(95, 0.25);
   }
 
   vetorizar(texto) {
@@ -148,11 +162,18 @@ class RedeNeuralSuporte {
   }
 
   treinar(epocas, taxaInicial) {
-    const H = this.hiddenSize, C = this.numClasses, dH = new Float32Array(H), reg = 0.00035;
+    const H = this.hiddenSize, C = this.numClasses, dH = new Float32Array(H), reg = 0.0003;
+    const ordem = Array.from({ length: this.amostras.length }, (_, i) => i);
+    let seed = 98765;
     for (let ep = 0; ep < epocas; ep++) {
-      const lr = taxaInicial / (1 + ep * 0.015);
-      for (let a = 0; a < this.amostras.length; a++) {
-        const { indices, classe } = this.amostras[a];
+      const lr = taxaInicial / (1 + ep * 0.018);
+      for (let i = ordem.length - 1; i > 0; i--) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const j = seed % (i + 1);
+        const tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
+      }
+      for (let a = 0; a < ordem.length; a++) {
+        const { indices, classe } = this.amostras[ordem[a]];
         if (!indices.length) continue;
         const { h, probs, normFactor } = this.forward(indices);
         for (let j = 0; j < H; j++) dH[j] = 0;

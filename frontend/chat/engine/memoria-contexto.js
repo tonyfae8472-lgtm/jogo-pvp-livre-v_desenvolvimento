@@ -275,9 +275,10 @@ function verificarPerguntaIdentidade(norm) {
   return sobre && !pedeAcao;
 }
 
-function verificarReacaoCurta(norm, palavras) {
+function verificarReacaoCurta(norm, palavras, perguntaOriginal = "") {
+  if (perguntaOriginal && perguntaOriginal.includes("?")) return false;
   if (palavras.length > 5) return false;
-  if (/\b(como|qual|quais|onde|quando|quanto|quantos|porque|por que|quem|pode|consegue|tem|precisa|oi|ola|opa|bom|tarde|noite)\b/.test(norm)) return false;
+  if (/\b(como|qual|quais|onde|quando|quanto|quantos|quantas|porque|por que|quem|pode|consegue|tem|precisa|sou|estou|to|ta|eu|meu|minha|meus|minhas|tabela|ranking|placar|podio|primeiro|segundo|terceiro|top\s*(?:um|dois|tres|1|2|3|5|10|50)|bot|bots|loja|missao|missoes|oi|ola|opa|bom|tarde|noite)\b/.test(norm)) return false;
   return /\b(legal|maneiro|daora|dahora|top|massa|show|bacana|gostei|curti|amei|brabo|incrivel|perfeito|interessante|entendi|saquei|nice|demais|excelente|otimo|irado)\b/.test(norm);
 }
 

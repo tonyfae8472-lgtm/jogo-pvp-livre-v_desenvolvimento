@@ -245,12 +245,19 @@
             melhorSeqMedio: dados.melhorSeqMedio,
             vitoriasImpossivel: dados.vitoriasImpossivel,
             resgatadas: Object.assign({}, dados.resgatadas),
-            recicladas: normalizarRecicladas(dados.recicladas)
+            recicladas: normalizarRecicladas(dados.recicladas),
+            dinamicas: (window.MissoesDinamicas && typeof MissoesDinamicas.exportar === 'function')
+                ? MissoesDinamicas.exportar()
+                : null
         };
     }
 
     function contarResgatadas(){
-        return Object.keys(dados.resgatadas).filter(k => dados.resgatadas[k] === true).length;
+        const fixas = Object.keys(dados.resgatadas).filter(k => dados.resgatadas[k] === true).length;
+        const din = (window.MissoesDinamicas && typeof MissoesDinamicas.exportar === 'function')
+            ? (MissoesDinamicas.exportar().resgatesTotais || 0)
+            : 0;
+        return fixas + din;
     }
 
     function hidratar(novos){
@@ -270,7 +277,12 @@
         sincronizarRecicladasEmEstado(d, Date.now());
         dados = d;
         hidratando = true;
-        try{ salvar(); }finally{ hidratando = false; }
+        try{
+            if(novos.dinamicas && window.MissoesDinamicas && typeof MissoesDinamicas.hidratar === 'function'){
+                MissoesDinamicas.hidratar(novos.dinamicas);
+            }
+            salvar();
+        }finally{ hidratando = false; }
         renderizar();
         return exportar();
     }
@@ -283,12 +295,28 @@
         return !dados.resgatadas[m.id] && m.progresso(dados) >= m.meta;
     }
 
+    function estaDesbloqueado(){
+        return !(window.PvpProgressao && typeof PvpProgressao.missoesDesbloqueadas === 'function')
+            || PvpProgressao.missoesDesbloqueadas();
+    }
+
     function contarProntas(agora){
+        if(!estaDesbloqueado()) return 0;
         const t = agoraValido(agora);
-        return LISTA_MISSOES.filter(m => prontaParaResgate(m, t)).length;
+        const fixasProntas = LISTA_MISSOES.filter(m => prontaParaResgate(m, t)).length;
+        const dinProntas = (window.MissoesDinamicas && typeof MissoesDinamicas.contarProntas === 'function')
+            ? MissoesDinamicas.contarProntas(t)
+            : 0;
+        return fixasProntas + dinProntas;
     }
 
     function atualizarBadge(agora){
+        const btn = document.getElementById('btn-missoes');
+        const rotulo = btn && btn.querySelector ? btn.querySelector('.missoes-rotulo') : null;
+        const desbloq = estaDesbloqueado();
+        if(btn) btn.classList.toggle('bloqueado', !desbloq);
+        if(rotulo) rotulo.textContent = desbloq ? 'MISSÕES' : '🔒 MISSÕES';
+
         const badge = document.getElementById('missoes-badge');
         if(!badge) return;
         const n = contarProntas(agora);
@@ -323,15 +351,221 @@
         return resetou;
     }
 
+    function atualizarBarraStatusDinamica(t){
+        const streakEl = document.getElementById('missoes-streak-txt');
+        const resetEl = document.getElementById('missoes-reset-txt');
+        if(!window.MissoesDinamicas || typeof MissoesDinamicas.exportar !== 'function') return;
+        const est = MissoesDinamicas.exportar();
+        if(streakEl) streakEl.textContent = '🔥 Sequência atual: ' + (est.streakAtual || 0) + ' (Recorde: ' + (est.melhorStreak || 0) + ')';
+        if(resetEl){
+            const faltaMs = Math.max(0, (est.proximoResetDiario || (t + COOLDOWN_RECICLADA_MS)) - t);
+            resetEl.textContent = '⏱️ Reset diário em ' + MissoesDinamicas.formatarTempoRestante(faltaMs);
+        }
+    }
+
+    function criarRecompensaElemento(moedas, tickets){
+        const rec = document.createElement('div');
+        rec.className = 'missao-recompensa' + (tickets > 0 && moedas === 0 ? ' tickets' : '') + (tickets > 0 && moedas > 0 ? ' missao-recompensa-dupla' : '');
+        if(moedas > 0){
+            const wrapM = document.createElement('span');
+            wrapM.style.display = 'inline-flex';
+            wrapM.style.alignItems = 'center';
+            wrapM.style.gap = '0.28em';
+            const coin = document.createElement('span');
+            coin.className = 'lamina-coin pequena';
+            coin.setAttribute('aria-hidden', 'true');
+            wrapM.appendChild(coin);
+            wrapM.appendChild(document.createTextNode(' +' + moedas));
+            rec.appendChild(wrapM);
+        }
+        if(tickets > 0){
+            const wrapT = document.createElement('span');
+            wrapT.style.display = 'inline-flex';
+            wrapT.style.alignItems = 'center';
+            wrapT.style.gap = '0.24em';
+            wrapT.style.color = '#9bf4ff';
+            const tkIcon = document.createElement('span');
+            tkIcon.className = 'missao-ticket-icone';
+            tkIcon.setAttribute('aria-hidden', 'true');
+            tkIcon.textContent = '🎟️';
+            wrapT.appendChild(tkIcon);
+            wrapT.appendChild(document.createTextNode(' +' + tickets));
+            rec.appendChild(wrapT);
+        }
+        return rec;
+    }
+
+    async function resgatarDinamica(id, btn){
+        if(!window.MissoesDinamicas || typeof MissoesDinamicas.resgatar !== 'function') return { ok: false };
+        if(btn){
+            btn.disabled = true;
+            btn.textContent = 'RESGATANDO...';
+        }
+        const res = await MissoesDinamicas.resgatar(id, {
+            montarEstadoNuvem: dinSnap => {
+                const full = exportar();
+                full.dinamicas = dinSnap;
+                return full;
+            }
+        });
+        renderizar();
+        if(!res || !res.ok){
+            if(typeof toast === 'function') toast((res && res.erro) || 'Não foi possível resgatar a missão.');
+            return res;
+        }
+        if(!res.validadoSupabase) notificarAlteracao();
+        if(typeof toast === 'function'){
+            const partes = [];
+            if(res.moedas > 0) partes.push('+' + res.moedas + ' LâminaCoins');
+            if(res.tickets > 0) partes.push('+' + res.tickets + ' Tickets');
+            toast('Missão "' + res.missaoResgatada.titulo + '" resgatada: ' + partes.join(' e ') + '!');
+        }
+        return res;
+    }
+
+    function renderizarDinamicasNoContainer(lista, t){
+        if(!window.MissoesDinamicas || typeof MissoesDinamicas.listarAtivas !== 'function') return;
+        const est = MissoesDinamicas.exportar();
+        const ativas = MissoesDinamicas.listarAtivas(t);
+        if(!ativas.length) return;
+
+        const secDin = document.createElement('div');
+        secDin.className = 'missoes-secao-titulo';
+        secDin.textContent = 'Missões Dinâmicas (Diárias 24h & Recicláveis)';
+        lista.appendChild(secDin);
+
+        ativas.forEach(m => {
+            const atual = Math.min(m.meta, m.progresso || 0);
+            const pct = Math.round((atual / Math.max(1, m.meta)) * 100);
+            const resgatada = !!m.resgatada;
+            const pronta = !resgatada && atual >= m.meta;
+            const ehReciclavel = m.ciclo === 'reciclavel' || m.ciclo === 'reciclavel_24h';
+
+            const card = document.createElement('div');
+            card.className = 'missao-card'
+                + (ehReciclavel ? ' reciclada' : '')
+                + (resgatada ? ' resgatada' : (pronta ? ' pronta' : ''));
+
+            const info = document.createElement('div');
+            info.className = 'missao-info';
+
+            const tit = document.createElement('div');
+            tit.className = 'missao-titulo';
+            tit.textContent = m.titulo + ' ';
+            const tag = document.createElement('span');
+            if(m.ciclo === 'reciclavel_24h'){
+                tag.className = 'missao-tag-reciclavel';
+                tag.textContent = '♻️ RECICLÁVEL (24h)';
+            } else if(ehReciclavel){
+                tag.className = 'missao-tag-reciclavel';
+                tag.textContent = '♻️ RECICLÁVEL';
+            } else {
+                tag.className = 'missao-tag-diaria';
+                tag.textContent = '📅 DIÁRIA 24h';
+            }
+            tit.appendChild(tag);
+
+            const desc = document.createElement('div');
+            desc.className = 'missao-desc';
+            desc.textContent = m.descricao;
+
+            const barraWrap = document.createElement('div');
+            barraWrap.className = 'missao-barra-wrap';
+            const barra = document.createElement('div');
+            barra.className = 'missao-barra';
+            const fill = document.createElement('div');
+            fill.className = 'missao-barra-fill';
+            fill.style.width = pct + '%';
+            barra.appendChild(fill);
+            const prog = document.createElement('span');
+            prog.className = 'missao-prog';
+            prog.textContent = atual + '/' + m.meta;
+            barraWrap.appendChild(barra);
+            barraWrap.appendChild(prog);
+
+            const subMeta = document.createElement('div');
+            subMeta.className = 'missao-submeta';
+            if(ehReciclavel){
+                subMeta.textContent = 'Substituída automaticamente por outra ao resgatar.';
+            } else {
+                const faltaMs = Math.max(0, (est.proximoResetDiario || (t + COOLDOWN_RECICLADA_MS)) - t);
+                subMeta.textContent = 'Reset diário em ' + MissoesDinamicas.formatarTempoRestante(faltaMs);
+            }
+
+            info.appendChild(tit);
+            info.appendChild(desc);
+            info.appendChild(barraWrap);
+            info.appendChild(subMeta);
+
+            const acoes = document.createElement('div');
+            acoes.className = 'missao-acoes';
+            acoes.appendChild(criarRecompensaElemento(m.recompensaMoedas || 0, m.recompensaTickets || 0));
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-resgatar-missao' + (pronta ? ' disponivel' : '');
+            if(resgatada){
+                btn.textContent = '✔️ RESGATADA';
+                btn.disabled = true;
+            } else if(pronta){
+                btn.textContent = 'RESGATAR';
+                btn.addEventListener('click', () => resgatarDinamica(m.id, btn));
+            } else {
+                btn.textContent = 'EM ANDAMENTO';
+                btn.disabled = true;
+            }
+            acoes.appendChild(btn);
+
+            card.appendChild(info);
+            card.appendChild(acoes);
+            lista.appendChild(card);
+        });
+
+        const secFixa = document.createElement('div');
+        secFixa.className = 'missoes-secao-titulo';
+        secFixa.textContent = 'Desafios Fixos da Arena';
+        lista.appendChild(secFixa);
+    }
+
     function renderizar(agora){
         const t = agoraValido(agora);
-        sincronizarRecicladas(t, false);
+        const bloqueioCard = document.getElementById('missoes-bloqueio-card');
+        const statusBar = document.getElementById('missoes-status-bar');
+        const precoEl = document.getElementById('missoes-bloqueio-preco');
         const lista = document.getElementById('missoes-lista');
+        const desbloqueado = estaDesbloqueado();
+
+        if(precoEl && window.CONFIG_ECONOMIA && CONFIG_ECONOMIA.recursos && CONFIG_ECONOMIA.recursos.missoes){
+            precoEl.textContent = String(CONFIG_ECONOMIA.recursos.missoes.compra);
+        }
+
+        if(!desbloqueado){
+            if(bloqueioCard) bloqueioCard.classList.remove('hidden');
+            if(statusBar) statusBar.classList.add('hidden');
+            if(lista){
+                lista.classList.add('hidden');
+                lista.textContent = '';
+            }
+            atualizarBadge(t);
+            return;
+        }
+
+        if(bloqueioCard) bloqueioCard.classList.add('hidden');
+        if(statusBar) statusBar.classList.remove('hidden');
+        if(lista) lista.classList.remove('hidden');
+
+        sincronizarRecicladas(t, false);
+        if(window.MissoesDinamicas && typeof MissoesDinamicas.verificarReset === 'function'){
+            MissoesDinamicas.verificarReset(t);
+        }
+        atualizarBarraStatusDinamica(t);
         if(!lista){
             atualizarBadge(t);
             return;
         }
         lista.textContent = '';
+
+        renderizarDinamicasNoContainer(lista, t);
 
         LISTA_MISSOES.forEach(m => {
             const reciclada = ehReciclada(m);
@@ -438,6 +672,7 @@
     }
 
     function resgatar(id, agora){
+        if(!estaDesbloqueado()) return false;
         const t = agoraValido(agora);
         sincronizarRecicladas(t, false);
         const m = LISTA_MISSOES.find(x => x.id === id);
@@ -473,9 +708,18 @@
 
     function registrarPartida(info, agora){
         if(!info || typeof info !== 'object') return;
+        if(!estaDesbloqueado()) return;
         const t = agoraValido(agora);
         const resetou = sincronizarRecicladas(t, false);
-        const { venceu, modo, dificuldade, skin, espada, escudo } = info;
+        if(window.MissoesDinamicas && typeof MissoesDinamicas.registrarPartida === 'function'){
+            MissoesDinamicas.registrarPartida(info, t);
+        }
+        const { venceu, modo } = info;
+        const diffMap = { facil: 'fácil', medio: 'médio', dificil: 'difícil', impossivel: 'impossível' };
+        const dificuldade = diffMap[info.dificuldade] || info.dificuldade;
+        const skin = info.skin;
+        const espada = info.espada || info.espadaId;
+        const escudo = info.escudo || info.escudoId;
 
         if(!venceu){
             if(modo === 'bot' && dificuldade === 'médio' && dados.melhorSeqMedio < 10){
@@ -569,6 +813,9 @@
         limparIntervaloReciclada();
         try{ localStorage.removeItem(CHAVE_MISSOES); }catch(err){}
         dados = estadoPadrao();
+        if(window.MissoesDinamicas && typeof MissoesDinamicas.resetar === 'function'){
+            MissoesDinamicas.resetar();
+        }
         renderizar();
     }
 
@@ -576,8 +823,22 @@
         const btn = document.getElementById('btn-missoes');
         const fecharBtn = document.getElementById('btn-fechar-missoes');
         const painel = document.getElementById('painel-missoes');
+        const btnDesbloquear = document.getElementById('btn-desbloquear-missoes');
         if(btn) btn.addEventListener('click', abrir);
         if(fecharBtn) fecharBtn.addEventListener('click', fechar);
+        if(btnDesbloquear){
+            btnDesbloquear.addEventListener('click', () => {
+                if(!window.PvpProgressao) return;
+                const r = PvpProgressao.comprarMissoes();
+                if(r && r.ok){
+                    renderizar();
+                    if(typeof toast === 'function') toast('Missões da Arena desbloqueadas permanentemente!');
+                } else {
+                    const falta = (r && r.falta) || 0;
+                    if(typeof toast === 'function') toast('Faltam ' + falta + ' LâminaCoins para desbloquear as Missões da Arena.');
+                }
+            });
+        }
         if(painel){
             painel.addEventListener('click', ev => {
                 if(ev.target === painel) fechar();
@@ -591,6 +852,7 @@
         LISTA_MISSOES,
         registrarPartida,
         resgatar,
+        resgatarDinamica,
         abrir,
         fechar,
         mostrar,
