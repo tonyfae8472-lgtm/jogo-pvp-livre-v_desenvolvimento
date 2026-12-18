@@ -110,9 +110,23 @@
     return headers;
   }
 
+  function suportaCompletoLocal() {
+    try {
+      const bruto = localStorage.getItem('pvp_livre_progressao_v1');
+      if (!bruto) return false;
+      const parsed = JSON.parse(bruto);
+      return Boolean(parsed && parsed.suporteCompletoDesbloqueado);
+    } catch (_err) {
+      return false;
+    }
+  }
+
   function normalizarCota(dados, fonte) {
-    const limiteDia = Number(dados.limiteDia ?? dados.limite_dia ?? 10000);
-    const limiteSemana = Number(dados.limiteSemana ?? dados.limite_semana ?? 100000);
+    const completo = suportaCompletoLocal();
+    const fallbackDia = completo ? 10000 : 100;
+    const fallbackSem = completo ? 100000 : 1000;
+    const limiteDia = Number(dados.limiteDia ?? dados.limite_dia ?? fallbackDia);
+    const limiteSemana = Number(dados.limiteSemana ?? dados.limite_semana ?? fallbackSem);
     const tokensDia = Number(dados.tokensDia ?? dados.tokens_dia ?? 0);
     const tokensSemana = Number(dados.tokensSemana ?? dados.tokens_semana ?? 0);
     const bloqueado = Boolean(
@@ -141,6 +155,7 @@
   }
 
   function respostaSemConexao(erro) {
+    const completo = suportaCompletoLocal();
     return {
       ok: false,
       offline: true,
@@ -150,8 +165,8 @@
       tokensGastos: 0,
       tokensDia: 0,
       tokensSemana: 0,
-      limiteDia: 10000,
-      limiteSemana: 100000,
+      limiteDia: completo ? 10000 : 100,
+      limiteSemana: completo ? 100000 : 1000,
       restanteDia: 0,
       restanteSemana: 0,
       diaReferencia: null,
@@ -272,6 +287,8 @@
   }
 
   window.PvpSuporteCotas = {
+    LIMITE_DIARIO_BASICO: 100,
+    LIMITE_SEMANAL_BASICO: 1000,
     LIMITE_DIARIO: 10000,
     LIMITE_SEMANAL: 100000,
     calcularTokensLocal,

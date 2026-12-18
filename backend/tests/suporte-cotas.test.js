@@ -7,6 +7,7 @@ import { supabase } from '../src/lib/supabase.js';
 const servidor = criarServidor();
 let baseUrl = '';
 const chavesCriadas = [];
+const perfisCriados = [];
 const sufixo = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
 
 function registrarChave(firebaseUid) {
@@ -15,11 +16,38 @@ function registrarChave(firebaseUid) {
   return chave;
 }
 
-async function limparCotasTeste() {
-  if (!chavesCriadas.length) return;
-  await prisma.suporteIaCota.deleteMany({
-    where: { chaveJogador: { in: chavesCriadas } }
+async function criarPerfilCompletoTeste() {
+  const uid = `fb_comp_${sufixo}_${perfisCriados.length}`;
+  const ident = `sup_t_${Date.now().toString(36).slice(-6)}_${perfisCriados.length}`.slice(0, 20);
+  const perfil = await prisma.perfil.create({
+    data: {
+      firebaseUid: uid,
+      identificador: ident,
+      nome: 'Teste Suporte',
+      progressaoEconomia: {
+        create: {
+          suporteCompletoDesbloqueado: true
+        }
+      }
+    }
   });
+  perfisCriados.push(perfil.id);
+  chavesCriadas.push(`uid:${uid}`, `supa:${perfil.id}`);
+  return { perfil, firebaseUid: uid };
+}
+
+async function limparCotasTeste() {
+  if (chavesCriadas.length) {
+    await prisma.suporteIaCota.deleteMany({
+      where: { chaveJogador: { in: chavesCriadas } }
+    });
+  }
+  if (perfisCriados.length) {
+    await prisma.perfil.deleteMany({
+      where: { id: { in: perfisCriados } }
+    });
+    perfisCriados.length = 0;
+  }
 }
 
 before(async () => {
@@ -43,7 +71,7 @@ after(async () => {
   });
 });
 
-test('cota inicial é 10.000/dia e 100.000/semana e registra consumo no Supabase', async () => {
+test('cota inicial sem Suporte Completo (Básico) é 100/dia e 1.000/semana e registra consumo no Supabase', async () => {
   const fb = `fb_init_${sufixo}`;
   const chave = registrarChave(fb);
   const deviceId = `dev_init_${sufixo}`;
@@ -52,10 +80,10 @@ test('cota inicial é 10.000/dia e 100.000/semana e registra consumo no Supabase
   assert.equal(respInicial.status, 200);
   const cotaInicial = await respInicial.json();
   assert.equal(cotaInicial.permitido, true);
-  assert.equal(cotaInicial.limiteDia, 10000);
-  assert.equal(cotaInicial.limiteSemana, 100000);
-  assert.equal(cotaInicial.restanteDia, 10000);
-  assert.equal(cotaInicial.restanteSemana, 100000);
+  assert.equal(cotaInicial.limiteDia, 100);
+  assert.equal(cotaInicial.limiteSemana, 1000);
+  assert.equal(cotaInicial.restanteDia, 100);
+  assert.equal(cotaInicial.restanteSemana, 1000);
 
   const respConsumir = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
@@ -63,13 +91,15 @@ test('cota inicial é 10.000/dia e 100.000/semana e registra consumo no Supabase
     body: JSON.stringify({
       firebaseUid: fb,
       deviceId,
-      pergunta: 'Quais os preços das espadas na loja?',
-      resposta: 'A Espada Ninja custa 25 LâminaCoins e a Cyber Espada custa 30.'
+      pergunta: 'Como atacar?',
+      resposta: 'Use a tecla J ou clique na arena.'
     })
   });
   assert.equal(respConsumir.status, 200);
   const consumo = await respConsumir.json();
   assert.equal(consumo.permitido, true);
+  assert.equal(consumo.limiteDia, 100);
+  assert.equal(consumo.limiteSemana, 1000);
   assert.ok(consumo.tokensGastos >= 12);
   assert.equal(consumo.tokensDia, consumo.tokensGastos);
   assert.equal(consumo.tokensSemana, consumo.tokensGastos);
@@ -83,14 +113,14 @@ test('cota inicial é 10.000/dia e 100.000/semana e registra consumo no Supabase
   assert.equal(registro.logs.length, 1);
 });
 
-test('bloqueia ao atingir 10.000 tokens diários e impede burla por troca de conta no mesmo dispositivo/IP', async () => {
+test('bloqueia ao atingir 100 tokens diários no Básico e impede burla por troca de conta no mesmo dispositivo/IP', async () => {
   const fb1 = `fb_dia_${sufixo}`;
   const fb2 = `fb_dia_alt_${sufixo}`;
   const chave1 = registrarChave(fb1);
   registrarChave(fb2);
   const deviceId = `dev_dia_${sufixo}`;
 
-  const respostaLonga = 'R'.repeat(39990);
+  const respostaLonga = 'R'.repeat(500);
   const r1 = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -103,7 +133,7 @@ test('bloqueia ao atingir 10.000 tokens diários e impede burla por troca de con
   });
   assert.equal(r1.status, 200);
   const d1 = await r1.json();
-  assert.equal(d1.tokensDia, 10000);
+  assert.equal(d1.tokensDia, 100);
 
   const rBloq = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
@@ -138,26 +168,30 @@ test('bloqueia ao atingir 10.000 tokens diários e impede burla por troca de con
 
   const reg = await prisma.suporteIaCota.findUnique({ where: { chaveJogador: chave1 } });
   assert.ok(reg);
-  assert.equal(reg.tokensDia, 10000);
+  assert.equal(reg.tokensDia, 100);
 });
 
-test('limite semanal de 100.000 bloqueia antes de 7 dias e restaura 10.000/100.000 após 7 dias completos', async () => {
-  const fb = `fb_sem_${sufixo}`;
-  const chave = registrarChave(fb);
+test('Suporte Completo desbloqueado libera 10.000/dia e 100.000/semana com reset após 7 dias completos', async () => {
+  const { perfil, firebaseUid: fb } = await criarPerfilCompletoTeste();
+  const chave = `uid:${fb}`;
   const deviceId = `dev_sem_${sufixo}`;
 
-  // Cria o registro inicial via API
+  // Cria o registro inicial via API com userId do perfil completo
   const rInit = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       firebaseUid: fb,
+      userId: perfil.id,
       deviceId,
       pergunta: 'Primeira pergunta da semana',
-      resposta: 'Resposta inicial'
+      resposta: 'Resposta inicial completa'
     })
   });
   assert.equal(rInit.status, 200);
+  const dInit = await rInit.json();
+  assert.equal(dInit.limiteDia, 10000);
+  assert.equal(dInit.limiteSemana, 100000);
 
   // Simula que o jogador bateu 100.000 tokens no 2º dia e agora virou para o 3º dia (dia_referencia = hoje - 1, semana_inicio = hoje - 2)
   await prisma.$executeRaw`
@@ -170,7 +204,7 @@ test('limite semanal de 100.000 bloqueia antes de 7 dias e restaura 10.000/100.0
   `;
 
   // Mesmo no novo dia, continua bloqueado porque 100.000 já foi batido e os 7 dias não fecharam
-  const rAntes7Dias = await fetch(`${baseUrl}/api/suporte/cota?firebaseUid=${fb}&deviceId=${deviceId}`);
+  const rAntes7Dias = await fetch(`${baseUrl}/api/suporte/cota?firebaseUid=${fb}&userId=${perfil.id}&deviceId=${deviceId}`);
   assert.equal(rAntes7Dias.status, 200);
   const cAntes = await rAntes7Dias.json();
   assert.equal(cAntes.bloqueado, true);
@@ -183,6 +217,7 @@ test('limite semanal de 100.000 bloqueia antes de 7 dias e restaura 10.000/100.0
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       firebaseUid: fb,
+      userId: perfil.id,
       deviceId,
       pergunta: 'Tentando antes de completar 7 dias',
       resposta: 'Bloqueado'
@@ -199,7 +234,7 @@ test('limite semanal de 100.000 bloqueia antes de 7 dias e restaura 10.000/100.0
     where chave_jogador = ${chave}
   `;
 
-  const rDepois7Dias = await fetch(`${baseUrl}/api/suporte/cota?firebaseUid=${fb}&deviceId=${deviceId}`);
+  const rDepois7Dias = await fetch(`${baseUrl}/api/suporte/cota?firebaseUid=${fb}&userId=${perfil.id}&deviceId=${deviceId}`);
   assert.equal(rDepois7Dias.status, 200);
   const cDepois = await rDepois7Dias.json();
   assert.equal(cDepois.permitido, true);
@@ -212,6 +247,7 @@ test('limite semanal de 100.000 bloqueia antes de 7 dias e restaura 10.000/100.0
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       firebaseUid: fb,
+      userId: perfil.id,
       deviceId,
       pergunta: 'Pergunta na nova semana',
       resposta: 'Restaurado com sucesso'
