@@ -2,6 +2,7 @@
         <div class="player-info">
             <div id="name-p1" class="nome-jog" style="color:#7ec2ff">Você</div>
             <div class="bar-container"><div id="hp-p1" class="hp-bar"></div></div>
+            <div id="p1-absorcao" class="absorcao-badge hidden">🛡️ +0</div>
             <div class="slots">
                 <div id="p1-s1" class="slot active">⚔️</div>
                 <div id="p1-s2" class="slot">🛡️</div>
@@ -10,11 +11,49 @@
         <div class="player-info" style="text-align:right">
             <div id="name-p2" class="nome-jog" style="color:#ff8a7a">Oponente</div>
             <div class="bar-container"><div id="hp-p2" class="hp-bar" style="float:right"></div></div>
+            <div id="p2-absorcao" class="absorcao-badge hidden">🛡️ +0</div>
             <div class="slots" style="justify-content:flex-end">
                 <div id="p2-s1" class="slot active">⚔️</div>
                 <div id="p2-s2" class="slot">🛡️</div>
             </div>
         </div>
+    </div>
+    <div id="reliquias-hud" class="reliquias-hud hidden" role="toolbar" aria-label="Relíquias Especiais">
+        <button id="relic-hud-0" class="relic-hud-slot hidden" type="button" data-relic-slot="0" aria-label="Relíquia 1">
+            <canvas id="relic-hud-cv-0" width="96" height="96" aria-hidden="true"></canvas>
+            <span class="relic-hud-cd-sweep" aria-hidden="true"></span>
+            <span class="relic-hud-ativa-anel" aria-hidden="true"></span>
+            <span class="relic-hud-cd-txt" aria-hidden="true"></span>
+            <span id="relic-hud-key-0" class="relic-hud-key">1</span>
+        </button>
+        <button id="relic-hud-1" class="relic-hud-slot hidden" type="button" data-relic-slot="1" aria-label="Relíquia 2">
+            <canvas id="relic-hud-cv-1" width="96" height="96" aria-hidden="true"></canvas>
+            <span class="relic-hud-cd-sweep" aria-hidden="true"></span>
+            <span class="relic-hud-ativa-anel" aria-hidden="true"></span>
+            <span class="relic-hud-cd-txt" aria-hidden="true"></span>
+            <span id="relic-hud-key-1" class="relic-hud-key">2</span>
+        </button>
+        <button id="relic-hud-2" class="relic-hud-slot hidden" type="button" data-relic-slot="2" aria-label="Relíquia 3">
+            <canvas id="relic-hud-cv-2" width="96" height="96" aria-hidden="true"></canvas>
+            <span class="relic-hud-cd-sweep" aria-hidden="true"></span>
+            <span class="relic-hud-ativa-anel" aria-hidden="true"></span>
+            <span class="relic-hud-cd-txt" aria-hidden="true"></span>
+            <span id="relic-hud-key-2" class="relic-hud-key">3</span>
+        </button>
+        <button id="relic-hud-3" class="relic-hud-slot hidden" type="button" data-relic-slot="3" aria-label="Relíquia 4">
+            <canvas id="relic-hud-cv-3" width="96" height="96" aria-hidden="true"></canvas>
+            <span class="relic-hud-cd-sweep" aria-hidden="true"></span>
+            <span class="relic-hud-ativa-anel" aria-hidden="true"></span>
+            <span class="relic-hud-cd-txt" aria-hidden="true"></span>
+            <span id="relic-hud-key-3" class="relic-hud-key">4</span>
+        </button>
+        <button id="relic-hud-4" class="relic-hud-slot hidden" type="button" data-relic-slot="4" aria-label="Relíquia 5">
+            <canvas id="relic-hud-cv-4" width="96" height="96" aria-hidden="true"></canvas>
+            <span class="relic-hud-cd-sweep" aria-hidden="true"></span>
+            <span class="relic-hud-ativa-anel" aria-hidden="true"></span>
+            <span class="relic-hud-cd-txt" aria-hidden="true"></span>
+            <span id="relic-hud-key-4" class="relic-hud-key">5</span>
+        </button>
     </div>
     <div id="combo-hud" class="combo-hud hidden" aria-live="polite">
         <span id="combo-flash-bg" class="combo-flash-bg" aria-hidden="true"></span>

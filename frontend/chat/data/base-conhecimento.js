@@ -117,30 +117,30 @@ const BASE = {
   resumo_jogo: {
     titulo: "Resumo do Jogo",
     resumos: [
-      "**PVP Livre (Arena de Duelo 2D)** é um jogo **gratuito** criado por **Tony** desde **2025**, adaptado para **PC e celular** (navegador ou PWA instalável). Enfrente o **Robô** offline (**Fácil**, **Médio**, **Difícil**, **Impossível**) ou jogue **Online** usando **Tickets** (`1` por partida, `10` LâminaCoins cada ou `+10` na **Missão Reciclada** de **24h**), com **Espada** (`8`), **Escudo** (`2` + proteção total), **Loja** (`315` moedas), **7 Missões + Reciclada**, **Ranking Global**, **Amigos & Chat**, **Suporte 24h por IA**, **Conta & Nuvem** (Google/e-mail) e tela final de **10s** com botão **Pular** após 3s.",
-      "Em resumo, **PVP Livre** é uma arena de combate 2D gratuita para PC e celular criada por **Tony**. Tem **Robô** offline (4 níveis), **Multiplayer Online** (salas de 4 caracteres com sistema de **Tickets**), **Loja** combinável (`315` LâminaCoins), **7 Missões permanentes + Missão Reciclada (24h, +10 Tickets)**, **Ranking Global**, **Amigos & Chat**, **Conta & Nuvem** (Google/e-mail + *Esqueci minha senha*), **Suporte 24h** (`10.000` tokens/dia) e **Resgate de Código**."
+      "**PVP Livre (Arena de Duelo 2D)** é um jogo **gratuito** criado por **Tony** desde **2025**, adaptado para **PC e celular** (navegador ou PWA instalável). Enfrente 5 bots (**Fácil**, **Médio**, **Difícil**, **Impossível** em escada linear + **Bot Humano** gratuito e adaptativo) ou jogue **Online** (Código 4 dígitos, **Aleatório Global**, **Sala Rádio por Número**, **Desafio no Ranking** e Amigos) usando **Tickets** (`10` LâminaCoins), com **Golpes Finais**, **Combos**, **Câmera Dinâmica**, **Loja** com aluguel 24h, **Missões Dinâmicas**, **Replays Locais** e **Suporte 24h com IA**.",
+      "Em resumo, **PVP Livre** é uma arena de combate 2D gratuita para PC e celular criada por **Tony**. Tem **Bots** offline (incluindo o **Bot Humano** adaptativo grátis), **5 jeitos de jogar Online** com sistema de **Tickets** e **Revanche**, **Câmera Dinâmica**, **Golpe Final (`-999`)**, **Loja** combinável com **aluguel 24h**, **Missões Dinâmicas** (10 modelos), **Ranking Global**, **Replays Locais**, **Denúncia** e **Suporte 24h por IA**."
     ],
     detalhados: [
       "**Resumo Completo — PVP Livre (Arena de Duelo 2D)**\n" +
-      "• **Origem e Acesso:** criado por **Tony** desde **2025**, gratuito, adaptado para **PC e celular** (navegador ou PWA instalável), sem login obrigatório para jogar offline.\n" +
-      "• **Combate:** `A`/`D` andam, `ESPAÇO` pula, mouse/`J` ataca, `Q` troca espada/escudo, `ESC` pausa (no celular há controles touch `◀`/`▶`, `▲`, `🔄`, toque na arena/`⚔️` e editor de layout). **Espada = 8 de dano**; **Escudo = 2 de dano** e bloqueio total equipado.\n" +
-      "• **Modos e Tickets:** **Jogar com o Robô** (**Fácil `+4`**, **Médio `+6`**, **Difícil `+8`**, **Impossível `+10`**) e **Jogar Online** (código de **4 caracteres**; **cada jogador usa 1 Ticket**, que custa **10 LâminaCoins** e só é descontado quando a partida começa).\n" +
-      "• **Missões, Loja e Suporte 24h:** **Loja** (**315 LâminaCoins**), **7 Missões** (`+250` moedas) + **Missão Reciclada** (vencer 1 Online = **+10 Tickets**, restaura em **24h**), **Ranking Global**, **Amigos & Chat**, **Conta & Nuvem** (Google, e-mail/senha, *Esqueci minha senha*), **Suporte 24h** (`10.000`/dia, `100.000`/semana), tela final de **10s** (**Pular** após 3s) e **Resgate de Código**."
+      "• **Origem e Acesso:** criado por **Tony** desde **2025**, **100% gratuito** (sem pay-to-win), adaptado para **PC e celular** (navegador ou PWA instalável), sem login obrigatório para jogar offline.\n" +
+      "• **Combate e VFX:** `A`/`D` andam, `ESPAÇO` pula, mouse/`J` ataca, `Q` troca espada/escudo, `ESC` pausa (touch editável no celular). **Espada = 8**; **Escudo = 2** com **100% de bloqueio** (`BLOQUEOU!`), **Câmera Dinâmica 60Hz**, **Camera Shake**, contador de combos (**COMBO! / BRUTAL! / FINALIZADOR!**) e **Golpe Final** com freeze frame, câmera lenta e `-999`.\n" +
+      "• **Bots e Escada:** **Bot Fácil** grátis + **Médio**, **Difícil** e **Impossível** em escada linear (compra ou aluguel 24h) + **Bot Humano** adaptativo gratuito.\n" +
+      "• **Online (5 jeitos) e Pós-Partida:** libera ao vencer todos os 4 bots da escada. Aceita **Código de 4 caracteres**, **Convite de Amigos**, **Aleatório Global**, **Sala por Número (Rádio)** e **Desafio Aberto no Ranking**, usando **1 Ticket** (`10 🪙`), tela final de **10s** (**Pular** após 3s) e **Revanche**.\n" +
+      "• **Economia, Replays e Suporte:** **Loja** (`315 🪙` ou aluguel 24h), **Missões da Arena** (fixas + **10 modelos dinâmicos** + **Missão Reciclada `+10 Tickets`**), **Replays 100% Locais**, **🚩 Denunciar** e **Suporte 24h** com interação real mediante permissões granulares."
     ]
   },
   detalhado_jogo: {
     titulo: "Descrição Detalhada",
     resumos: [
-      "**PVP Livre (Arena de Duelo 2D)** é um jogo gratuito para PC e celular criado por Tony desde 2025 com arena 2D de Espada e Escudo, 4 bots offline, Online por código de 4 caracteres com sistema de Tickets (10 LâminaCoins / Missão Reciclada de 24h), Loja combinável (315 LâminaCoins), 7 Missões, Ranking Global, Amigos & Chat, Conta & Nuvem (Google/e-mail/Esqueci senha), Suporte 24h e tela final de 10s com botão Pular após 3s."
+      "**PVP Livre (Arena de Duelo 2D)** é um duelo 2D gratuito criado por Tony com Câmera Dinâmica 60Hz, combos, Golpe Final cinematográfico, 4 bots em escada linear + Bot Humano gratuito, 5 modos Online com Tickets e Revanche, Loja combinável com aluguel 24h, Missões Dinâmicas (10 modelos), Ranking Global, Amigos & Chat, Replays Locais, Denúncia e Suporte 24h interativo."
     ],
     detalhados: [
       "**Guia Detalhado — PVP Livre (Arena de Duelo 2D)**\n\n" +
-      "1. **Origem e Acesso:** criado por **Tony** desde **2025**. É **gratuito**, adaptado para **PC e celular** (retrato, paisagem, tela cheia e controles touch editáveis) e **não exige login completo** offline.\n" +
-      "2. **Aba Inicial e Arena:** menu com arena desfocada, visor de **LâminaCoin + 🎟️ Tickets** no topo esquerdo, botão **💬 Suporte 24h** logo abaixo (`10.000` tokens/dia e `100.000`/semana) e **MISSÕES** no topo direito. Na arena: **100 HP** por lutador, climas dinâmicos, botão de pausa (`||`) e tela final de **10s** (3s bloqueados contra clique acidental + botão **Pular**).\n" +
-      "3. **Combate e Modos:** `A`/`D`, `ESPAÇO`, mouse/`J`, `Q` e `ESC` (ou touch no celular). **Espada = 8**; **Escudo = 2** sem dano equipado. Jogue contra o **Robô** (**Fácil `+4`**, **Médio `+6`**, **Difícil `+8`**, **Impossível `+10`**) ou **Online** com código de **4 caracteres** (**1 Ticket** por jogador, descontado somente ao iniciar).\n" +
-      "4. **Loja e Missões:** combine **Personagem**, **Espada** e **Escudo** (**315 LâminaCoins** no total). As **7 Missões permanentes** dão **250 LâminaCoins** e a **Missão Reciclada (Vitória Online)** dá **+10 Tickets** com recarga individual de **24 horas**.\n" +
-      "5. **Conta, Ranking e Social:** **CONTA & NUVEM** (login Google ou e-mail/senha, *Esqueci minha senha*, verificação de idade `<16`, foto e backup automático no Supabase), **RANKING GLOBAL** (7 requisitos subindo juntos) e **AMIGOS & CHAT** (`@identificador`, convite de sala com checagem de Ticket e texto simples até 300 caracteres).\n" +
-      "6. **Configurações e Códigos:** abas **Gráficos**, **Controles** (inclui editor touch no celular), **Áudio** e **Jogo**. **RESGATE DE CÓDIGO** aceita `<off` no final para remover."
+      "1. **Origem e Acesso:** criado por **Tony** desde **2025**. É **gratuito**, sem pay-to-win, adaptado para **PC e celular** (retrato, paisagem, tela cheia e touch editável) e **não exige login** offline.\n" +
+      "2. **Aba Inicial, Arena e VFX:** menu com **LâminaCoins + 🎟️ Tickets** no topo esquerdo, **💬 Suporte 24h** logo abaixo, **🎬 Replays** (quando ativado) e **MISSÕES** no topo direito. Na luta (**100 HP**): pôr do sol dinâmico, **Câmera Dinâmica 60Hz**, rastro de movimento, **COMBO!/BRUTAL!/FINALIZADOR!**, trava `<16` para sangue, **Golpe Final (`-999` + slow-motion)**, tela final de **10s** (**Pular** após 3s) e **Revanche**.\n" +
+      "3. **Bots e Online:** **Bot Fácil** grátis → escada linear **Médio → Difícil → Impossível** (compra ou aluguel 24h) + **Bot Humano** gratuito e adaptativo. Ao vencer os 4 bots da escada, libera o **PvP Online** com 5 opções: **Código 4 caracteres**, **Convite de Amigos**, **Aleatório Global**, **Sala estilo Rádio por Número** e **Desafio Aberto no Ranking** (**1 Ticket** por jogador).\n" +
+      "4. **Loja e Missões:** combine livremente **Personagem**, **Espada** e **Escudo** (`315 🪙` ou aluguel 24h baratinho). **Missões da Arena** (desbloqueio único) reúnem desafios fixos + **10 modelos dinâmicos** + **Missão Reciclada (`+10 Tickets` / 24h)**.\n" +
+      "5. **Replays, Nuvem, Ranking, Denúncia e Suporte:** **Replays Locais** em IndexedDB (com envio 100% voluntário para tutorial), **CONTA & NUVEM** (Google/e-mail/Firebase + Supabase), **RANKING GLOBAL**, **AMIGOS & CHAT**, **🚩 Denunciar** e **Suporte 24h** (`10.000`/dia, `100.000`/semana)."
     ]
   },
   visao_geral: {
@@ -172,28 +172,30 @@ const BASE = {
   arena_partida: {
     titulo: "Arena em Partida e Interface",
     resumos: [
-      "Na luta, a arena é um campo **2D lateral** com céu, clima no topo, grama, duas árvores e muros de tijolo. No topo ficam as **barras de vida** (**100 HP**), botão de **Pausa (`||`)** e **Tela Cheia**. Ao final, a tela de **Vitória/Derrota** dura **10 segundos** (3s bloqueados contra clique acidental + botão **Pular** após 3s).",
-      "A batalha acontece em arena 2D horizontal com barras de HP no topo, pausa e tela cheia, controles touch no celular, contador de FPS e **tela final de 10 segundos** (com 3s iniciais bloqueados e botão **Pular** entre o 3º e o 10º segundo)."
+      "Na luta, a arena é um campo **2D** com pôr do sol em camadas, **Câmera Dinâmica** (zoom suave entre os lutadores e limites rígidos), HUD translúcido (**100 HP** verde vs laranja, Pausa `||`), **contador de combos** (`COMBO!`, `BRUTAL!`, `FINALIZADOR!`), popups `BLOQUEOU!` e `-999` no **Golpe Final**, seguido pela tela final de **10s** (**Pular** após 3s) e menu de **Revanche**.",
+      "A batalha acontece em arena 2D com **Câmera Dinâmica 60Hz**, efeitos visuais de lâmina ciano/vermelha, contador de **Combos**, `BLOQUEOU!`, **Golpe Final** em câmera lenta (`-999`), tela de **Vitória/Derrota** (`10s` com `3s` iniciais travados + botão **Pular**) e opção de **Revanche**."
     ],
     detalhados: [
       "**Como é a Arena durante e ao Fim da Partida**\n" +
-      "• **Cenário:** chão de grama, céu com sol, nuvens, montanhas, duas árvores, **muros de tijolo** e clima dinâmico anunciado no início.\n" +
-      "• **HUD superior:** barras de vida (**100 HP** cada), slots de **Espada** e **Escudo**, botão de **Pausa (`||`)** no centro e botão **Tela Cheia**.\n" +
-      "• **Tela Final (Vitória/Derrota):** dura **10 segundos** no total em todos os modos — nos **3 primeiros segundos**, cliques/teclas são ignorados para evitar fechar sem querer; entre **3s e 10s**, aparece o botão **Pular** no canto com contagem regressiva."
+      "• **Cenário e Câmera:** arena 2D com pôr do sol quente, raios solares, montanhas, muros de tijolo e **Câmera Dinâmica (60 Hz)** que calcula o ponto médio e ajusta o zoom suavemente sem mostrar fora do campo.\n" +
+      "• **HUD e Combate Visual:** painéis escuros translúcidos com **100 HP** (verde para você, laranja para o rival), ícones de Espada/Escudo, pausa central (`||`), contador de combo (**COMBO! / BRUTAL! / FINALIZADOR!**), **capa fluida**, brilho nas espadas e trava `<16` para sangue.\n" +
+      "• **Golpe Final e Revanche:** o golpe decisivo ativa freeze frame, câmera lenta, tremor de câmera e `-999`. A tela final dura **10s** (`3s` bloqueados + botão **Pular**) e exibe o menu pós-partida com **Revanche**."
     ]
   },
   modo_online: {
-    titulo: "Jogar Online (Multiplayer)",
+    titulo: "Jogar Online (5 Jeitos e Regras)",
     resumos: [
-      "Em **JOGAR → JOGAR ONLINE**, cada partida custa **1 Ticket** de **ambos os jogadores** (`1 Ticket = 10 LâminaCoins`, comprável no próprio lobby ou ganho na **Missão Reciclada**). Um clica em **CRIAR SALA** (código de **4 caracteres**) e o outro entra com o código — os Tickets só são descontados quando a partida realmente começa!",
-      "O multiplayer funciona em **JOGAR → JOGAR ONLINE** por código de **4 caracteres** e usa **Tickets**: os dois jogadores precisam ter pelo menos **1 Ticket** para iniciar (cancelar antes ou cair antes de começar não gasta Ticket)."
+      "Após vencer todos os 4 bots da escada para liberar o **PvP Online**, você tem **5 jeitos de jogar** em **JOGAR → JOGAR ONLINE**: **1) Código de Sala (4 caracteres)**, **2) Convite no Chat de Amigos**, **3) 🎲 Aleatório Online (Matchmaking Global)**, **4) 📻 Sala por Número (estilo Rádio)** e **5) ⚔️ Desafio Aberto no Ranking**! Cada duelo custa **1 Ticket** (`10 🪙`) de cada jogador ao iniciar.",
+      "Em **JOGAR → JOGAR ONLINE** (liberado ao derrotar os 4 bots da escada), você escolhe entre **Código de 4 dígitos**, **Matchmaking Aleatório**, **Sala por Número estilo Rádio** (ex.: `8472`), **Desafio Aberto no Ranking** ou **Convite entre Amigos** — tudo com **1 Ticket** por jogador e **Revanche** com confirmação dupla."
     ],
     detalhados: [
-      "**Jogar Online (Multiplayer) e Regra de Tickets**\n" +
-      "Acesse **JOGAR** → **JOGAR ONLINE**:\n" +
-      "• **Exigência de Ticket:** cada partida Online custa **1 Ticket** (`10 LâminaCoins` cada) e **ambos os jogadores** da sala precisam ter pelo menos **1 Ticket**.\n" +
-      "• **Desconto seguro:** o sistema valida seus Tickets ao criar, entrar ou aceitar convite (avisando quantas LâminaCoins faltam se estiver zerado), e só desconta **1 Ticket de cada jogador** quando os dois estão prontos e a partida realmente começa. Se cancelar ou cair antes, ninguém perde Ticket.\n" +
-      "• **CRIAR SALA / ENTRAR COM UM CÓDIGO:** gera sala de **4 caracteres** com **COPIAR CÓDIGO**, ou digite os 4 caracteres e clique em **CONECTAR** *(ou use **CONVIDAR** no chat de amigos)*."
+      "**Todos os Jeitos de Jogar Online (Multiplayer)**\n" +
+      "1. **Código de Sala (4 caracteres):** clique em **CRIAR SALA**, copie o código e envie ao rival (ou digite os 4 caracteres e aperte **CONECTAR**).\n" +
+      "2. **Convite entre Amigos:** use o botão **CONVIDAR** dentro do chat de **AMIGOS & CHAT**.\n" +
+      "3. **🎲 Jogar com Aleatório Online (Matchmaking Global):** entra na fila automática e pareia você com outro jogador procurando partida.\n" +
+      "4. **📻 Sala por Número (Estilo Rádio):** digite uma frequência numérica (ex.: `8472`) e pareie automaticamente com quem digitar o mesmo número.\n" +
+      "5. **⚔️ Desafio Aberto no Ranking:** publique um desafio visível para todo mundo que abrir o **Ranking Global** aceitar na hora.\n" +
+      "• **Tickets e Liberação:** exige ter vencido os 4 bots da escada (`Fácil` → `Impossível`) e **1 Ticket** (`10 LâminaCoins`) de **ambos** os jogadores (só desconta ao iniciar)."
     ]
   },
   modo_bots: {
@@ -374,19 +376,16 @@ const BASE = {
   missoes: {
     titulo: "Missões da Arena",
     resumos: [
-      "São **7 Missões permanentes** (**250 LâminaCoins** no total) mais a **Missão Reciclada: Vitória Online** (**+10 Tickets**, que restaura **24 horas** após cada conclusão)! As permanentes são: **Aquecimento** (+15), **Mistura Louca** (+15), **Caçador de Difícil** (+30), **Rei da Sala** (+35), **Escada Gradual** (+45), **Domínio do Bot Médio** (+50) e **Desafio Impossível** (+60).",
-      "Em **MISSÕES**, você tem **7 missões permanentes** (somando **250 LâminaCoins**) e **1 Missão Reciclada** (**Vitória Online**: vença 1 partida Online para ganhar **+10 Tickets**, reiniciando a cada **24h**)."
+      "O painel **Missões da Arena** começa bloqueado e abre permanentemente com um **pagamento único em LâminaCoins** (sem aluguel). Lá você encontra os desafios fixos (**250 🪙**), a **Missão Reciclada: Vitória Online (`+10 Tickets`, reset 24h)** e **5 vagas de Missões Dinâmicas** (3 Diárias + 2 Recicláveis) sorteadas entre **10 modelos**!",
+      "Em **MISSÕES** (desbloqueio único com LâminaCoins), você combina **missões fixas** (**250 🪙**), **10 modelos de Missões Dinâmicas** (Diárias 24h + Recicláveis automáticas) e a **Missão Reciclada de Vitória Online (`+10 Tickets`)**.",
+      "Para usar **Missões da Arena**, desbloqueie o painel uma única vez com LâminaCoins. Depois disso, você ganha moedas e Tickets continuamente com **3 missões Diárias (24h)**, **2 Recicláveis** que trocam na hora do resgate, os desafios fixos e a **Vitória Online (+10 Tickets)**."
     ],
     detalhados: [
-      "**Missões da Arena (7 Permanentes + 1 Reciclada)**\n" +
-      "• **♻️ Missão Reciclada — Vitória Online (`+10 Tickets`):** Jogar e **vencer** 1 partida no modo Online (derrotas e bots não contam). Possui recarga individual de **24 horas** exibindo *\"Restaura em Xh Ym\"* até resetar.\n" +
-      "• **Aquecimento na Arena (`+15`):** Vencer 3 partidas em qualquer modo.\n" +
-      "• **Mistura Louca (`+15`):** Vencer 1 partida misturando personagem, espada e escudo de conjuntos diferentes.\n" +
-      "• **Caçador de Difícil (`+30`):** Vencer o bot Difícil 5 vezes.\n" +
-      "• **Rei da Sala (`+35`):** Vencer 3 partidas no modo multiplayer.\n" +
-      "• **Escada Gradual (`+45`):** Derrotar os 4 bots na ordem gradual (Fácil, Médio, Difícil e Impossível).\n" +
-      "• **Domínio do Bot Médio (`+50`):** Derrotar o bot Médio 10 vezes seguidas sem perder.\n" +
-      "• **Desafio Impossível (`+60`):** Vencer o bot Impossível 1 vez."
+      "**Missões da Arena (Painel Fixo + Dinâmicas + Reciclada)**\n" +
+      "• **Desbloqueio do Menu:** exige uma compra única em **LâminaCoins** (não há aluguel para Missões). Enquanto bloqueado, não acumula progresso.\n" +
+      "• **♻️ Missão Reciclada — Vitória Online (`+10 Tickets`):** vencer 1 partida Online (cooldown individual de **24h**).\n" +
+      "• **🎯 Missões Dinâmicas (10 modelos):** **3 Diárias (24h)** + **2 Recicláveis** que trocam automaticamente ao resgatar (*Caçador de Bots*, *Gladiador Online*, *Maestria* só com itens que você possui, *Golpe Relâmpago*, *Armadura Intacta*, *Imbatível*, *Lâmina Brutal*, *Sobrevivente*, *Veterano da Arena* e *Desafio Supremo*).\n" +
+      "• **🏆 Desafios Fixos (`250 🪙`):** *Aquecimento (`+15`)*, *Mistura Louca (`+15`)*, *Caçador de Difícil (`+30`)*, *Rei da Sala (`+35`)*, *Escada Gradual (`+45`)*, *Domínio do Bot Médio (`+50`)* e *Desafio Impossível (`+60`)*."
     ]
   },
   conta_nuvem: {
@@ -497,14 +496,14 @@ const BASE = {
   config_jogo: {
     titulo: "Configurações — Jogo",
     resumos: [
-      "Em **Jogo**, há **Perfil** (Conta e nuvem, Verificação de idade, **Mudar o nick**, Loja, **Selo de operador ✓** e Dificuldade do robô), **Partida online** (Envios por segundo e Suavizar movimento do rival) e **Dados** (**Apagar tudo e recomeçar** / `RESTAURAR`).",
-      "A aba **Jogo** permite mudar o nick, gerenciar conta/nuvem, ajustar **Envios por segundo** e **Suavizar movimento do rival**, ou restaurar tudo."
+      "Em **Jogo**, há **Perfil** (Conta e nuvem, Verificação de idade, **Mudar o nick**, Loja, **Selo de operador ✓**, Dificuldade do robô e **Telemetria do Bot Humano**), **Assistente IA** (**Permitir que a IA interaja com minha conta** + **Gravação de Partidas Locais**), **Partida online** (Envios/s e Suavizar rival) e **Dados** (`RESTAURAR`).",
+      "A aba **Jogo** reúne conta/nuvem, idade, nick, **Permitir que a IA interaja com minha conta** (e permissões salvas), **Gravação de Partidas Locais**, **Telemetria do Bot Humano**, rede online e botão **RESTAURAR**."
     ],
     detalhados: [
       "**Configurações → Jogo**\n" +
-      "• **Perfil:** Conta e nuvem (`GERENCIAR`), Verificação de idade, Mudar o nick (`ALTERAR`), Loja (`ABRIR`), Selo de operador ✓ no nome e Dificuldade do robô.\n" +
-      "• **Partida online:** Envios por segundo (ex.: `60 (conexão ótima)` — menos envios gastam menos internet, mas o rival fica menos preciso) e Suavizar movimento do rival.\n" +
-      "• **Dados:** Apagar tudo e recomeçar (`RESTAURAR`)."
+      "• **Perfil:** Conta e nuvem (`GERENCIAR`), Verificação de idade, Mudar o nick (`ALTERAR`), Loja (`ABRIR`), Selo de operador ✓ no nome, Dificuldade do robô e **Telemetria anônima do Bot Humano**.\n" +
+      "• **Assistente IA & Replays:** **Permitir que a IA interaja com minha conta** (desativada por padrão + lista para revogar permissões por menu/subaba) e **Gravação de Partidas Locais** (salva replays em IndexedDB no seu dispositivo).\n" +
+      "• **Partida online & Dados:** Envios por segundo (`15`–`60`), Suavizar movimento do rival e **Apagar tudo e recomeçar** (`RESTAURAR`)."
     ]
   },
   resgate_codigo: {
@@ -601,26 +600,23 @@ const BASE = {
     ]
   },
   bot_humano: {
-    titulo: "Bot Humano (5ª Dificuldade Adaptativa)",
+    titulo: "Bot Humano (Gratuito • 5ª Dificuldade Adaptativa)",
     resumos: [
-      "O **Bot Humano** é a 5ª dificuldade do modo contra robô: ele simula tempo de reação humano (~180–340 ms), leitura espacial com footsies, erros ocasionais, fadiga e se adapta em **RAM** ao seu estilo durante a partida (salvando seu perfil local ao final).",
-      "Além de Fácil, Médio, Difícil e Impossível, existe o **Bot Humano**: uma IA adaptativa híbrida com baseline global na nuvem e aprendizado local sem travar o loop de 60 Hz.",
-      "Quer um desafio mais natural? O **Bot Humano** erra golpes no ar, alterna postura, muda ritmo por fadiga/foco e aprende o seu padrão de luta em tempo real.",
-      "O **Bot Humano** fica livre na escada como desafio extra: usa buffer de atraso humano, estados táticos variáveis e calibração adaptativa individual no `localStorage`."
+      "**Não! O Bot Humano é 100% GRATUITO** e já vem liberado fora da escada linear paga! Ele é a 5ª dificuldade contra o robô: simula tempo de reação humano (`180–340 ms`), erros naturais (*whiffs*), fadiga/foco e se adapta ao seu estilo em **RAM** (salvando no `localStorage` ao terminar).",
+      "**Grátis!** Você não precisa pagar nem alugar o **Bot Humano** — só os bots **Médio, Difícil e Impossível** seguem a escada paga. O Bot Humano usa baseline na nuvem + adaptação local ao seu estilo de luta a 60 Hz.",
+      "O **Bot Humano** não é pago: ele fica disponível gratuitamente como 5ª dificuldade extra, alternando posturas táticas (*footsies*, pressão, escudo, hesitação) e aprendendo seu ritmo de ataque e pulo em tempo real.",
+      "Livre na escada sem gastar LâminaCoins, o **Bot Humano** combina atraso de percepção humano, curva senoidal de atenção e aprendizado individual local — mantendo telemetria anônima opcional (sempre bloqueada para `<16`)."
     ],
     detalhados: [
-      "**Como Funciona o Bot Humano (5ª Dificuldade)**\n" +
-      "• **Percepção Realista:** usa fila de percepção atrasada (180–340 ms), estados táticos (*aproximar, espaçar, pressionar, defender, recuar, hesitar*), troca imperfeita de espada/escudo e curva de foco.\n" +
-      "• **Aprendizado Híbrido:** baixa o baseline global do Supabase no início (com fallback offline) e adapta pesos em **RAM** a 60 Hz, salvando localmente ao encerrar o duelo.\n" +
-      "• **Telemetria Opcional:** você pode ativar/desativar o envio de vetores anônimos em **CONFIGURAÇÕES → Jogo** (sempre bloqueado para contas `<16` anos).",
-      "**Arquitetura do Bot Humano em Combate**\n" +
-      "1. **Baseline + Perfil Local:** mescla o baseline global do Supabase com o histórico de aprendizado salvo para sua conta/dispositivo.\n" +
-      "2. **Comportamento Orgânico:** sorteia posturas em janelas de 1,5–3s e sofre oscilações senoidais de atenção para evitar movimentos robóticos perfeitos.\n" +
-      "3. **Desempenho 60 Hz:** toda adaptação roda apenas em RAM durante a luta e grava no `localStorage` só ao encerrar a partida.",
-      "**Dicas para Enfrentar o Bot Humano**\n" +
-      "• Não repita sempre o mesmo ritmo de entrada ou pulo, pois ele ajusta os pesos conforme suas aberturas!\n" +
-      "• Aproveite as janelas de *hesitação* ou *whiff* (golpes fora do alcance) para punir no contra-ataque.\n" +
-      "• Você pode alternar a telemetria anônima a qualquer momento em **CONFIGURAÇÕES → Jogo** (desabilitada automaticamente para menores de 16)."
+      "**O Bot Humano é Pago? Como Funciona?**\n" +
+      "• **Preço:** **Gratuito (`0` LâminaCoins)**! Ele fica fora da escada linear paga (**Fácil** grátis → **Médio** → **Difícil** → **Impossível**), portanto você não precisa comprar nem alugar o Bot Humano.\n" +
+      "• **Percepção Realista:** usa fila de percepção atrasada (`180–340 ms`), estados táticos (*aproximar, espaçar/footsies, pressionar, defender, recuar, hesitar*), pequenos erros de alcance e curva senoidal de foco/fadiga.\n" +
+      "• **Aprendizado Híbrido:** baixa o baseline global do Supabase no início (com fallback offline) e adapta pesos por média móvel exponencial em **RAM** a 60 Hz, salvando localmente no `localStorage` só em `encerrarPartida()`.\n" +
+      "• **Telemetria Opcional:** pode ser ativada/desativada em **CONFIGURAÇÕES → Jogo** (sempre bloqueada automaticamente para contas com `<16` anos).",
+      "**Arquitetura e Dicas Contra o Bot Humano**\n" +
+      "1. **Grátis e Adaptativo:** não custa LâminaCoins e ajusta os pesos de distância, ataque, escudo e pulo conforme você joga contra ele.\n" +
+      "2. **Como Vencer:** varie seu tempo de entrada, puna quando ele errar ataques curtos (*whiff*) ou entrar em *hesitação*, e não pule sempre no mesmo ritmo.\n" +
+      "3. **Privacidade:** nenhuma leitura de rede ou `localStorage` acontece durante os ticks de 60 Hz."
     ]
   },
   sistema_denuncia: {
@@ -749,16 +745,20 @@ const BASE = {
   dicas_combate_estrategia: {
     titulo: "Dicas e Estratégias de Combate na Arena",
     resumos: [
-      "O segredo do combate no **PVP Livre** é alternar rápido entre **Espada** (`Q` ou `🔄`) e **Escudo**: o escudo garante **100% de bloqueio** e também dá **2 de dano** com empurrão leve, ótimo para aparar investidas antes de punir com **8 de dano** da espada!",
-      "Domine o espaçamento (*footsies*): não fique só segurando o botão de ataque fora de alcance (`155 px`). Use pulo (`W`/`Espaço`/`▲`) e recuos curtos para forçar o erro do bot ou do rival e contra-atacar!",
-      "Quer pontuar alto e ganhar o bônus de **+2 LâminaCoins**? Termine a luta com **70 HP ou mais** usando o escudo no timing certo dos golpes inimigos."
+      "As melhores **estratégias de luta** no **PVP Livre** giram em torno da troca rápida entre **Espada (`Q` / `🔄`)** e **Escudo**: o escudo garante **100% de bloqueio** (`BLOQUEOU!`) e causa **2 de dano** com empurrão leve — apare a investida do rival e troque na hora para punir com **8 de dano** da espada!",
+      "Domine os **footsies (controle de distância)**: a espada tem alcance de ~**155 px**, então não aperte ataque longe sem necessidade. Use recuos curtos e pulos (`ESPAÇO` / `▲`) para provocar o erro (*whiff*) do adversário e contra-atacar em sequência!",
+      "Quer subir combo (`COMBO! → BRUTAL! → FINALIZADOR!`) e levar **+2 LâminaCoins bônus** por vitória limpa (`>= 70 HP`)? Defenda rajadas no **Escudo**, evite ficar encurralado no muro e garanta o **Golpe Final**!"
     ],
     detalhados: [
-      "**Fundamentos Avançados de Duelo no PVP Livre**\n" +
-      "• **Espada (`8` de dano, alcance `155 px`):** mais rápida e letal; evite bater no ar para não abrir guarda durante o recuo.\n" +
-      "• **Escudo (`100%` bloqueio, `2` de dano):** neutraliza completamente golpes bloqueados pela frente e cria abertura para contra-ataque imediato com `Q`.\n" +
-      "• **Controle de Espaço e Pulo:** em níveis altos (**Difícil**, **Impossível** e **Humano**), pular previsivelmente facilita punição — alterne fintas no chão e bloqueios.\n" +
-      "• **Bônus de Vitória Limpa:** vencer bots com `>= 70 HP` rende **+2 LâminaCoins extras** (até o teto de 10)."
+      "**Estratégias de Luta e Combate na Arena**\n" +
+      "• **1. Defesa + Punição (`Q` / `🔄`):** equipe o **Escudo** para neutralizar **100% do dano** de um golpe (`BLOQUEOU!`) e imediatamente troque para a **Espada (`8` de dano)** durante a recuperação do rival.\n" +
+      "• **2. Espaçamento (Footsies):** o alcance padrão da espada é **155 px** — entre e saia dessa zona para forçar bots ou jogadores a bater no vazio e punir em seguida.\n" +
+      "• **3. Controle de Arena e Combos:** evite recuar até o muro! Encadeie acertos seguidos sem tomar golpe para ativar **2x–4x COMBO!**, **5x–9x BRUTAL!** e **10x+ FINALIZADOR!**.\n" +
+      "• **4. Vitória Limpa:** contra bots, terminar com `>= 70 HP` rende **+2 LâminaCoins extras** (até o teto de 10).",
+      "**Táticas Contra Bots Difíceis e No Online**\n" +
+      "• **Bot Difícil / Impossível:** não pule direto em linha reta; bloqueie o primeiro ataque no **Escudo** e revide no chão.\n" +
+      "• **Bot Humano:** varie seu padrão de ataque e recuo, pois ele observa seus hábitos e se adapta em tempo real.\n" +
+      "• **Online:** observe a distância da câmera dinâmica e economize pulos previsíveis perto do oponente."
     ]
   },
   farm_moedas_tickets: {
@@ -773,6 +773,141 @@ const BASE = {
       "1. **Missões da Arena:** as **7 fixas** somam `250 LâminaCoins`; depois de desbloquear o painel, as **5 missões dinâmicas** (3 diárias 24h + 2 recicláveis) geram moedas e tickets o tempo todo.\n" +
       "2. **Bots da Escada:** **Fácil** (`4` / `+2` c/ 70+ HP), **Médio** (`6` / `+2`), **Difícil** (`8` / `+2`), **Impossível** (`10` base); partidas Online dão `6 🪙` na vitória ou `2 🪙` na derrota.\n" +
       "3. **Tickets Online:** cada Ticket custa `10 🪙` no lobby Online, e você ganha **+10 Tickets grátis** na **Missão Reciclada** ao vencer no Online (cooldown de 24h) + tickets extras nas dinâmicas."
+    ]
+  },
+  golpes_finais_vfx: {
+    titulo: "Golpes Finais, Combos e Câmera Dinâmica",
+    resumos: [
+      "O **Golpe Final** é o ataque decisivo que derruba a vida do rival a zero: ele dispara **freeze frame**, **câmera lenta (slow-motion)**, **zoom dramático**, **tremor de câmera direcional**, um **arco de corte gigante** com explosão radial azul-ciano, knockback derrubando o oponente, o popup **`-999`** em destaque e o anúncio **`VITÓRIA!`** com raios dourados!",
+      "Durante a luta, acertos seguidos ativam o contador estilizado (**2x–4x COMBO!**, **5x–9x BRUTAL!**, **10x+ FINALIZADOR!**), bloqueios exibem **`BLOQUEOU!`**, as espadas brilham (**ciano P1 vs vermelho-laranja P2**) e a **Câmera Dinâmica 60Hz** faz zoom suave entre os dois lutadores sem mostrar fora da arena — fechando com o **Golpe Final** cinematográfico!",
+      "Nos **Golpes Finais**, tempo e câmera mudam por instantes: congelamento no impacto, slow-motion, zoom no ponto do golpe, tremor intenso, **`-999`** na tela e chuva de faíscas (com sangue/gore apenas se a conta for `16+` e estiver ligado — em contas `<16`, tudo vira faísca metálica e poeira)."
+    ],
+    detalhados: [
+      "**Como Funcionam os Golpes Finais, Combos e Efeitos Visuais**\n" +
+      "• **Golpe Final (Finalizador):** quando um golpe zera o HP do oponente, acontecem **freeze frame** curto no impacto, **slow-motion**, zoom dramático da **Câmera Dinâmica**, **Camera Shake direcional**, arco de corte gigante, explosão radial de faíscas ciano, queda com knockback, número **`-999`** gigante e banner **`VITÓRIA!`**.\n" +
+      "• **Combos e Feedback:** acertos encadeados mostram no canto esquerdo **`2x–4x COMBO!`**, **`5x–9x BRUTAL!`** e **`10x+ FINALIZADOR!`**. Golpes defendidos exibem **`BLOQUEOU!`**.\n" +
+      "• **Câmera Dinâmica (60 Hz) e VFX:** calcula o ponto médio entre P1 e P2, ajusta zoom suavemente por interpolação (*lerp*) respeitando as bordas da arena, e anima **capa fluida**, brilho das lâminas (ciano P1 / vermelho-laranja P2) e rastros de velocidade.\n" +
+      "• **Segurança (`< 16` anos):** sangue e membros só aparecem com modo `16+` habilitado; caso contrário, são substituídos por faíscas metálicas e poeira.",
+      "**Ajustando Efeitos, Golpe Final e Tremor nas Configurações**\n" +
+      "• **O Golpe Final:** acontece quando você zera a vida do rival, ativando **freeze frame**, **câmera lenta**, zoom cinematográfico, **tremor direcional de câmera**, explosão azul-ciano, `-999`, derrubada do oponente e anúncio **`VITÓRIA!`**.\n" +
+      "• **Combos e Câmera Dinâmica:** a **Câmera Dinâmica 60Hz** centraliza e ajusta o zoom entre os dois lutadores, enquanto sequências de golpes ativam **COMBO!**, **BRUTAL!** e **FINALIZADOR!**.\n" +
+      "• **Personalização:** em **CONFIGURAÇÕES → Gráficos → Efeitos**, você pode ligar/desligar **Tremor de tela**, **Números de dano**, **Rastro da lâmina**, **Partículas**, **Brilho (bloom)**, **Sangue e ragdoll** e **Gore**."
+    ]
+  },
+  revanche_pos_partida: {
+    titulo: "Menu Pós-Partida e Revanche",
+    resumos: [
+      "Logo depois da tela final de **10 segundos** (3s iniciais bloqueados + botão **Pular**), abre o **Menu Pós-Partida** com o botão **⚔️ Revanche**! Contra **Bots**, o reinício é imediato na hora; no **Modo Online**, exige **confirmação dupla** (só recomeça quando os dois clicarem em Revanche).",
+      "Terminou uma luta e quer ir de novo? No menu pós-partida clique em **Revanche**: contra **Robô** a arena zera e começa na hora; no **Online**, mostra *\"Aguardando oponente...\"* até o outro jogador aceitar também (ou avisa se o rival desconectar/der timeout)."
+    ],
+    detalhados: [
+      "**Como Funciona o Menu Pós-Partida e a Revanche**\n" +
+      "• **Fluxo:** Golpe Final → Tela Final de 10s (3s protegidos contra clique acidental + **Pular** entre 3s e 10s) → **Menu Pós-Partida** com **⚔️ Revanche** e retorno ao menu.\n" +
+      "• **Contra Bots (todas as dificuldades):** ao clicar em **Revanche**, reseta posições, vidas (`100 HP`), câmera e arena instantaneamente.\n" +
+      "• **No Modo Online:** usa **confirmação dupla** pela rede — ao clicar em **Revanche**, exibe *\"Aguardando oponente...\"* e reinicia somente quando ambos confirmarem (tratando desconexão ou timeout de forma limpa).",
+      "**Revanche Rápida (Bots) vs. Confirmação Dupla (Online)**\n" +
+      "• **No modo Robô:** clicou em **⚔️ Revanche**, a luta recomeça no mesmo segundo com `100 HP` e arena zerada.\n" +
+      "• **No multiplayer Online:** os **dois jogadores** precisam aceitar a **Revanche** — se o rival sair da sala ou demorar demais, a interface avisa de forma limpa sem travar sua conta."
+    ]
+  },
+  modos_online_novos: {
+    titulo: "Todos os Jeitos de Jogar Online",
+    resumos: [
+      "Existem **5 jeitos de jogar Online** em **JOGAR → JOGAR ONLINE** (liberado após derrotar os 4 bots da escada):\n" +
+      "1. **Código de Sala (4 caracteres)** — crie e compartilhe ou digite para conectar;\n" +
+      "2. **Convite no Chat de Amigos** — botão **CONVIDAR**;\n" +
+      "3. **🎲 Aleatório Online (Matchmaking Global)** — busca automática na fila;\n" +
+      "4. **📻 Sala por Número (estilo Rádio)** — digite o mesmo número (ex.: `8472`) para parear;\n" +
+      "5. **⚔️ Desafio Aberto no Ranking** — lance um desafio público visível no **Ranking Global**.",
+      "No **PVP Livre**, você pode jogar Online de **5 maneiras**: **Código de 4 letras/números**, **Convite para Amigos**, **🎲 Matchmaking Global Aleatório**, **📻 Frequência/Número estilo Rádio** e **⚔️ Desafio Aberto no Ranking**! Todas exigem **1 Ticket** (`10 🪙`) de cada jogador ao começar a luta.",
+      "Quer variar além da sala de 4 dígitos? Entre em **JOGAR → JOGAR ONLINE** e escolha entre **Aleatório Online**, **Sala estilo Rádio por Número**, **Desafio Aberto no Ranking**, **Código de Sala** ou **Convite em Amigos** — sempre descontando **1 Ticket** só quando os dois estiverem prontos."
+    ],
+    detalhados: [
+      "**Os 5 Modos de Conexão Online do PVP Livre**\n" +
+      "• **Prerequisito:** vença todos os 4 bots da escada linear (**Fácil → Impossível**) e tenha ao menos **1 Ticket** (`10 LâminaCoins` no lobby ou `+10` na **Missão Reciclada**).\n" +
+      "• **1. Código de Sala (4 caracteres):** **CRIAR SALA** + **COPIAR CÓDIGO**, ou **ENTRAR** digitando os 4 caracteres.\n" +
+      "• **2. Convite em Amigos & Chat:** clique em **CONVIDAR** no chat de um amigo.\n" +
+      "• **3. 🎲 Jogar com Aleatório Online:** entra no **Matchmaking Global** e emparelha você automaticamente com outro jogador da fila.\n" +
+      "• **4. 📻 Rede / Sala por Número (Estilo Rádio):** digite um número/frequência (ex.: `8472`); o próximo jogador que colocar o mesmo número entra direto na partida.\n" +
+      "• **5. ⚔️ Desafio Aberto no Ranking:** publica um convite aberto na tabela do **Ranking Global** para qualquer pessoa clicar e enfrentar você!",
+      "**Guia dos 5 Jeitos de Jogar Online (Tickets e Matchmaking)**\n" +
+      "• **Salas privadas:** use **Código de 4 caracteres**, **Convite no Chat de Amigos** ou **📻 Sala por Número estilo Rádio** (combine o mesmo número com quem quiser).\n" +
+      "• **Partidas abertas:** clique em **🎲 Jogar com Aleatório Online** para parear automaticamente na fila global ou envie um **⚔️ Desafio Aberto no Ranking** para aparecer a todos no placar.\n" +
+      "• **Regras:** exige os **4 bots da escada** derrotados e **1 Ticket** (`10 🪙`) de cada participante (descontado só quando a luta inicia)."
+    ]
+  },
+  replays_locais: {
+    titulo: "Replays Locais e Envio para Tutorial",
+    resumos: [
+      "As gravações de partidas no **PVP Livre** são **100% locais** no seu dispositivo (via IndexedDB, com **zero upload automático**)! Para ativar, ligue **Gravação de Partidas Locais** em **CONFIGURAÇÕES → Jogo** (ou peça para mim se a interação com a interface estiver ligada). Quando ativa, aparece o botão **🎬 Replays** na barra superior ao lado de **Missões**.",
+      "Com **Gravação de Partidas Locais** ativada em **Configurações → Jogo**, cada duelo é salvo só no seu navegador. Toque em **🎬 Replays** (ao lado de **Missões**) para ver quantos replays você tem, assistir com controle de velocidade (`0.5x / 1x / 2x`), apagar ou enviar voluntariamente um replay como tutorial para o Suporte.",
+      "Seus **Replays** nunca saem do aparelho sem sua autorização! No gerenciador **🎬 Replays**, você lista, assiste, apaga gravações ou clica em **📤 Enviar para Tutorial do Suporte** — que abre um modal de consentimento explícito antes de enviar."
+    ],
+    detalhados: [
+      "**Como Funcionam os Replays Locais (100% no Cliente)**\n" +
+      "1. **Como ativar:** vá em **CONFIGURAÇÕES → Jogo** e ative **Gravação de Partidas Locais** (desativada por padrão, com aviso de privacidade).\n" +
+      "2. **Onde assistir e contar:** o botão **🎬 Replays** aparece na barra superior ao lado de **MISSÕES** mostrando um contador com quantos replays existem salvos em **IndexedDB**.\n" +
+      "3. **Player de Replay:** permite reproduzir/pausar, escolher velocidade (**0.5x, 1x, 2x**), navegar na barra de tempo, mostrar você e o rival normalmente e apagar individualmente ou limpar tudo.\n" +
+      "4. **Envio Voluntário para Tutorial:** o botão **📤 Enviar Replay para Tutorial do Suporte** (no gerenciador ou pós-partida) é **estritamente manual** e pede consentimento explícito antes do envio.",
+      "**Privacidade, Armazenamento e Player de Replays**\n" +
+      "• **Zero envio automático:** todas as partidas gravadas ficam apenas no **IndexedDB** do seu próprio navegador/celular quando **Gravação de Partidas Locais** está ativa.\n" +
+      "• **Gerenciamento:** pelo botão **🎬 Replays** no topo (ou em **CONFIGURAÇÕES → Jogo → ABRIR REPLAYS**), você vê quantos tem, assiste em `0.5x / 1x / 2x`, apaga gravações ou envia voluntariamente um replay como tutorial mediante confirmação explícita."
+    ]
+  },
+  economia_jogo: {
+    titulo: "Economia e Progressão do Jogo",
+    resumos: [
+      "A economia do **PVP Livre** é **100% gratuita (sem pay-to-win)**: tudo é comprado com **LâminaCoins** ganhas jogando e em missões! **Resumo:** **Bot Fácil** e kit **Guerreiro** são grátis; **Médio → Difícil → Impossível** seguem uma escada cega (compra ou aluguel **24h**); o **Bot Humano** é grátis; equipamentos da Loja têm compra barata ou aluguel **24h**; cada **Ticket Online** custa `10 🪙`; e **Missões**/**Suporte Completo** têm desbloqueio fixo único.",
+      "Como funciona a economia aqui: você ganha **LâminaCoins** enfrentando Bots, Online e Missões, e gasta em:\n" +
+      "• **Escada de Bots:** Fácil grátis → Médio → Difícil → Impossível (compra ou **aluguel 24h**; **Bot Humano** grátis).\n" +
+      "• **Loja (`315 🪙` total):** skins, espadas e escudos baratos, também com opção de **alugar por 24h**.\n" +
+      "• **Tickets Online:** `10 🪙` cada (1 por jogador/luta) ou **+10 grátis** a cada 24h na **Missão Reciclada**.\n" +
+      "• **Desbloqueios únicos:** painel **Missões da Arena** e **Suporte Completo 24h** (sem aluguel).",
+      "No **PVP Livre**, nada custa dinheiro real! Todas as LâminaCoins vêm de **Bots (`+4` a `+10` + bônus `+2` se `>= 70 HP`)**, **Online (`+6` vitória / `+2` derrota)** e **Missões** (`250 🪙` fixas + **10 modelos dinâmicos**). Você decide se quer testar itens/bots alugando por **24h** ou comprando em definitivo — sabendo que itens de Loja são cosméticos, sem vantagem de dano!"
+    ],
+    detalhados: [
+      "**Economia Completa do PVP Livre (Zero Pay-to-Win)**\n" +
+      "1. **Moeda Principal (`LâminaCoins`):** ganha vencendo Bots (**Fácil `+4`**, **Médio `+6`**, **Difícil `+8`**, **Impossível `+10`**, com `+2` bônus se terminar com `>= 70 HP`, teto `10`), partidas Online (`+6` vitória / `+2` derrota) e **Missões da Arena**.\n" +
+      "2. **Escada Linear Cega de Bots:** **Bot Fácil** e **Bot Humano** são **gratuitos**. **Médio → Difícil → Impossível** exigem ordem linear (só mostra o preço do próximo degrau) com **compra definitiva** ou **aluguel 24h**.\n" +
+      "3. **Loja Cosmética (`315 🪙` no total):** **Personagem**, **Espada** e **Escudo** não aumentam o dano (Espada sempre `8`, Escudo `2` + bloqueio `100%`). Você pode **comprar em definitivo** ou **alugar por 24h** bem baratinho (quando vence, volta para o kit **Guerreiro**).\n" +
+      "4. **Tickets Online:** cada partida Online consome **1 Ticket** (`10 🪙` cada no lobby Online, ou **+10 Tickets** a cada 24h vencendo 1 Online na **Missão Reciclada**).\n" +
+      "5. **Desbloqueios Fixos Únicos:** **PvP Online** libera gratuitamente ao derrotar todos os 4 bots da escada; **Missões da Arena** e **Suporte Completo 24h** têm compra única permanente com LâminaCoins (sem aluguel).",
+      "**Resumo Prático da Economia e Onde Investir Suas LâminaCoins**\n" +
+      "• **Como ganhar moedas:** enfrente Bots (`+4` a `+10` + bônus de vida `>= 70`), vença partidas Online (`+6`), avance nas **Missões da Arena** (fixas + dinâmicas) ou pegue prêmios do pódio no **Ranking Global**.\n" +
+      "• **Aluguel 24h vs. Compra Definitiva:** dá para alugar tanto itens da Loja quanto o próximo Bot da escada por **24 horas (UTC)** antes de investir na compra permanente. **Missões** e **Suporte Completo** são compras únicas.\n" +
+      "• **Equilíbrio justo:** nenhum item pago aumenta dano ou vida (`Espada = 8`, `Escudo = 2`), e o **Bot Humano** + **Bot Fácil** são sempre gratuitos."
+    ]
+  },
+  guia_iniciantes: {
+    titulo: "Guia Para Iniciantes (Por Onde Começar)",
+    resumos: [
+      "Fica tranquilo, é super simples! Comece assim no **PVP Livre**:\n" +
+      "1. **Entenda a luta:** você e o rival têm **100 HP**. Use `A`/`D` (andar), `ESPAÇO` (pular), clique/`J` (atacar) e `Q` (trocar **Espada `8` de dano** ↔ **Escudo `100%` bloqueio**).\n" +
+      "2. **Comece no Bot Fácil:** em **JOGAR → JOGAR COM O ROBÔ**, o **Fácil** e o **Bot Humano** já são grátis! Jogue para treinar e juntar **LâminaCoins**.\n" +
+      "3. **Suba a escada:** use suas moedas para comprar (ou alugar por 24h) **Médio → Difícil → Impossível**.\n" +
+      "4. **Libere o Online:** ao vencer todos os 4 bots da escada, o **PvP Online** (com **Tickets** de `10 🪙`) abre automaticamente!\n" +
+      "5. **Personalize e evolua:** teste itens na **Loja** e desbloqueie as **Missões da Arena** para farmar muito mais rápido!",
+      "Sem confusão! O **PVP Livre** funciona em um ciclo direto:\n" +
+      "• **1º passo — Aprenda os controles:** ande (`A`/`D` ou `◀`/`▶`), pule (`ESPAÇO` ou `▲`), ataque (clique/`J` ou `⚔️`) e use `Q`/`🔄` para alternar **Espada (dano 8)** e **Escudo (bloqueia 100% do dano)**.\n" +
+      "• **2º passo — Jogue contra o Bot Fácil (grátis):** cada vitória dá **LâminaCoins**.\n" +
+      "• **3º passo — Avance na escada:** compre ou alugue 24h os bots **Médio → Difícil → Impossível** e derrote cada um para liberar o **Modo Online**.\n" +
+      "• **4º passo — Loja e Missões:** compre ou alugue visuais na **Loja** (tudo cosmético!) e desbloqueie **Missões da Arena** para ganhar moedas e **Tickets** mais rápido.",
+      "Explicando do zero de forma bem clara: no **PVP Livre** você duela 1v1 em uma arena 2D até zerar os **100 HP** do oponente. Todo mundo começa com o mesmo dano (**Espada `8`**, **Escudo `2` + bloqueio total**). Jogue contra o **Bot Fácil** (grátis) para juntar **LâminaCoins**, suba a escada (**Médio, Difícil e Impossível**) para desbloquear o **PvP Online**, e use a **Loja**, **Missões** e este **Suporte 24h** para tirar dúvidas ou até pedir ações na sua interface!"
+    ],
+    detalhados: [
+      "**Explicação Passo a Passo Para Entender o PVP Livre do Zero**\n\n" +
+      "• **O que é o jogo?** Um duelo 2D de Espada e Escudo (cada um com **100 HP**). Todo item da loja é visual — ninguém compra dano maior com dinheiro real.\n" +
+      "• **Como lutar (PC / Celular):** no PC use `A`/`D` para andar, `ESPAÇO` para pular, clique/`J` para atacar e `Q` para trocar entre **Espada** (`8` de dano) e **Escudo** (`2` de dano + **proteção total** contra ataques). No celular há botões táteis `◀`/`▶`, `▲`, `🔄` e `⚔️`.\n" +
+      "• **Progressão recomendada:**\n" +
+      "  1. Entre em **JOGAR → JOGAR COM O ROBÔ → Fácil** (grátis) e vença algumas lutas para ganhar suas primeiras **LâminaCoins**.\n" +
+      "  2. Desbloqueie ou alugue por 24h **Médio → Difícil → Impossível** em ordem.\n" +
+      "  3. Derrote todos os 4 bots da escada ao menos 1 vez para liberar o **PvP Online** (que usa **1 Ticket = 10 LâminaCoins**).\n" +
+      "  4. Desbloqueie as **Missões da Arena** e confira o **Ranking Global**, **Amigos** e **Replays Locais**!",
+      "**Roteiro Simples Para Quem Acabou de Entrar no PVP Livre**\n" +
+      "1. **Objetivo:** vencer o duelo zerando os **100 HP** do oponente (`A`/`D`, `ESPAÇO`, clique/`J`, `Q` para Espada/Escudo).\n" +
+      "2. **Treino lucrativo:** o **Bot Fácil** e o **Bot Humano** são grátis — comece por eles para juntar **LâminaCoins**.\n" +
+      "3. **Escada de Bots & Online:** avance por **Médio → Difícil → Impossível** (comprando ou alugando 24h). Ao vencer os 4, o **Modo Online** (5 modos de conexão usando Tickets de `10 🪙`) abre para sua conta.\n" +
+      "4. **Extras:** personalize na **Loja**, desbloqueie **Missões da Arena**, ative **Replays Locais** se quiser gravar suas lutas e conte com este **Suporte 24h**!"
     ]
   }
 };
@@ -850,9 +985,9 @@ const RESPOSTAS_VARIAVEIS = {
     "Não encontrei nada sobre esse **{termo}** por aqui. O jogo provavelmente não possui isso — pelo menos não que eu saiba, não sou 100% atualizado!"
   ],
   fallback_natural_geral: [
-    "O jogo não possui isso que você falou — pelo menos não que eu saiba, não sou 100% atualizado!",
-    "Essa eu não tenho mapeada por aqui! O jogo provavelmente não possui isso — pelo menos não que eu saiba, não sou 100% atualizado.",
-    "Ainda não sei responder sobre isso — pelo menos não que eu saiba, não sou 100% atualizado no **PVP Livre**! Tenta perguntar sobre modos, loja, missões, controles ou contas."
+    "Ainda não encontrei uma resposta exata para isso na minha base! Tenta reformular ou me pergunte sobre **modos de jogo (Online/Bots)**, **economia**, **estratégias de combate**, **golpes finais**, **loja**, **missões**, **replays** ou **sua conta**.",
+    "Essa eu ainda não tenho mapeada certinho — ainda estou aprendendo! Pode me perguntar sobre **controles**, **estratégias**, **Bot Humano**, **modos Online**, **economia**, **replays**, **loja** ou pedir algo pela **interface**.",
+    "Não reconheci esse pedido exato ainda, mas consigo te ajudar com **todos os modos do PVP Livre**, **preços e contas**, **regras de combate/golpe final**, **replays locais** e **ações na sua conta**!"
   ],
   limite_jogar: [
     "Sou apenas um modelo focado em te ajudar por texto{nome_virgula}. Não posso interagir com sua conta, ativar funções para você ou jogar com você através do multiplayer — mas posso te explicar como criar ou entrar em uma sala online!",
@@ -889,9 +1024,10 @@ const INDEFINIDOS = {
     ]
   },
   indef_regras: {
-    titulo: "Ainda não definido",
+    titulo: "Regras Gerais e Limites de Tempo",
     respostas: [
-      "Cada personagem tem **100 HP** (Espada: **8**, Escudo: **2** e bloqueio total equipado), os controles touch do celular estão disponíveis e a tela final dura **10s** (**3s** bloqueados + **Pular**), mas o jogo não impõe **tempo limite fixo de partida** nem **pareamento aleatório automático (matchmaking)** — o Online funciona por código de sala de 4 caracteres ou convite entre amigos."
+      "Cada personagem começa com **100 HP** (Espada: **8**, Escudo: **2** e bloqueio total equipado), há **Replays Locais**, **Golpes Finais (`-999`)**, **Revanche** e **5 jeitos de jogar Online** (Código 4 caracteres, Amigos, **Matchmaking Aleatório Global**, **Sala estilo Rádio por Número** e **Desafio Aberto no Ranking**). Apenas **tempo limite fixo por partida** não é imposto na arena!",
+      "As partidas do **PVP Livre** não possuem cronômetro de derrota por tempo (vencem quando o HP zera com o **Golpe Final**), e o Online já conta com **Matchmaking Aleatório Global**, **Sala por Número (Rádio)**, **Desafio no Ranking**, **Código de 4 dígitos** e **Convite de Amigos**."
     ]
   },
   indef_codigos: {
@@ -913,9 +1049,9 @@ const INDEFINIDOS = {
     ]
   },
   indef_chat_extras: {
-    titulo: "Ainda não definido",
+    titulo: "Chat, Amigos e Moderação",
     respostas: [
-      "O chat entre amigos aceita **somente texto simples até 300 caracteres** sem links, mas limite máximo de amigos ou denúncia/bloqueio direto dentro do chat ainda **não foram definidos**."
+      "O chat entre amigos aceita **somente texto simples até 300 caracteres** sem links e já possui botão **🚩 Denunciar** (anexando contexto automático no Supabase) — apenas um **limite numérico máximo de amigos** ou **bloqueio individual silencioso** ainda não foram definidos na documentação."
     ]
   }
 };

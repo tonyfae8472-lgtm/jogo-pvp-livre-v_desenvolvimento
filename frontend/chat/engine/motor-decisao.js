@@ -9,6 +9,9 @@ const TOPICOS_BASICOS_SUPORTE = new Set([
   "arena_partida",
   "visao_geral",
   "resumo_jogo",
+  "guia_iniciantes",
+  "golpes_finais_vfx",
+  "dicas_combate_estrategia",
   "loja_espadas",
   "loja_escudos",
   "saudacao",
@@ -70,8 +73,42 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     return cont;
   }
 
+  // Desambiguação determinística para intenções específicas que sofrem competição lexical
+  let desambigIntent = null;
+  if (/\b(bot\s+humano|dificuldade\s+humano|robo\s+humano|quinta\s+dificuldade)\b/.test(norm)) {
+    desambigIntent = "bot_humano";
+  } else if (/\b(golpe\s+final|golpes\s+finais|camera\s+dinamica|tremor\s+de\s+camera|camera\s+shake|freeze\s+frame|camera\s+lenta|slow\s*motion|-?999|combo\s+brutal|finalizador|arco\s+de\s+corte|rastro\s+de\s+movimento)\b/.test(norm)) {
+    desambigIntent = "golpes_finais_vfx";
+  } else if (/\b(revanche|confirmacao\s+dupla|menu\s+pos\s*partida|pos\s+partida)\b/.test(norm) && !/\b(10\s*s|10\s*segundos|3\s*s|pular)\b/.test(norm)) {
+    desambigIntent = "revanche_pos_partida";
+  } else if (/\b(replay|replays|gravacao\s+(?:de\s+partidas\s+)?loca[il]s?|gravar\s+partidas?|enviar\s+replay|tutorial\s+do\s+suporte)\b/.test(norm)) {
+    desambigIntent = "replays_locais";
+  } else if (/\b(todos\s+os\s+jeitos\s+de\s+jogar\s+online|formas\s+de\s+jogar\s+online|modos\s+online|matchmaking|aleatorio\s+online|sala\s+por\s+numero|estilo\s+radio|frequencia|desafio\s+aberto)\b/.test(norm)) {
+    desambigIntent = "modos_online_novos";
+  } else if (/\b(economia)\b/.test(norm) && /\b(jogo|pvp|desse|funciona|como)\b/.test(norm)) {
+    desambigIntent = "economia_jogo";
+  } else if (/\b(confuso|confusa|perdido|perdida|iniciante|comecando\s+agora|explica\s+do\s+zero|por\s+onde\s+comecar|explicacao\s+para\s+ficar\s+mais\s+claro)\b/.test(norm)) {
+    desambigIntent = "guia_iniciantes";
+  } else if (/\b(estrategia|estrategias|tatica|taticas)\b/.test(norm) && /\b(luta|combate|duelo|arena|vencer|ganhar|pvp|jogo)\b/.test(norm)) {
+    desambigIntent = "dicas_combate_estrategia";
+  } else if (/\b(tudo\s+(?:que\s+tem\s+|da\s+)?(?:na\s+)?minha\s+conta|eu\s+sou\s+operador|ja\s+liberei\s+(?:o\s+)?(?:modo\s+online|menu\s+de\s+missoes))\b/.test(norm)) {
+    if (modoBasico) return respostaRestritaModoBasico();
+    return {
+      intentId: "ia_acoes_interface",
+      tag: "Ações na Interface",
+      tipoTag: "limit",
+      texto:
+        "Para eu consultar esses dados diretamente na sua conta pela tela real, confira se o **Suporte Completo** está liberado e ative a chave **\"Permitir que a IA interaja com minha conta\"** em **Configurações → Jogo → Assistente IA**!\n\n" +
+        "Assim que ativar, repita sua pergunta que eu abro os menus com sua permissão e leio tudo ao vivo para você."
+    };
+  }
+
   let pred = redeNeural.prever(perguntaParte);
   let usouContexto = false;
+
+  if (desambigIntent && BASE[desambigIntent]) {
+    pred = { intent: desambigIntent, confianca: Math.max(pred.confianca || 0, 0.92), ranking: pred.ranking || [] };
+  }
 
   if (pred.intent && pred.intent.startsWith("limite_") && ehPerguntaTutorialOuDuvida(norm)) {
     const alt = pred.ranking.find((r) => !r.intent.startsWith("limite_"));
@@ -83,7 +120,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     if (predCtx.confianca > pred.confianca + 0.08) { pred = predCtx; usouContexto = true; }
   }
 
-  const limiar = palavras.length <= 2 ? 0.33 : 0.27;
+  const limiar = palavras.length <= 2 ? 0.31 : 0.25;
   if (!pred.intent || pred.confianca < limiar) {
     if (modoBasico) return respostaRestritaModoBasico();
     const termo = extrairTermoDesconhecido(perguntaParte);

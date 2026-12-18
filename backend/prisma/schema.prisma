@@ -40,9 +40,10 @@ model Perfil {
   cotasSuporteIa      SuporteIaCota[]
   iaPermissaoUsuario  IaPermissaoUsuario?
   iaPermissoesLogs    IaPermissaoLog[]
-  missoesResgatesLogs MissaoResgateLog[]
-  progressaoEconomia  ProgressaoEconomia?
-  desafioRanking      DesafioRanking?
+  missoesResgatesLogs        MissaoResgateLog[]
+  progressaoEconomia         ProgressaoEconomia?
+  desafioRanking             DesafioRanking?
+  jogadorReliquiasControles  JogadorReliquiasControles?
 
   @@index([pontuacao(sort: Desc), criadoEm(sort: Asc)], map: "perfis_ranking_idx")
   @@map("perfis")
@@ -378,4 +379,18 @@ model ReplayTutorialSuporte {
 
   @@index([status, criadoEm(sort: Desc)], map: "replays_tutorial_suporte_status_idx")
   @@map("replays_tutorial_suporte")
+}
+
+model JogadorReliquiasControles {
+  userId             String   @id @map("user_id") @db.Uuid
+  relicSlots         Int      @default(1) @map("relic_slots")
+  reliquiasCompradas Json     @default("[]") @map("reliquias_compradas")
+  reliquiasEquipadas Json     @default("[null,null,null,null,null]") @map("reliquias_equipadas")
+  controles          Json     @default("{}")
+  criadoEm           DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm       DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("jogador_reliquias_controles")
 }

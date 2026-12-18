@@ -4,7 +4,7 @@
 // 7. NORMALIZAÇÃO + CORRETOR FUZZY + REDE NEURAL (MLP)
 // =========================================================================
 const MAPA_ERROS = {
-  oline: "online", onlaine: "online", onine: "online", onlne: "online",
+  oline: "online", onlaine: "online", onine: "online", onlne: "online", onlien: "online", onlini: "online",
   mutiplayer: "multiplayer", multplayer: "multiplayer", multiplaier: "multiplayer", multiplay: "multiplayer",
   inpossivel: "impossivel", imposivel: "impossivel", inposivel: "impossivel", impossvel: "impossivel",
   dificiu: "dificil", dificel: "dificil", faciu: "facil", fasil: "facil", mediun: "medio",
@@ -12,25 +12,50 @@ const MAPA_ERROS = {
   laminacoin: "laminacoins", laminascoin: "laminacoins", moedas: "laminacoins",
   config: "configuracoes", configs: "configuracoes", configuracao: "configuracoes",
   logim: "login", loguin: "login", neoral: "neural", inportante: "importante",
-  persoangem: "personagem", persongem: "personagem", personagen: "personagem",
+  persoangem: "personagem", persongem: "personagem", personagen: "personagem", personajens: "personagens",
   ekipar: "equipar", ekipa: "equipa", iquipar: "equipar", iquipa: "equipa",
   cobinacao: "combinacao", conbinacao: "combinacao", combinassao: "combinacao",
-  misoes: "missoes", misao: "missao", missaos: "missoes",
-  tiket: "ticket", tikets: "tickets", tiquete: "ticket", tiquetes: "tickets",
+  misoes: "missoes", misao: "missao", micoes: "missoes", micao: "missao", missaos: "missoes",
+  tiket: "ticket", tikets: "tickets", tiquete: "ticket", tiquetes: "tickets", ingreco: "ingresso",
   grafikos: "graficos", grafiko: "grafico", otimisa: "otimiza", otimise: "otimize",
-  aluguer: "alugar", alugueu: "aluguel", desblokeia: "desbloqueia", desbloquiar: "desbloquear",
+  aluguer: "alugar", alugueu: "aluguel", alugel: "aluguel", alugueis: "alugueis",
+  desblokeia: "desbloqueia", desbloquiar: "desbloquear", desblokear: "desbloquear",
   rezgatar: "resgatar", volumi: "volume", espda: "espada", esucdo: "escudo",
   guereiro: "guerreiro", sombriu: "sombrio", humanu: "humano",
   denucia: "denuncia", denuciar: "denunciar", suport: "suporte",
   permicao: "permissao", permisoes: "permissoes", climatico: "clima",
   sombrs: "sombras", partikulas: "particulas", ranque: "ranking", rankin: "ranking",
-  agr: "agora", qnt: "quantos", qnts: "quantos", qntas: "quantas", pfv: "por favor"
+  goupes: "golpes", goupe: "golpe", golpi: "golpe", golpis: "golpes", gopes: "golpes", gope: "golpe",
+  repleys: "replays", repley: "replay", riplay: "replay", riplays: "replays",
+  replai: "replay", replais: "replays", repays: "replays", repay: "replay",
+  gravacoes: "gravacoes", gravacao: "gravacao",
+  esrou: "estou", estu: "estou", to: "estou", tavo: "estava",
+  dessse: "desse", dese: "desse",
+  estrategia: "estrategia", estratejia: "estrategia", istrategia: "estrategia",
+  estrategias: "estrategias", estratejias: "estrategias", istrategias: "estrategias",
+  confuzo: "confuso", confuza: "confusa", econimia: "economia", ecomomia: "economia", ecoomia: "economia",
+  revanxe: "revanche", revanch: "revanche", revanchi: "revanche",
+  macthmaking: "matchmaking", machmaking: "matchmaking", matcmaking: "matchmaking",
+  radinho: "radio", operado: "operador", operadror: "operador", opreador: "operador",
+  camara: "camera", canera: "camera", finalisador: "finalizador", finalizadr: "finalizador",
+  conbo: "combo", conbos: "combos", iniciantes: "iniciante", novato: "iniciante", novatos: "iniciante",
+  senario: "cenario", senarios: "cenarios",
+  tomkens: "tokens", tonkens: "tokens", tokems: "tokens", tokem: "token",
+  primeira: "primeira", primeiro: "primeiro", segunda: "segunda", segundo: "segundo",
+  terceira: "terceira", terceiro: "terceiro", quarta: "quarta", quarto: "quarto",
+  penultima: "penultima", penultimo: "penultimo", mensagem: "mensagem", mensagens: "mensagens",
+  agr: "agora", qnt: "quantos", qnts: "quantos", qntas: "quantas", pfv: "por favor", tbm: "tambem"
 };
 
 function normalizarBasico(texto) {
   return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/\bon[\s-]+line\b/g, "online").replace(/\blamina\s+coins?\b/g, "laminacoins")
-    .replace(/[^a-z0-9@<>\s]/g, " ").replace(/([aeiou])\1+/g, "$1").replace(/([^aeiours])\1+/g, "$1")
+    .replace(/\bop\s+(modo|menu|jogo|bot|ranking|chat|suporte|replay|replays|online|multiplayer|escudo)\b/g, "o $1")
+    .replace(/[^a-z0-9@<>\s-]/g, " ")
+    .replace(/([rs])\1{2,}/g, "$1$1")
+    .replace(/([aeiou])\1+/g, "$1")
+    .replace(/([^aeiours])\1+/g, "$1")
+    .replace(/(^|\s)-(?=\s|$)/g, " ")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -107,10 +132,10 @@ class RedeNeuralSuporte {
       }
     }
     this.numFeatures = this.vocab.size;
-    this.hiddenSize = 68;
+    this.hiddenSize = 72;
     this.numClasses = this.intents.length;
     this.inicializarPesos();
-    this.treinar(95, 0.25);
+    this.treinar(75, 0.28);
   }
 
   vetorizar(texto) {
@@ -162,11 +187,12 @@ class RedeNeuralSuporte {
   }
 
   treinar(epocas, taxaInicial) {
-    const H = this.hiddenSize, C = this.numClasses, dH = new Float32Array(H), reg = 0.0003;
+    const H = this.hiddenSize, C = this.numClasses, reg = 0.0003;
+    const h = new Float32Array(H), logits = new Float32Array(C), probs = new Float32Array(C), dH = new Float32Array(H);
     const ordem = Array.from({ length: this.amostras.length }, (_, i) => i);
     let seed = 98765;
     for (let ep = 0; ep < epocas; ep++) {
-      const lr = taxaInicial / (1 + ep * 0.018);
+      const lr = taxaInicial / (1 + ep * 0.015);
       for (let i = ordem.length - 1; i > 0; i--) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         const j = seed % (i + 1);
@@ -174,8 +200,26 @@ class RedeNeuralSuporte {
       }
       for (let a = 0; a < ordem.length; a++) {
         const { indices, classe } = this.amostras[ordem[a]];
-        if (!indices.length) continue;
-        const { h, probs, normFactor } = this.forward(indices);
+        const lenIdx = indices.length;
+        if (!lenIdx) continue;
+        for (let j = 0; j < H; j++) h[j] = this.b1[j];
+        const normFactor = 1 / Math.sqrt(lenIdx);
+        for (let k = 0; k < lenIdx; k++) {
+          const base = indices[k] * H;
+          for (let j = 0; j < H; j++) h[j] += this.W1[base + j] * normFactor;
+        }
+        for (let j = 0; j < H; j++) if (h[j] < 0) h[j] = 0;
+        let maxL = -Infinity;
+        for (let c = 0; c < C; c++) {
+          let sum = this.b2[c];
+          for (let j = 0; j < H; j++) sum += h[j] * this.W2[j * C + c];
+          logits[c] = sum;
+          if (sum > maxL) maxL = sum;
+        }
+        let expSum = 0;
+        for (let c = 0; c < C; c++) { probs[c] = Math.exp(logits[c] - maxL); expSum += probs[c]; }
+        for (let c = 0; c < C; c++) probs[c] /= expSum;
+
         for (let j = 0; j < H; j++) dH[j] = 0;
         for (let c = 0; c < C; c++) {
           const dLogit = probs[c] - (c === classe ? 1 : 0);
@@ -190,7 +234,7 @@ class RedeNeuralSuporte {
           if (h[j] <= 0) dH[j] = 0;
           else this.b1[j] -= lr * dH[j];
         }
-        for (let k = 0; k < indices.length; k++) {
+        for (let k = 0; k < lenIdx; k++) {
           const base = indices[k] * H;
           for (let j = 0; j < H; j++) {
             if (dH[j] !== 0) this.W1[base + j] -= lr * (dH[j] * normFactor + reg * this.W1[base + j]);

@@ -141,6 +141,15 @@
   }
 
   async function voltarParaMenuPrincipal(doc, delayPassoMs, onProgresso) {
+    var painelReplays = doc.getElementById('painel-replays');
+    if (painelReplays && elementoVisivel(painelReplays, doc)) {
+      var btnFecharReplays = doc.getElementById('btn-fechar-replays');
+      if (btnFecharReplays) {
+        clicarElementoReal(btnFecharReplays, doc);
+        await esperar(delayPassoMs);
+      }
+    }
+
     var painelMissoes = doc.getElementById('painel-missoes');
     if (painelMissoes && elementoVisivel(painelMissoes, doc)) {
       var btnFecharMissoes = doc.getElementById('btn-fechar-missoes');
@@ -1399,6 +1408,107 @@
     };
   }
 
+  async function lerOperadorViaUi(doc, opts) {
+    var abriu = await abrirSubabaConfigViaUi(doc, 'jogo', opts);
+    if (!abriu || !abriu.ok) return abriu || { ok: false, erro: 'Não foi possível abrir Configurações > Jogo.' };
+
+    var opcoes = (abriu.dados && abriu.dados.opcoes) || [];
+    var opSelo = null;
+    for (var i = 0; i < opcoes.length; i++) {
+      if (normalizarTexto(opcoes[i].rotulo).indexOf('selo de operador') >= 0) {
+        opSelo = opcoes[i];
+        break;
+      }
+    }
+
+    if (!opSelo) {
+      return {
+        ok: true,
+        dados: {
+          ehOperador: false,
+          seloAtivo: false,
+          rotuloEncontrado: null
+        }
+      };
+    }
+
+    return {
+      ok: true,
+      dados: {
+        ehOperador: true,
+        seloAtivo: normalizarTexto(opSelo.valorAtual) === 'ligado',
+        valorSelo: opSelo.valorAtual,
+        rotuloEncontrado: opSelo.rotulo
+      }
+    };
+  }
+
+  async function lerReplaysViaUi(doc, opts) {
+    var delayPasso = opts.delayPassoMs;
+    var onProgresso = opts.onProgresso;
+    var ir = await voltarParaMenuPrincipal(doc, delayPasso, onProgresso);
+    if (!ir.ok) return ir;
+
+    var btnReplays = doc.getElementById('btn-replays');
+    if (!btnReplays || !elementoVisivel(btnReplays, doc)) {
+      return {
+        ok: true,
+        dados: {
+          gravacaoAtivada: false,
+          total: 0,
+          espaco: '0 KB',
+          itens: []
+        }
+      };
+    }
+
+    if (onProgresso) onProgresso('Abrindo gerenciador de Replays Locais...');
+    var cl = clicarElementoReal(btnReplays, doc);
+    if (!cl.ok) return cl;
+    await esperar(delayPasso);
+
+    var painel = doc.getElementById('painel-replays');
+    if (!painel || !elementoVisivel(painel, doc)) {
+      return { ok: false, erro: 'O painel de Replays Locais não abriu.' };
+    }
+
+    await aguardarCondicao(function () {
+      var lista = doc.getElementById('replays-lista');
+      return !!(lista && (lista.querySelectorAll('.replay-card').length > 0 || lista.textContent.trim().length > 0));
+    }, Math.min(opts.timeoutEsperaMs || 2500, 1500));
+
+    var pillEl = doc.getElementById('replays-espaco-pill');
+    var espaco = pillEl ? pillEl.textContent.trim() : '0 KB';
+    var listaEl = doc.getElementById('replays-lista');
+    var cards = listaEl ? listaEl.querySelectorAll('.replay-card') : [];
+    var itens = [];
+
+    Array.prototype.forEach.call(cards, function (card) {
+      var tit = card.querySelector('.replay-card-titulo');
+      var meta = card.querySelector('.replay-card-meta');
+      itens.push({
+        titulo: tit ? tit.textContent.trim() : card.textContent.trim(),
+        meta: meta ? meta.textContent.trim() : ''
+      });
+    });
+
+    var btnFechar = doc.getElementById('btn-fechar-replays');
+    if (btnFechar && elementoVisivel(btnFechar, doc)) {
+      clicarElementoReal(btnFechar, doc);
+      await esperar(delayPasso);
+    }
+
+    return {
+      ok: true,
+      dados: {
+        gravacaoAtivada: true,
+        total: itens.length,
+        espaco: espaco,
+        itens: itens
+      }
+    };
+  }
+
   function rotuloEhProibido(rotuloNormalizado) {
     return ROTULOS_PROIBIDOS.some(function (p) {
       return rotuloNormalizado === p || rotuloNormalizado.indexOf(p) >= 0;
@@ -1780,6 +1890,12 @@
         break;
       case 'otimizar_graficos':
         bruto = await otimizarGraficosViaUi(doc, passo, opts);
+        break;
+      case 'ler_operador_via_ui':
+        bruto = await lerOperadorViaUi(doc, opts);
+        break;
+      case 'abrir_menu_e_ler_replays':
+        bruto = await lerReplaysViaUi(doc, opts);
         break;
       default:
         bruto = { ok: false, erro: 'Ação de interface desconhecida: ' + passo.tipo };

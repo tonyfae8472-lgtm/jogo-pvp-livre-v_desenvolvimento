@@ -196,15 +196,37 @@
       throw new Error('Base retornada pelo Supabase veio incompleta.');
     }
 
-    if (typeof BASE !== 'undefined') substituirObjetoInPlace(BASE, novaBase);
+    if (typeof BASE !== 'undefined') {
+      Object.keys(BASE).forEach(function (k) {
+        if (!novaBase[k]) novaBase[k] = BASE[k];
+      });
+      substituirObjetoInPlace(BASE, novaBase);
+    }
     if (typeof RESPOSTAS_VARIAVEIS !== 'undefined') {
+      Object.keys(RESPOSTAS_VARIAVEIS).forEach(function (k) {
+        if (!novasVariaveis[k]) novasVariaveis[k] = RESPOSTAS_VARIAVEIS[k];
+      });
       substituirObjetoInPlace(RESPOSTAS_VARIAVEIS, novasVariaveis);
     }
     if (typeof INDEFINIDOS !== 'undefined') {
+      Object.keys(INDEFINIDOS).forEach(function (k) {
+        if (!novosIndefinidos[k]) novosIndefinidos[k] = INDEFINIDOS[k];
+      });
       substituirObjetoInPlace(INDEFINIDOS, novosIndefinidos);
     }
 
     if (typeof DATASET_TREINO !== 'undefined' && Array.isArray(DATASET_TREINO)) {
+      const mapaDataset = {};
+      for (let i = 0; i < novoDataset.length; i++) {
+        mapaDataset[novoDataset[i].intent] = novoDataset[i];
+      }
+      for (let i = 0; i < DATASET_TREINO.length; i++) {
+        const localItem = DATASET_TREINO[i];
+        if (localItem && localItem.intent && !mapaDataset[localItem.intent]) {
+          novoDataset.push(localItem);
+          mapaDataset[localItem.intent] = localItem;
+        }
+      }
       DATASET_TREINO.length = 0;
       for (let i = 0; i < novoDataset.length; i++) {
         DATASET_TREINO.push(novoDataset[i]);

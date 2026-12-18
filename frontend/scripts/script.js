@@ -134,7 +134,13 @@ const CFG_PADRAO = {
   idade:null, menor16:false, telemetriaBot:false, gravarPartidas:false,
   operador:false, seloAtivo:true, seloToken:"", usados:"",
   modoControle:"auto",
-  teclas:{left:"KeyA",right:"KeyD",jump:"Space",swap:"KeyQ",atacar:"KeyJ"},
+  teclas: (typeof PvpControles!=='undefined' ? PvpControles.padraoMapa() : {
+    left:{p:"KeyA",s:"ArrowLeft"}, right:{p:"KeyD",s:"ArrowRight"}, jump:{p:"Space",s:"KeyW"},
+    atacar:{p:"KeyJ",s:""}, ataqueForte:{p:"KeyK",s:""}, bloquear:{p:"KeyL",s:"KeyS"},
+    dash:{p:"ShiftLeft",s:"KeyE"}, swap:{p:"KeyQ",s:""},
+    relic_1:{p:"Digit1",s:""}, relic_2:{p:"Digit2",s:""}, relic_3:{p:"Digit3",s:""},
+    relic_4:{p:"Digit4",s:""}, relic_5:{p:"Digit5",s:""}
+  }),
   mouseAtaque:true,
   toque:{ tamanho:140, opacidade:.5, vibrar:true, botaoAtaque:true, toqueAtaca:true,
     pos:{ left:{left:"3.5%",bottom:"7%"}, right:{left:"17%",bottom:"7%"},
@@ -151,7 +157,7 @@ const CFG_PADRAO = {
     permissoes:{
       rankings:false, conta:false, amigos:false, loja:false,
       loja_personagem:false, loja_espada:false, loja_escudo:false,
-      modos_bot:false, missoes:false, online_lobby:false,
+      modos_bot:false, missoes:false, online_lobby:false, replays:false,
       config_menu:false, config_video:false, config_controles:false, config_audio:false, config_jogo:false
     }
   }
@@ -177,6 +183,10 @@ function fundir(alvo,fonte){
     if(!fonte||typeof fonte!=='object') return;
     for(const k in fonte){
         if(!(k in alvo)) continue;
+        if(k==='teclas'&&typeof PvpControles!=='undefined'&&fonte.teclas&&typeof fonte.teclas==='object'){
+            alvo.teclas = PvpControles.normalizarMapa(fonte.teclas);
+            continue;
+        }
         const v=fonte[k];
         if(v&&typeof v==='object'&&!Array.isArray(v)&&alvo[k]&&typeof alvo[k]==='object') fundir(alvo[k],v);
         else if(v!==null&&v!==undefined&&typeof v!=='object') alvo[k]=v;
@@ -191,13 +201,14 @@ try{
             const a=JSON.parse(antigo);
             if(a.name) C.nome=a.name;
             if(a.skin && skinLiberada(a.skin)) C.skin=a.skin;
-            if(a.controls) fundir(C.teclas,a.controls);
+            if(a.controls&&typeof PvpControles!=='undefined') C.teclas=PvpControles.normalizarMapa(a.controls);
             if(a.buttonSize) C.toque.tamanho=parseInt(a.buttonSize)||140;
             if(a.buttonOpacity) C.toque.opacidade=parseFloat(a.buttonOpacity)||.5;
             if(a.buttonPositions) fundir(C.toque.pos,a.buttonPositions);
         }
     }
 }catch(err){}
+if(typeof PvpControles!=='undefined') C.teclas=PvpControles.normalizarMapa(C.teclas);
 C.operador = false;
 C.seloToken = '';
 C.nome=(C.nome||'').replace(/\u2714\uFE0F?/g,'').trim();
@@ -1372,6 +1383,9 @@ function initEntidade(e){
     e.animAtaque=0; e.trail=[]; e.squash=1; e.arAnt=0; e.passoLado=0;
     e.alvoX=e.x; e.alvoY=e.y; e.feridas=[];
     e.capaNos=[0,0,0,0,0]; e.derrubado=false; e.derruboAng=0; e.derruboDir=1;
+    e.cooldownAtaqueForte=0; e.cooldownDash=0; e.dashTicks=0; e.dashDir=1;
+    e.bloqueandoPorTecla=false; e.slotAntesBloqueio=1;
+    e.relicState=(typeof PvpReliquias!=='undefined')?PvpReliquias.criarEstadoCombate():null;
     return e;
 }
 
@@ -1992,11 +2006,15 @@ function showScreen(id){
         if(window.PvpCamera) PvpCamera.resetar();
         const el=$(id); if(el){ el.classList.remove('hidden'); el.scrollTop=0; }
         hud.classList.add('hidden'); pb.classList.add('hidden');
+        if($('reliquias-hud')) $('reliquias-hud').classList.add('hidden');
         if(!modoEdicao) ctr.classList.add('hidden');
         inputs.left=inputs.right=inputs.jump=false;
+        if(typeof coletorAcoes!=='undefined'&&coletorAcoes) coletorAcoes.limparEstado();
         document.querySelectorAll('.mobile-btn').forEach(b=>b.classList.remove('press'));
     } else {
         hud.classList.remove('hidden'); pb.classList.toggle('hidden', !!modoReplay);
+        if($('reliquias-hud')) $('reliquias-hud').classList.toggle('hidden', !!modoReplay);
+        if(!modoReplay && typeof atualizarHudReliquias==='function') atualizarHudReliquias(true);
         ctr.classList.toggle('hidden',!!modoReplay || !usarToque());
     }
     $('fps').classList.toggle('hidden',!C.video.mostrarFps);
@@ -2039,6 +2057,136 @@ function atualizarHUD(){
     [['p1-s1',jogador.slotAtivo===1],['p1-s2',jogador.slotAtivo===2],
      ['p2-s1',oponente.slotAtivo===1],['p2-s2',oponente.slotAtivo===2]]
     .forEach(([id,on])=>{ const el=$(id); if(el) el.className=on?"slot active":"slot"; });
+
+    const abs1=$('p1-absorcao'), abs2=$('p2-absorcao');
+    if(abs1){
+        const v1=(jogador.relicState&&jogador.relicState.ativos.sigilo_ferro>0)?Math.round(jogador.relicState.escudoAbsorcao||0):0;
+        abs1.classList.toggle('hidden', v1<=0);
+        if(v1>0) abs1.textContent='🛡️ +'+v1+(jogador.relicState.sigiloReforcado?' ★':'');
+    }
+    if(abs2){
+        const v2=(oponente.relicState&&oponente.relicState.ativos.sigilo_ferro>0)?Math.round(oponente.relicState.escudoAbsorcao||0):0;
+        abs2.classList.toggle('hidden', v2<=0);
+        if(v2>0) abs2.textContent='🛡️ +'+v2;
+    }
+}
+
+/* ---------- HUD de Relíquias em Combate (cache para 60 Hz) ---------- */
+const hudRelicCache=[{key:'',id:'',cls:'',pct:-1,txt:''},{key:'',id:'',cls:'',pct:-1,txt:''},{key:'',id:'',cls:'',pct:-1,txt:''},{key:'',id:'',cls:'',pct:-1,txt:''},{key:'',id:'',cls:'',pct:-1,txt:''}];
+function atualizarHudReliquias(forcarCanvas){
+    const bar=$('reliquias-hud');
+    if(!bar||!window.PvpReliquias) return;
+    const slots=PvpReliquias.obterSlots();
+    const st=jogador.relicState;
+    let algumVisivel=false;
+    for(let i=0;i<5;i++){
+        const slotEl=$('relic-hud-'+i);
+        if(!slotEl) continue;
+        const s=slots[i];
+        const visivel=!!(s && s.desbloqueado);
+        slotEl.classList.toggle('hidden', !visivel);
+        if(!visivel) continue;
+        algumVisivel=true;
+
+        const keyEl=$('relic-hud-key-'+i);
+        const teclaCfg=C.teclas&&C.teclas['relic_'+(i+1)];
+        const codePrim=typeof teclaCfg==='string'?teclaCfg:(teclaCfg&&teclaCfg.p?teclaCfg.p:(teclaCfg&&teclaCfg.s?teclaCfg.s:''));
+        const rotuloTecla=(window.PvpControles&&codePrim)?PvpControles.nomeTeclaCurto(codePrim):String(i+1);
+        if(keyEl && hudRelicCache[i].key!==rotuloTecla){
+            hudRelicCache[i].key=rotuloTecla;
+            keyEl.textContent=rotuloTecla||String(i+1);
+        }
+
+        const idAtual=s.id||'';
+        if(forcarCanvas || hudRelicCache[i].id!==idAtual){
+            hudRelicCache[i].id=idAtual;
+            const cv=$('relic-hud-cv-'+i);
+            if(cv){
+                const cx=cv.getContext('2d');
+                cx.clearRect(0,0,cv.width,cv.height);
+                PvpReliquias.desenharMedalhao(cx, idAtual||null, cv.width/2, cv.height/2, cv.width*0.46, { bloqueado:false });
+            }
+            slotEl.title=s.info?(s.info.nome+' — '+s.info.descricao):('Espaço '+(i+1)+' vazio');
+            slotEl.setAttribute('aria-label', s.info?(s.info.nome+' (Tecla '+rotuloTecla+')'):('Espaço '+(i+1)+' vazio'));
+        }
+
+        const cd=st?(st.cooldowns[i]||0):0;
+        const cdMax=st?(st.cooldownsMax[i]||1):1;
+        const ativa=!!(st&&idAtual&&st.ativos[idAtual]>0);
+        const cls=(!idAtual)?'vazio':(ativa?'ativa':(cd>0?'em-recarga':'pronta'));
+        if(hudRelicCache[i].cls!==cls){
+            hudRelicCache[i].cls=cls;
+            slotEl.classList.remove('vazio','ativa','em-recarga','pronta');
+            slotEl.classList.add(cls);
+        }
+
+        const pct=cd>0?Math.min(100,Math.max(0,Math.round((cd/Math.max(1,cdMax))*100))):0;
+        if(hudRelicCache[i].pct!==pct){
+            hudRelicCache[i].pct=pct;
+            slotEl.style.setProperty('--cd-pct', String(pct));
+        }
+
+        const txt=(cd>0)?(Math.ceil(cd/60)+'s'):'';
+        if(hudRelicCache[i].txt!==txt){
+            hudRelicCache[i].txt=txt;
+            const txtEl=slotEl.querySelector('.relic-hud-cd-txt');
+            if(txtEl) txtEl.textContent=txt;
+        }
+    }
+    bar.classList.toggle('oculta-vazia', !algumVisivel);
+}
+
+function ativarReliquiaSlot(slotIndex){
+    if(!emPartida||pausado||fim||modoReplay||!window.PvpReliquias||!jogador.relicState) return false;
+    const res=PvpReliquias.ativarSlotCombate(jogador.relicState, slotIndex);
+    if(!res.ok){
+        if(res.motivo==='recarga') somClique();
+        return false;
+    }
+    const cx=jogador.x+jogador.width*0.5, cy=jogador.y+jogador.height*0.5;
+    if(res.id==='orbe_eter'){
+        tom('sine',320,640,.28,.22,'exp');
+        anel(cx,cy,'199,125,255');
+        faiscas(cx,cy,18,'199,125,255',.9);
+        flutuantes.push({x:cx,y:jogador.y-24,v:0,txt:'ORBE DE ÉTER!',forte:true,cor:'#dfb3ff',t:0});
+    } else if(res.id==='sigilo_ferro'){
+        tom('triangle',240,420,.26,.24,'exp');
+        anel(cx,cy,'242,193,78');
+        faiscas(cx,cy,20,'255,215,120',.95);
+        flutuantes.push({x:cx,y:jogador.y-24,v:0,txt:res.reforcado?'SIGILO REFORÇADO! ★':'SIGILO DE FERRO!',forte:true,cor:'#ffe08a',t:0});
+        // Se ativado com parry recente, emite contra-pulso repelente!
+        if(res.reforcado && Math.abs((oponente.x+oponente.width/2)-cx)<260){
+            const dirRep=oponente.x>=jogador.x?1:-1;
+            oponente.x=clamp(oponente.x+dirRep*64, LARG_BARREIRA, V_WIDTH-LARG_BARREIRA-oponente.width);
+            faiscas(oponente.x+oponente.width/2, oponente.y+oponente.height*0.5, 16, '255,225,130', .85);
+        }
+    } else if(res.id==='nucleo_sobrecarga'){
+        tom('sawtooth',420,960,.22,.16,'exp');
+        anel(cx,cy,'0,229,255');
+        faiscas(cx,cy,22,'0,229,255',1.0);
+        flutuantes.push({x:cx,y:jogador.y-24,v:0,txt:'OVERCLOCK!',forte:true,cor:'#7bf7ff',t:0});
+    } else {
+        anel(cx,cy,'255,215,120');
+    }
+    vibrar(22);
+    atualizarHUD();
+    atualizarHudReliquias(false);
+    return true;
+}
+
+function executarDash(entidade, dirEntrada){
+    if(!entidade || entidade.derrubado || (entidade.cooldownDash||0)>0) return false;
+    const dir = dirEntrada!==0 ? (dirEntrada<0?-1:1) : (entidade.direcao<0?-1:1);
+    entidade.dashDir = dir;
+    entidade.direcao = dir;
+    entidade.dashTicks = 9;
+    entidade.cooldownDash = 48;
+    somPulo();
+    if(window.PvpEfeitos) PvpEfeitos.propulsaoDash(entidade,'dash');
+    if(window.PvpVfxArena && C.video.rastro!==false){
+        PvpVfxArena.emitirRastroMovimento(entidade.x+entidade.width/2,entidade.y+entidade.height*.52,dir*VEL_ANDAR*2,0,entidade===jogador?'p1':'p2',{forcar:true,escala:1.35});
+    }
+    return true;
 }
 
 /* ==================================================================
@@ -2048,6 +2196,9 @@ let metricasPartida={ iniciadaEm:0, ticksAtivos:0, danoCausado:0, danoSofrido:0,
 
 function swapSlot(){
     jogador.slotAtivo=jogador.slotAtivo===1?2:1;
+    if(jogador.slotAtivo===2 && jogador.relicState){
+        jogador.relicState.parryJanelaTicks=14;
+    }
     if(emPartida&&!pausado&&!fim&&jogador.slotAtivo===2){
         metricasPartida.usouEscudo=true;
     }
@@ -2060,14 +2211,23 @@ function entityDirectionX(ent,range){ return ent.direcao===1 ? ent.x+ent.width :
 function entityYCollision(ent,target){ return ent.y < target.y+target.height; }
 
 let ultimoGolpe={dir:1,dano:8};
-function executarAtaque(entidade){
+function executarAtaque(entidade, opcoes){
+    const tipoAtaque = (opcoes && opcoes.tipo==='forte') ? 'forte' : 'basico';
+    if(tipoAtaque==='forte' && (entidade.cooldownAtaqueForte||0)>0) return;
     if(entidade.cooldownAtaque<=0){
-        entidade.atacando=true; entidade.cooldownAtaque=9; entidade.animAtaque=ANIM_ATAQUE_DUR; entidade.trail=[]; somAtaque();
+        const sobrecarga = !!(entidade.relicState && entidade.relicState.ativos.nucleo_sobrecarga>0);
+        const desacelerado = !!(entidade.relicState && entidade.relicState.desaceleradoTicks>0);
+        let cd = tipoAtaque==='forte' ? (sobrecarga?11:18) : (sobrecarga?5:9);
+        if(desacelerado) cd = Math.round(cd*1.45);
+        entidade.atacando=true; entidade.cooldownAtaque=cd;
+        if(tipoAtaque==='forte') entidade.cooldownAtaqueForte=90;
+        entidade.animAtaque=sobrecarga?Math.max(10,Math.round(ANIM_ATAQUE_DUR*0.7)):ANIM_ATAQUE_DUR;
+        entidade.trail=[]; somAtaque();
         if(emPartida&&!fim&&entidade===jogador&&jogador.slotAtivo===2){
             metricasPartida.usouEscudo=true;
         }
 
-        const alcance=155;
+        const alcance = tipoAtaque==='forte' ? 185 : 155;
         const hitX=entityDirectionX(entidade,alcance);
         const alvo=(entidade===jogador)?oponente:jogador;
         const vaiAcertar = hitX+alcance>alvo.x && hitX<alvo.x+alvo.width &&
@@ -2080,7 +2240,7 @@ function executarAtaque(entidade){
                 slot: entidade.slotAtivo
             });
         }
-        const golpeForte = entidade.slotAtivo===1 && (!entidade.noChao || (vaiAcertar && alvo.slotAtivo!==2 && alvo.hp<=8));
+        const golpeForte = tipoAtaque==='forte' || (entidade.slotAtivo===1 && (!entidade.noChao || (vaiAcertar && alvo.slotAtivo!==2 && alvo.hp<=8)));
         const ladoAtacante = entidade===jogador ? 'p1' : 'p2';
         if(window.PvpEfeitos && entidade.slotAtivo===1 && C.video.rastro!==false){
             PvpEfeitos.rastroEspada(entidade,{forte:golpeForte});
@@ -2097,29 +2257,63 @@ function executarAtaque(entidade){
 
         if(vaiAcertar){
             if(alvo.slotAtivo===2){
-                /* ESCUDO EQUIPADO: anula 100% do dano */
+                /* ESCUDO EQUIPADO: anula 100% do dano (e ativa janela de Parry se recente) */
                 if(emPartida&&!fim&&alvo===jogador){
                     metricasPartida.usouEscudo=true;
                 }
                 const bx=entidade.direcao===1 ? Math.min(alvo.x+alvo.width*.4,entidade.x+entidade.width+70)
                                               : Math.max(alvo.x+alvo.width*.6,entidade.x-70);
                 const by=alvo.y+alvo.height*.42;
-                somBloqueio();
-                faiscas(bx,by,16,'150,225,255',.8);
-                anel(bx,by,'150,225,255');
-                textoBloqueio(bx,by-30);
+                const ehParry = !!(alvo.relicState && alvo.relicState.parryJanelaTicks>0);
+                if(ehParry){
+                    alvo.relicState.parrySucessoTicks=150;
+                    alvo.relicState.parryJanelaTicks=0;
+                    entidade.cooldownAtaque=Math.max(entidade.cooldownAtaque,24);
+                    entidade.x=clamp(entidade.x-entidade.direcao*42, LARG_BARREIRA, V_WIDTH-LARG_BARREIRA-entidade.width);
+                    if(alvo.relicState.ativos.sigilo_ferro>0){
+                        alvo.relicState.sigiloReforcado=true;
+                        alvo.relicState.escudoAbsorcao=Math.max(alvo.relicState.escudoAbsorcao,36);
+                        alvo.relicState.escudoAbsorcaoMax=36;
+                    }
+                    tom('sine',580,980,.18,.24,'exp');
+                    faiscas(bx,by,24,'255,225,115',1.0);
+                    anel(bx,by,'120,245,255');
+                    flutuantes.push({x:bx,y:by-34,v:0,txt:'PARRY!',forte:true,cor:'#7bf7ff',t:0});
+                } else {
+                    somBloqueio();
+                    faiscas(bx,by,16,'150,225,255',.8);
+                    anel(bx,by,'150,225,255');
+                    textoBloqueio(bx,by-30);
+                }
                 if(C.video.tremor){
-                    shake=Math.max(shake,4);
-                    if(window.PvpCamera) PvpCamera.tremer({ intensidade:6, decaimento:0.8, dirX:entidade.direcao, pesoDirecional:0.75, ativo:true });
+                    shake=Math.max(shake,ehParry?9:4);
+                    if(window.PvpCamera) PvpCamera.tremer({ intensidade:ehParry?11:6, decaimento:0.8, dirX:entidade.direcao, pesoDirecional:0.75, ativo:true });
                 }
                 if(emPartida&&!fim&&window.PvpReplays&&PvpReplays.estaGravando()){
                     PvpReplays.registrarEvento(metricasPartida.ticksAtivos,'block',{autor:entidade===jogador?'jogador':'oponente',x:bx,y:by,dir:entidade.direcao,dano:0});
                 }
-                if(entidade===jogador||alvo===jogador) vibrar(14);
+                if(entidade===jogador||alvo===jogador) vibrar(ehParry?28:14);
                 atualizarHUD();
                 return;
             }
-            const dano = entidade.slotAtivo===1?8:2;
+            let dano = tipoAtaque==='forte' ? (entidade.slotAtivo===1?14:5) : (entidade.slotAtivo===1?8:2);
+            const hx=entidade.direcao===1 ? Math.min(alvo.x+alvo.width*.4,entidade.x+entidade.width+70)
+                                          : Math.max(alvo.x+alvo.width*.6,entidade.x-70);
+            const hy=alvo.y+alvo.height*.42;
+            if(window.PvpReliquias && alvo.relicState && alvo.relicState.ativos.sigilo_ferro>0 && alvo.relicState.escudoAbsorcao>0){
+                const resAbs=PvpReliquias.absorverDano(alvo.relicState, dano);
+                dano=resAbs.danoFinal;
+                if(resAbs.absorvido>0){
+                    somBloqueio();
+                    faiscas(hx,hy,14,'255,215,110',.8);
+                    anel(hx,hy,'242,193,78');
+                    flutuantes.push({x:hx,y:hy-42,v:0,txt:'🛡️ -'+resAbs.absorvido,forte:false,cor:'#ffe08a',t:0});
+                }
+                if(dano<=0){
+                    atualizarHUD();
+                    return;
+                }
+            }
             const danoReal = Math.min(alvo.hp, dano);
             if(emPartida&&!fim){
                 if(entidade===jogador) metricasPartida.danoCausado += danoReal;
@@ -2129,9 +2323,6 @@ function executarAtaque(entidade){
             ultimoGolpe={dir:entidade.direcao,dano};
             somDano();
 
-            const hx=entidade.direcao===1 ? Math.min(alvo.x+alvo.width*.4,entidade.x+entidade.width+70)
-                                          : Math.max(alvo.x+alvo.width*.6,entidade.x-70);
-            const hy=alvo.y+alvo.height*.42;
             alvo.flash=1;
             const golpeLetal = alvo.hp<=0;
             if(window.PvpVfxArena){
@@ -2202,11 +2393,13 @@ function executarAtaque(entidade){
 }
 
 function processarBotIA(){
+    const lentoBot = !!(oponente.relicState && oponente.relicState.desaceleradoTicks>0);
+    const fatorVelBot = lentoBot ? 0.56 : 1;
     if(botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.atualizarTick==='function'){
         PvpBotHumano.atualizarTick({
             jogador,
             oponente,
-            velAndar: VEL_ANDAR,
+            velAndar: VEL_ANDAR*fatorVelBot,
             forcaPulo: FORCA_PULO,
             aoAtacar: ent => executarAtaque(ent),
             aoPular: ent => {
@@ -2224,6 +2417,8 @@ function processarBotIA(){
     if(botDifficulty==="médio"){ chanceAtaque=.09; chancePulo=.03; velMult=.85; }
     if(botDifficulty==="difícil"){ chanceAtaque=.18; chancePulo=.05; velMult=.95; }
     if(botDifficulty==="impossível"){ chanceAtaque=.35; chancePulo=.09; velMult=1.10; }
+    velMult *= fatorVelBot;
+    if(lentoBot) chanceAtaque *= 0.65;
 
     if(oponente.slotAtivo!==1) oponente.slotAtivo=1;
 
@@ -2826,6 +3021,13 @@ function setupSocketEvents(opcoes){
                 else if(oponente.cooldownAtaque<=0) oponente.atacando=false;
                 oponente.direcao=p.direcao;
                 oponente.slotAtivo=p.slotAtivo; jogador.hp=p.seuHp;
+                if(p.reliquias&&oponente.relicState){
+                    oponente.relicState.ativos.orbe_eter=p.reliquias.orbe?8:0;
+                    oponente.relicState.ativos.sigilo_ferro=p.reliquias.sigilo?8:0;
+                    oponente.relicState.ativos.nucleo_sobrecarga=p.reliquias.sobrecarga?8:0;
+                    oponente.relicState.escudoAbsorcao=Number(p.reliquias.abs)||0;
+                    oponente.relicState.sigiloReforcado=!!p.reliquias.ref;
+                }
                 atualizarHUD();
             }
         }catch(e){}
@@ -2925,7 +3127,14 @@ function startGame(){
     jogador.trail=[]; oponente.trail=[]; jogador.flash=0; oponente.flash=0;
     jogador.derrubado=false; oponente.derrubado=false; jogador.derruboAng=0; oponente.derruboAng=0;
     jogador.slotAtivo=1; jogador.atacando=false; jogador.cooldownAtaque=0; jogador.animAtaque=0;
+    jogador.cooldownAtaqueForte=0; jogador.cooldownDash=0; jogador.dashTicks=0; jogador.bloqueandoPorTecla=false; jogador.slotAntesBloqueio=1;
     oponente.atacando=false; oponente.cooldownAtaque=0; oponente.animAtaque=0;
+    oponente.cooldownAtaqueForte=0; oponente.cooldownDash=0; oponente.dashTicks=0;
+    if(window.PvpReliquias){
+        jogador.relicState=PvpReliquias.resetarEstadoCombate(jogador.relicState);
+        oponente.relicState=PvpReliquias.resetarEstadoCombate(oponente.relicState);
+    }
+    if(typeof coletorAcoes!=='undefined'&&coletorAcoes) coletorAcoes.limparEstado();
     jogador.skin=C.skin||"guerreiro";
     jogador.espada=jogador.espada||'guerreiro'; jogador.escudo=jogador.escudo||'guerreiro';
     if(typeof verificarExpiracaoEquipamentos==='function') verificarExpiracaoEquipamentos(false);
@@ -3038,6 +3247,7 @@ function encerrarPartida(venceu){
     if($('btn-pausa')) $('btn-pausa').classList.add('hidden');
     if($('btn-tela-cheia')) $('btn-tela-cheia').classList.add('hidden');
     if($('mobile-controls')) $('mobile-controls').classList.add('hidden');
+    if($('reliquias-hud')) $('reliquias-hud').classList.add('hidden');
     const alvo = venceu?oponente:jogador;
     const ix=alvo.x+alvo.width/2, iy=alvo.y+alvo.height*.45;
     if(C.video.tremor) shake=Math.max(shake,18);
@@ -3185,10 +3395,75 @@ function posProcessar(c){
    ================================================================== */
 function fisica(){
     if(jogador.cooldownAtaque>0){ jogador.cooldownAtaque--; if(jogador.cooldownAtaque===0) jogador.atacando=false; }
+    if(jogador.cooldownAtaqueForte>0) jogador.cooldownAtaqueForte--;
+    if(jogador.cooldownDash>0) jogador.cooldownDash--;
+    if(oponente.cooldownAtaqueForte>0) oponente.cooldownAtaqueForte--;
+    if(window.PvpReliquias){
+        PvpReliquias.atualizarCombateTick(jogador.relicState);
+        PvpReliquias.atualizarCombateTick(oponente.relicState);
+    }
+
+    // Mapeia teclas + cliques/toques pendentes em flags abstratas determinísticas no início do tick de 60 Hz
+    const acoes=(typeof coletorAcoes!=='undefined'&&coletorAcoes)?coletorAcoes.resolverTick(C.teclas):null;
+    if(acoes){
+        inputs.left=acoes.left;
+        inputs.right=acoes.right;
+        inputs.jump=acoes.jump;
+
+        if(acoes.swap){ swapSlot(); jogador.bloqueandoPorTecla=false; }
+        if(acoes.blockJustPressed){
+            jogador.slotAntesBloqueio=jogador.slotAtivo;
+            jogador.bloqueandoPorTecla=true;
+            if(jogador.slotAtivo!==2){
+                jogador.slotAtivo=2;
+                if(jogador.relicState) jogador.relicState.parryJanelaTicks=14;
+                atualizarHUD();
+            } else if(jogador.relicState){
+                jogador.relicState.parryJanelaTicks=14;
+            }
+        } else if(jogador.bloqueandoPorTecla && !acoes.blockHeld){
+            jogador.bloqueandoPorTecla=false;
+            const voltarSlot=jogador.slotAntesBloqueio||1;
+            if(jogador.slotAtivo!==voltarSlot){
+                jogador.slotAtivo=voltarSlot;
+                atualizarHUD();
+            }
+        }
+        if(acoes.dash) executarDash(jogador, (acoes.left?-1:(acoes.right?1:0)));
+        if(acoes.attackHeavy) executarAtaque(jogador,{tipo:'forte'});
+        if(acoes.attackBasic) executarAtaque(jogador,{tipo:'basico'});
+        for(let rIdx=0;rIdx<5;rIdx++){
+            if(acoes.relics[rIdx]) ativarReliquiaSlot(rIdx);
+        }
+    }
+
+    // Efeito da aura Orbe de Éter em ambos os lados
+    if(window.PvpReliquias&&jogador.relicState&&oponente.relicState){
+        const jCx=jogador.x+jogador.width*0.5, jCy=jogador.y+jogador.height*0.5;
+        const oCx=oponente.x+oponente.width*0.5, oCy=oponente.y+oponente.height*0.5;
+        const distRel=Math.hypot(oCx-jCx, oCy-jCy);
+        const raioOrbe=PvpReliquias.CATALOGO.orbe_eter.raioPx;
+        if(jogador.relicState.ativos.orbe_eter>0 && distRel<=raioOrbe){
+            oponente.relicState.desaceleradoTicks=4;
+        }
+        if(oponente.relicState.ativos.orbe_eter>0 && distRel<=raioOrbe){
+            jogador.relicState.desaceleradoTicks=4;
+        }
+    }
+
+    let velMult=1;
+    if(jogador.relicState){
+        if(jogador.relicState.ativos.nucleo_sobrecarga>0) velMult*=1.38;
+        if(jogador.relicState.desaceleradoTicks>0) velMult*=0.56;
+    }
 
     const prevVx=jogador.vx;
-    if(inputs.left){ jogador.vx=-VEL_ANDAR; jogador.direcao=-1; }
-    else if(inputs.right){ jogador.vx=VEL_ANDAR; jogador.direcao=1; }
+    if(jogador.dashTicks>0){
+        jogador.vx=jogador.dashDir*VEL_ANDAR*2.25*velMult;
+        jogador.direcao=jogador.dashDir;
+        jogador.dashTicks--;
+    } else if(inputs.left){ jogador.vx=-VEL_ANDAR*velMult; jogador.direcao=-1; }
+    else if(inputs.right){ jogador.vx=VEL_ANDAR*velMult; jogador.direcao=1; }
     else jogador.vx=0;
 
     if(jogador.vx!==0 && Math.sign(jogador.vx)!==Math.sign(prevVx) && tempo-ultimoDashFx>=12){
@@ -3214,8 +3489,16 @@ function fisica(){
         acumRede++;
         if(acumRede>=Math.max(1,Math.round(60/C.rede.taxa))){
             acumRede=0;
+            const rs=jogador.relicState;
             socket.send(JSON.stringify({tipo:"sync",x:jogador.x,y:jogador.y,atacando:jogador.atacando,
-                direcao:jogador.direcao,slotAtivo:jogador.slotAtivo,seuHp:oponente.hp}));
+                direcao:jogador.direcao,slotAtivo:jogador.slotAtivo,seuHp:oponente.hp,
+                reliquias:rs?{
+                    orbe:rs.ativos.orbe_eter>0?1:0,
+                    sigilo:rs.ativos.sigilo_ferro>0?1:0,
+                    sobrecarga:rs.ativos.nucleo_sobrecarga>0?1:0,
+                    abs:Math.round(rs.escudoAbsorcao||0),
+                    ref:rs.sigiloReforcado?1:0
+                }:undefined}));
         }
         if(C.rede.interpolar){
             oponente.x=lerp(oponente.x,oponente.alvoX,.3);
@@ -3260,6 +3543,7 @@ function passoJogo(){
             if(oponente.cooldownAtaque===0) oponente.atacando=false;
         }
         atualizarAnim(jogador); atualizarAnim(oponente);
+        if(typeof atualizarHudReliquias==='function') atualizarHudReliquias(false);
         if(introT<90) introT++;
         if(jogador.hp<=0||oponente.hp<=0) encerrarPartida(oponente.hp<=0);
     } else if(fim){
@@ -3318,6 +3602,10 @@ function render(){
 
     if(emPartida||fim||modoReplay){
         desenharManchas(c);
+        if(window.PvpReliquias){
+            PvpReliquias.desenharAuraArena(c, jogador, jogador.relicState, tempo);
+            PvpReliquias.desenharAuraArena(c, oponente, oponente.relicState, tempo);
+        }
         renderPersonagem(jogador); renderPersonagem(oponente);
         const ordem = jogador.y<=oponente.y ? [jogador,oponente] : [oponente,jogador];
         ordem.forEach(e=>blitPersonagem(c,e));
@@ -3596,20 +3884,116 @@ $('btn-edit-done').addEventListener('click',()=>{
    TECLADO E MOUSE
    ================================================================== */
 let ligandoTecla=null;
+let conflitoCaptura=null;
 const NOMES_TECLA={Space:'ESPAÇO',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',
     ShiftLeft:'SHIFT ESQ',ShiftRight:'SHIFT DIR',ControlLeft:'CTRL ESQ',ControlRight:'CTRL DIR',
     Enter:'ENTER',Tab:'TAB',AltLeft:'ALT ESQ',AltRight:'ALT DIR'};
 function nomeTecla(code){
     if(!code) return '—';
+    if(typeof code==='object'){
+        if(code.p&&code.s) return nomeTecla(code.p)+' / '+nomeTecla(code.s);
+        if(code.p||code.s) return nomeTecla(code.p||code.s);
+        return '—';
+    }
     if(NOMES_TECLA[code]) return NOMES_TECLA[code];
-    return code.replace('Key','').replace('Digit','').replace('Numpad','NUM ').toUpperCase();
+    return String(code).replace('Key','').replace('Digit','').replace('Numpad','NUM ').toUpperCase();
 }
+
+function teclaConfigurada(acao, code){
+    if(!code||!acao) return false;
+    if(window.PvpControles&&typeof PvpControles.teclaCorresponde==='function'){
+        return PvpControles.teclaCorresponde(C.teclas, acao, code);
+    }
+    const entrada=C.teclas&&C.teclas[acao];
+    return typeof entrada==='string'?entrada===code:(!!entrada&&(entrada.p===code||entrada.s===code));
+}
+
+function mostrarConflitoControle(conflito){
+    const modal=$('cfg-conflito-modal');
+    if(!modal||!conflito) return;
+    $('cfg-conflito-texto').textContent=`"${conflito.rotuloAcao}" quer usar "${PvpControles.nomeTecla(conflito.code)}", já usada por "${conflito.rotuloConflito}".`;
+    $('cfg-conflito-aviso').classList.add('hidden');
+    modal.classList.remove('hidden');
+}
+
+function resolverConflitoControle(modo){
+    if(!conflitoCaptura||!window.PvpControles) return;
+    const resultado=PvpControles.resolverConflito(C.teclas,conflitoCaptura,modo);
+    if(!resultado.ok){
+        if(resultado.motivo==='essencial_sem_tecla'){
+            const aviso=$('cfg-conflito-aviso');
+            if(aviso){ aviso.textContent=resultado.mensagem; aviso.classList.remove('hidden'); }
+        }else{
+            toast(resultado.mensagem||'Não foi possível resolver o conflito.');
+        }
+        return;
+    }
+    C.teclas=PvpControles.normalizarMapa(resultado.mapa);
+    conflitoCaptura=null;
+    if($('cfg-conflito-modal')) $('cfg-conflito-modal').classList.add('hidden');
+    salvar();
+    sincronizarUI();
+    atualizarAjuda();
+    toast(modo==='trocar'?'Teclas trocadas.':'Tecla substituída.');
+}
+
+function restaurarControlesPadrao(){
+    if(!window.PvpControles) return;
+    ligandoTecla=null;
+    conflitoCaptura=null;
+    C.teclas=PvpControles.padraoMapa();
+    salvar();
+    sincronizarUI();
+    atualizarAjuda();
+    toast('Controles restaurados para os padrões.');
+}
+
+if($('btn-conflito-trocar')) $('btn-conflito-trocar').addEventListener('click',()=>resolverConflitoControle('trocar'));
+if($('btn-conflito-substituir')) $('btn-conflito-substituir').addEventListener('click',()=>resolverConflitoControle('substituir'));
+if($('btn-conflito-cancelar')) $('btn-conflito-cancelar').addEventListener('click',()=>{
+    conflitoCaptura=null;
+    if($('cfg-conflito-modal')) $('cfg-conflito-modal').classList.add('hidden');
+});
 
 window.addEventListener('keydown',e=>{
     if(ligandoTecla){
         e.preventDefault();
-        C.teclas[ligandoTecla]=e.code; ligandoTecla=null;
-        salvar(); sincronizarUI(); atualizarAjuda();
+        if(!ligandoTecla.acao||!ligandoTecla.slot){
+            ligandoTecla=null;
+            sincronizarUI();
+            return;
+        }
+        if(window.PvpControles&&typeof PvpControles.processarCaptura==='function'){
+            const resultado=PvpControles.processarCaptura(C.teclas,ligandoTecla.acao,ligandoTecla.slot,e.code);
+            if(resultado.status==='cancelado'){
+                ligandoTecla=null;
+                sincronizarUI();
+                return;
+            }
+            if(resultado.status==='conflito'){
+                ligandoTecla=null;
+                conflitoCaptura=resultado.conflito;
+                mostrarConflitoControle(resultado.conflito);
+                sincronizarUI();
+                return;
+            }
+            if(resultado.status==='ok'){
+                ligandoTecla=null;
+                C.teclas=PvpControles.normalizarMapa(resultado.mapa);
+                salvar();
+                sincronizarUI();
+                atualizarAjuda();
+                return;
+            }
+            if(resultado.status==='bloqueado_essencial'){
+                toast(resultado.mensagem||'Essa ação essencial não pode ficar sem tecla.');
+                ligandoTecla=null;
+                sincronizarUI();
+                return;
+            }
+        }
+        ligandoTecla=null;
+        sincronizarUI();
         return;
     }
     if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')){
@@ -3638,16 +4022,16 @@ window.addEventListener('keydown',e=>{
         return;
     }
     if(!emPartida||pausado) return;
-    if(e.code===C.teclas.left)  inputs.left=true;
-    if(e.code===C.teclas.right) inputs.right=true;
-    if(e.code===C.teclas.jump){ inputs.jump=true; e.preventDefault(); }
-    if(e.code===C.teclas.swap)  swapSlot();
-    if(e.code===C.teclas.atacar){ executarAtaque(jogador); e.preventDefault(); }
+    if(teclaConfigurada('left',e.code))  inputs.left=true;
+    if(teclaConfigurada('right',e.code)) inputs.right=true;
+    if(teclaConfigurada('jump',e.code)){ inputs.jump=true; e.preventDefault(); }
+    if(teclaConfigurada('swap',e.code))  swapSlot();
+    if(teclaConfigurada('atacar',e.code)){ executarAtaque(jogador); e.preventDefault(); }
 });
 window.addEventListener('keyup',e=>{
-    if(e.code===C.teclas.left)  inputs.left=false;
-    if(e.code===C.teclas.right) inputs.right=false;
-    if(e.code===C.teclas.jump)  inputs.jump=false;
+    if(teclaConfigurada('left',e.code))  inputs.left=false;
+    if(teclaConfigurada('right',e.code)) inputs.right=false;
+    if(teclaConfigurada('jump',e.code))  inputs.jump=false;
 });
 
 /* toque/clique na arena = ataque */
@@ -3802,7 +4186,16 @@ const OPC=[
  {a:'controles',t:'tecla',r:'Pular',k:'jump'},
  {a:'controles',t:'tecla',r:'Trocar espada / escudo',k:'swap'},
  {a:'controles',t:'tecla',r:'Atacar',k:'atacar'},
+ {a:'controles',t:'tecla',r:'Ataque forte',k:'ataqueForte'},
+ {a:'controles',t:'tecla',r:'Bloqueio / Parry',k:'bloquear'},
+ {a:'controles',t:'tecla',r:'Dash',k:'dash'},
+ {a:'controles',t:'tecla',r:'Relíquia Slot 1',k:'relic_1'},
+ {a:'controles',t:'tecla',r:'Relíquia Slot 2',k:'relic_2'},
+ {a:'controles',t:'tecla',r:'Relíquia Slot 3',k:'relic_3'},
+ {a:'controles',t:'tecla',r:'Relíquia Slot 4',k:'relic_4'},
+ {a:'controles',t:'tecla',r:'Relíquia Slot 5',k:'relic_5'},
  {a:'controles',t:'liga',r:'Atacar com clique do mouse',g:()=>C.mouseAtaque,s:v=>{C.mouseAtaque=v;}},
+ {a:'controles',t:'acao',r:'Mapeamento do teclado',b:'RESTAURAR PADRÕES',s:()=>{ restaurarControlesPadrao(); }},
 
  {a:'controles',m:1,t:'sec',r:'Botões na tela'},
  {a:'controles',m:1,t:'range',r:'Tamanho dos botões',min:90,max:220,p:10,f:v=>v+'px',
@@ -3891,6 +4284,7 @@ const OPC=[
      if(window.PvpBotHumano&&PvpBotHumano.resetarPerfilLocal) PvpBotHumano.resetarPerfilLocal(uidAntes);
      if(window.LaminaCoin) LaminaCoin.resetar();
      if(window.PvpProgressao&&PvpProgressao.resetar) PvpProgressao.resetar();
+     if(window.PvpReliquias&&PvpReliquias.resetar) PvpReliquias.resetar();
      if(window.Missoes) Missoes.resetar();
      toast('Tudo restaurado. Recarregando...');
      setTimeout(()=>location.reload(),900); }}
@@ -4084,10 +4478,29 @@ function construirConfig(){
             c.appendChild(i); c.appendChild(sp);
             sincronizadores.push(()=>{ i.value=o.g(); sp.textContent=o.f?o.f(o.g()):String(o.g()); });
         } else if(o.t==='tecla'){
-            const b=document.createElement('button');
-            b.addEventListener('click',()=>{ ligandoTecla=o.k; sincronizarUI(); });
-            c.appendChild(b);
-            sincronizadores.push(()=>{ b.textContent = ligandoTecla===o.k ? '[ ... ]' : nomeTecla(C.teclas[o.k]); });
+            const container=document.createElement('div');
+            container.className='cfg-teclas-duplas';
+            const criarSlot=(slot,rotulo)=>{
+                const wrap=document.createElement('div');
+                wrap.className='cfg-tecla-slot';
+                const label=document.createElement('span');
+                label.textContent=rotulo;
+                const button=document.createElement('button');
+                button.type='button';
+                button.addEventListener('click',()=>{ ligandoTecla={acao:o.k,slot:slot}; sincronizarUI(); });
+                wrap.appendChild(label);
+                wrap.appendChild(button);
+                container.appendChild(wrap);
+                sincronizadores.push(()=>{
+                    const entry=C.teclas&&C.teclas[o.k];
+                    const code=typeof entry==='object'?entry[slot]: (slot==='p'?entry:'');
+                    const capturando=ligandoTecla&&ligandoTecla.acao===o.k&&ligandoTecla.slot===slot;
+                    button.textContent=capturando?'PRESSIONE UMA TECLA...':nomeTecla(code||'');
+                });
+            };
+            criarSlot('p','Primária');
+            criarSlot('s','Secundária');
+            c.appendChild(container);
         } else if(o.t==='acao'){
             const b=document.createElement('button'); b.textContent=o.b;
             b.addEventListener('click',o.s);
@@ -4511,14 +4924,125 @@ function textoEstadoLoja(el,cat,id,it){
         card.appendChild(extra);
     }
 }
+
+let slotReliquiaSelecionado=0;
+let compraReliquiaPendente=null;
+let compraReliquiaTimer=null;
+
+function atualizarPainelReliquias(){
+    if(!window.PvpReliquias)return;
+    const dados=PvpReliquias.exportar();
+    const slotsEl=$('reliquias-loadout-slots');
+    const contEl=$('reliquias-slots-cont');
+    const botaoSlot=$('btn-desbloquear-slot-reliquia');
+    if(contEl)contEl.textContent=String(dados.slotsDesbloqueados);
+    if(slotReliquiaSelecionado>=dados.slotsDesbloqueados)slotReliquiaSelecionado=0;
+
+    if(slotsEl){
+        slotsEl.innerHTML='';
+        for(let i=0;i<PvpReliquias.MAX_SLOTS;i++){
+            const slot=document.createElement('button');
+            const desbloqueado=i<dados.slotsDesbloqueados;
+            const id=desbloqueado?dados.equipadas[i]:null;
+            const info=id?PvpReliquias.obterInfo(id):null;
+            slot.type='button';
+            slot.className='relic-loadout-slot'+(desbloqueado?'':' bloqueado')+(i===slotReliquiaSelecionado?' selecionado':'');
+            slot.setAttribute('role','listitem');
+            const cv=document.createElement('canvas');
+            cv.width=160;cv.height=160;
+            const cx=cv.getContext('2d');
+            PvpReliquias.desenharMedalhao(cx,id,cv.width/2,cv.height/2,cv.width*0.46,{bloqueado:!desbloqueado});
+            const num=document.createElement('span');
+            num.className='relic-slot-num';
+            num.textContent=desbloqueado?'ESPAÇO '+(i+1):( 'ESPAÇO '+(i+1)+' BLOQUEADO');
+            const nome=document.createElement('span');
+            nome.className='relic-slot-nome';
+            nome.textContent=info?info.nome:'Vazio';
+            slot.appendChild(cv);slot.appendChild(num);slot.appendChild(nome);
+            slot.addEventListener('click',()=>{
+                if(!desbloqueado){
+                    toast('Desbloqueie este espaço na loja ou pela opção acima.');
+                    return;
+                }
+                slotReliquiaSelecionado=i;
+                atualizarPainelReliquias();
+            });
+            slotsEl.appendChild(slot);
+        }
+    }
+
+    if(botaoSlot){
+        if(dados.slotsDesbloqueados>=PvpReliquias.MAX_SLOTS){
+            botaoSlot.disabled=true;
+            botaoSlot.textContent='🔒 TODOS OS ESPAÇOS DESBLOQUEADOS';
+        }else{
+            const proximo=dados.slotsDesbloqueados+1;
+            const preco=PvpReliquias.precoSlot(proximo);
+            botaoSlot.disabled=false;
+            botaoSlot.textContent=`🔓 Desbloquear Espaço ${proximo} · ${preco} 🪙`;
+        }
+    }
+
+    const grid=$('reliquias-loja-grid');
+    if(!grid)return;
+    grid.innerHTML='';
+    PvpReliquias.obterListaCatalogo().forEach(info=>{
+        const poss=PvpReliquias.possui(info.id);
+        const equipado=PvpReliquias.slotDeReliquia(info.id)>=0;
+        const card=document.createElement('button');
+        card.type='button';
+        card.className='loja-item item-reliquia';
+        card.dataset.relicId=info.id;
+        const cv=document.createElement('canvas');
+        cv.className='relic-medalhao-canvas';cv.width=200;cv.height=200;
+        PvpReliquias.desenharMedalhao(cv.getContext('2d'),info.id,100,100,92,{});
+        const titulo=document.createElement('span');titulo.className='skin-nome';titulo.textContent=info.nome;
+        const tema=document.createElement('span');tema.className='skin-tag';tema.textContent=info.personagemTema;
+        const meta=document.createElement('span');meta.className='relic-meta-info';meta.textContent=`Recarga ${Math.round(info.cooldownTicks/60)}s · ${poss?(equipado?'EQUIPADA':'COMPRADA'):info.preco+' 🪙'}`;
+        const desc=document.createElement('span');desc.className='relic-desc-loja';desc.textContent=info.descricao;
+        card.appendChild(cv);card.appendChild(titulo);card.appendChild(tema);card.appendChild(meta);card.appendChild(desc);
+        card.addEventListener('click',()=>{
+            if(!PvpReliquias.possui(info.id)){
+                if(compraReliquiaPendente!==info.id){
+                    compraReliquiaPendente=info.id;
+                    clearTimeout(compraReliquiaTimer);
+                    compraReliquiaTimer=setTimeout(()=>{compraReliquiaPendente=null;atualizarPainelReliquias();},3500);
+                    toast('Toque de novo para comprar por '+info.preco+' LâminaCoins.');
+                    return;
+                }
+                compraReliquiaPendente=null;
+                clearTimeout(compraReliquiaTimer);
+                const r=PvpReliquias.comprar(info.id,window.LaminaCoin);
+                if(!r.ok){
+                    toast('Faltam '+(r.falta||info.preco)+' LâminaCoins.');
+                    atualizarPainelReliquias();
+                    return;
+                }
+                somClique();
+                toast(info.nome+' comprada!');
+            }else if(dados.slotsDesbloqueados>0){
+                const r=PvpReliquias.equipar(slotReliquiaSelecionado,info.id);
+                if(r.ok){
+                    somClique();
+                    toast(info.nome+' equipada no espaço '+(slotReliquiaSelecionado+1)+'.');
+                }
+            }
+            atualizarPainelReliquias();
+        });
+        grid.appendChild(card);
+    });
+}
+
 function atualizarLoja(){
     document.querySelectorAll('.loja-item').forEach(card=>{
+        if(card.classList.contains('item-reliquia'))return;
         const cat=card.dataset.lojaCat, id=card.dataset.lojaId, it=itemLoja(cat,id);
         const el=card.querySelector('.loja-estado');
         if(!it||!el) return;
         textoEstadoLoja(el,cat,id,it);
         card.setAttribute('aria-label',it.nome+' — '+el.textContent.trim());
     });
+    atualizarPainelReliquias();
     if(window.LaminaCoin) LaminaCoin.atualizarVisores();
 }
 /* mantém o nome antigo usado pelo resgate de código */
@@ -4578,7 +5102,30 @@ function clicarItemLoja(cat,id){
 }
 document.querySelectorAll('.loja-aba').forEach(b=>b.addEventListener('click',()=>{ somClique(); trocarAbaLoja(b.dataset.lojaAba); }));
 document.querySelectorAll('.loja-item').forEach(card=>{
+    if(card.classList.contains('item-reliquia'))return;
     card.addEventListener('click',()=>clicarItemLoja(card.dataset.lojaCat,card.dataset.lojaId));
+});
+if($('btn-desbloquear-slot-reliquia')){
+    $('btn-desbloquear-slot-reliquia').addEventListener('click',()=>{
+        if(!window.PvpReliquias||!window.LaminaCoin)return;
+        const r=PvpReliquias.desbloquearProximoSlot(LaminaCoin);
+        if(!r.ok){
+            if(r.motivo==='limite_maximo')toast('Todos os 5 espaços já estão desbloqueados.');
+            else toast('Faltam '+(r.falta||r.preco||0)+' LâminaCoins.');
+            atualizarPainelReliquias();
+            return;
+        }
+        somClique();
+        slotReliquiaSelecionado=r.slotDesbloqueado-1;
+        toast('Espaço '+r.slotDesbloqueado+' desbloqueado!');
+        atualizarPainelReliquias();
+    });
+}
+document.querySelectorAll('[data-relic-slot]').forEach(el=>{
+    el.addEventListener('click',()=>{
+        const idx=parseInt(el.dataset.relicSlot,10);
+        if(Number.isFinite(idx))ativarReliquiaSlot(idx);
+    });
 });
 document.querySelectorAll('.btn-bot-choose').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -4707,8 +5254,29 @@ function agendarSyncNuvem(){
     syncNuvemTimer=setTimeout(()=>{
         if(window.PvpNuvem&&PvpNuvem.perfil&&!hidratandoNuvem){
             PvpNuvem.salvarProgresso(montarSnapshotNuvem());
+            sincronizarReliquiasControlesNuvem();
         }
     },400);
+}
+
+async function sincronizarReliquiasControlesNuvem(){
+    if(hidratandoNuvem)return null;
+    if(!window.PvpNuvem||!PvpNuvem.perfil||!window.PvpReliquias)return null;
+    const reliquias=PvpReliquias.exportar();
+    return PvpNuvem.salvarReliquiasControles({
+        relicSlots: reliquias.slotsDesbloqueados,
+        reliquiasCompradas: reliquias.compradas,
+        reliquiasEquipadas: reliquias.equipadas,
+        controles: C.teclas
+    });
+}
+
+if(window.PvpReliquias&&typeof PvpReliquias.aoAlterar==='function'){
+    PvpReliquias.aoAlterar(()=>{
+        if(hidratandoNuvem)return;
+        clearTimeout(syncNuvemTimer);
+        syncNuvemTimer=setTimeout(sincronizarReliquiasControlesNuvem,300);
+    });
 }
 
 async function hidratarDaNuvem(perfil){
@@ -4807,6 +5375,26 @@ async function hidratarDaNuvem(perfil){
                 } else {
                     PvpNuvem.salvarProgressaoEconomia(PvpProgressao.exportar());
                 }
+            }
+        }catch(_e){}
+    }
+
+    if(window.PvpNuvem&&typeof PvpNuvem.carregarReliquiasControles==='function'){
+        try{
+            const rpRel=await PvpNuvem.carregarReliquiasControles();
+            if(rpRel&&rpRel.ok&&rpRel.dados&&window.PvpReliquias){
+                hidratandoNuvem=true;
+                try{
+                    PvpReliquias.hidratar(rpRel.dados);
+                    if(rpRel.dados.controles&&typeof PvpControles!=='undefined'){
+                        C.teclas=PvpControles.normalizarMapa(rpRel.dados.controles);
+                    }
+                    salvarLocal();
+                }finally{
+                    hidratandoNuvem=false;
+                }
+            }else if(rpRel&&rpRel.ok&&!rpRel.dados){
+                await sincronizarReliquiasControlesNuvem();
             }
         }catch(_e){}
     }
@@ -6033,6 +6621,7 @@ const ESCOPOS_IA_INFO = {
     modos_bot: 'Menu: Jogar > Dificuldade do Robô',
     missoes: 'Menu: Missões da Arena',
     online_lobby: 'Menu: Jogar Online (Tickets)',
+    replays: 'Menu: Replays Locais',
     config_menu: 'Menu: Configurações',
     config_video: 'Configurações > Gráficos',
     config_controles: 'Configurações > Controles',
@@ -6541,6 +7130,14 @@ function abrirConsentimentoReplay(replayId, onEnviado){
     msgBox('replay-consent-msg','');
     modal.classList.remove('hidden');
 }
+function resetarEntidadeReplay(ent, px, py){
+    ent.morto=false; ent.derrubado=false; ent.derruboAng=0; ent.derruboDir=1;
+    ent.vx=0; ent.vy=0; ent.feridas=[]; ent.flash=0; ent.trail=[];
+    ent.animAtaque=0; ent.cooldownAtaque=0; ent.atacando=false; ent.squash=1;
+    if(Array.isArray(ent.capaNos)) ent.capaNos=[0,0,0,0,0];
+    if(Number.isFinite(px)){ ent.x=px; ent.prevX=px; ent.alvoX=px; }
+    if(Number.isFinite(py)){ ent.y=py; ent.prevY=py; ent.alvoY=py; }
+}
 function aplicarQuadroReplay(idxFloat){
     if(!replayAtual||!Array.isArray(replayAtual.frames)||!replayAtual.frames.length) return;
     const frames=replayAtual.frames;
@@ -6548,6 +7145,10 @@ function aplicarQuadroReplay(idxFloat){
     const i1=clamp(i0+1,0,frames.length-1);
     const frac=clamp(idxFloat-i0,0,1);
     const f0=frames[i0], f1=frames[i1];
+    jogador.morto=false; oponente.morto=false;
+    if(f0[4]>0){ jogador.derrubado=false; jogador.derruboAng=0; }
+    if(f0[10]>0){ oponente.derrubado=false; oponente.derruboAng=0; }
+
     jogador.x=lerp(f0[1],f1[1],frac); jogador.y=lerp(f0[2],f1[2],frac);
     jogador.direcao=f0[3]<0?-1:1; jogador.hp=f0[4]; jogador.slotAtivo=f0[5]===2?2:1;
     jogador.atacando=!!f0[6]; if(jogador.atacando&&jogador.animAtaque<=0) jogador.animAtaque=ANIM_ATAQUE_DUR;
@@ -6586,6 +7187,10 @@ function aplicarQuadroReplay(idxFloat){
         tempoTxt.textContent=formatarSegMmSs(cur)+' / '+formatarSegMmSs(dur);
     }
 }
+function skinReplaySegura(skinId, padrao){
+    if(skinId && (SKINS[skinId] || typeof RENDERIZADORES_SKIN[skinId]==='function')) return skinId;
+    return padrao||'guerreiro';
+}
 function iniciarPlaybackReplay(replay){
     if(!replay||!Array.isArray(replay.frames)||!replay.frames.length){
         toast('Replay vazio ou inválido.');
@@ -6593,10 +7198,12 @@ function iniciarPlaybackReplay(replay){
     }
     limparTimersFim(); fecharPainelPosPartida(); encerrarConexao();
     if(window.PvpEfeitos) PvpEfeitos.limpar();
+    if(window.PvpVfxArena) PvpVfxArena.limpar();
     if(window.PvpCamera) PvpCamera.resetar();
     particulas=[]; flutuantes=[]; manchas=[]; limparSangue(); rag=null; fim=null;
-    CL=escolherClima(Number.isFinite(replay.climaIdx)?replay.climaIdx:0);
-    gerarGotas(); gerarNuvens(); gerarPocas(); gerarAmbientes();
+    CL=escolherClima(Number.isFinite(replay.climaIdx)?replay.climaIdx:1);
+    luzDir=CL.luz.x>V_WIDTH/2?-1:1;
+    gerarGotas(); gerarNuvens(); gerarPocas(); gerarCamadas(); gerarAmbientes();
 
     replayAtual=replay;
     modoReplay=true;
@@ -6605,10 +7212,14 @@ function iniciarPlaybackReplay(replay){
     replayVel=1;
     replayUltimoEventoIdx=-1;
 
-    jogador.skin=(replay.jogador&&replay.jogador.skin)||'guerreiro';
+    const fInit=replay.frames[0];
+    resetarEntidadeReplay(jogador,fInit[1],fInit[2]);
+    resetarEntidadeReplay(oponente,fInit[7],fInit[8]);
+
+    jogador.skin=skinReplaySegura(replay.jogador&&replay.jogador.skin,'guerreiro');
     jogador.espada=(replay.jogador&&replay.jogador.espada)||'guerreiro';
     jogador.escudo=(replay.jogador&&replay.jogador.escudo)||'guerreiro';
-    oponente.skin=(replay.oponente&&replay.oponente.skin)||'cyber';
+    oponente.skin=skinReplaySegura(replay.oponente&&replay.oponente.skin,'cyber');
     oponente.espada=(replay.oponente&&replay.oponente.espada)||'cyber';
     oponente.escudo=(replay.oponente&&replay.oponente.escudo)||'cyber';
     renderizarNomeComSelo($('name-p1'),(replay.jogador&&replay.jogador.nome)||'Você',false);
@@ -6637,7 +7248,10 @@ function encerrarPlaybackReplay(){
     modoReplay=false; replayAtual=null; replayPausado=false; replayFrameFloat=0;
     ocultarControlesReplay();
     particulas=[]; flutuantes=[];
+    resetarEntidadeReplay(jogador);
+    resetarEntidadeReplay(oponente);
     if(window.PvpEfeitos) PvpEfeitos.limpar();
+    if(window.PvpVfxArena) PvpVfxArena.limpar();
     if(window.PvpCamera) PvpCamera.resetar();
     equiparJogador(); atualizarNomes();
     showScreen('screen-main');

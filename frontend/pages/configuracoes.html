@@ -4,3 +4,15 @@
         <div id="cfg-corpo"></div>
         <button class="btn-back" style="margin-top:calc(var(--ui)*.8)">VOLTAR</button>
     </div>
+    <div id="cfg-conflito-modal" class="cfg-conflito-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cfg-conflito-titulo">
+        <div class="cfg-conflito-caixa">
+            <h2 id="cfg-conflito-titulo">Tecla já em uso</h2>
+            <p id="cfg-conflito-texto"></p>
+            <p id="cfg-conflito-aviso" class="cfg-conflito-aviso hidden"></p>
+            <div class="cfg-conflito-acoes">
+                <button id="btn-conflito-trocar" type="button" class="btn-destaque">🔄 TROCAR</button>
+                <button id="btn-conflito-substituir" type="button">✏️ SUBSTITUIR</button>
+                <button id="btn-conflito-cancelar" type="button">CANCELAR</button>
+            </div>
+        </div>
+    </div>
