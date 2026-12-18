@@ -147,7 +147,7 @@ test('contratos visuais de HUD glassmorphism, trava 16+ de sangue, derrubada, ca
   assert.match(motor, /!ehMenor16\(\)\s*&&\s*C\.video\.sangue!==false/);
   assert.match(motor, /emitirFaiscasMetalicas/);
   assert.match(motor, /derrubado/);
-  assert.match(motor, /capaNos/);
+  assert.match(motor, /FighterRigV2/);
   assert.match(motor, /PvpVfxArena/);
   assert.match(motor, /desenharVitoriaBurst/);
   assert.match(motor, /particulasDouradas/);

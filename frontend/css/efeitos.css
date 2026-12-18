@@ -146,7 +146,7 @@
     animation: fx-dash-particula-voar var(--dur, 0.46s) cubic-bezier(0.2, 0.72, 0.35, 1) forwards;
 }
 
-/* ---------- 4. Dano Recebido, Clarão, Onda de Choque e Faíscas Finais ---------- */
+/* ---------- 4. Dano Recebido e Faíscas Finais ---------- */
 .fx-dano-pulso {
     position: absolute;
     left: var(--fx-x, 50%);
@@ -178,103 +178,6 @@
         rgba(255, 220, 104, 0.78) 40%,
         rgba(255, 136, 20, 0) 76%
     );
-}
-
-.fx-clarao-radial {
-    position: absolute;
-    left: var(--fx-x, 50%);
-    top: var(--fx-y, 50%);
-    width: calc(var(--jw, 100vw) * 0.3);
-    height: calc(var(--jw, 100vw) * 0.3);
-    margin-left: calc(var(--jw, 100vw) * -0.15);
-    margin-top: calc(var(--jw, 100vw) * -0.15);
-    border-radius: 50%;
-    background: radial-gradient(
-        circle,
-        rgba(255, 255, 255, 1) 0%,
-        rgba(218, 249, 255, 0.96) 18%,
-        rgba(46, 206, 255, 0.74) 42%,
-        rgba(22, 114, 255, 0.28) 66%,
-        rgba(0, 96, 255, 0) 84%
-    );
-    mix-blend-mode: screen;
-    will-change: transform, opacity;
-    animation: fx-clarao 0.72s cubic-bezier(0.18, 0.74, 0.28, 1) forwards;
-}
-
-.fx-onda-choque {
-    position: absolute;
-    left: var(--fx-x, 50%);
-    top: var(--fx-y, 50%);
-    width: calc(var(--jw, 100vw) * 0.24);
-    height: calc(var(--jw, 100vw) * 0.24);
-    margin-left: calc(var(--jw, 100vw) * -0.12);
-    margin-top: calc(var(--jw, 100vw) * -0.12);
-    border-radius: 50%;
-    border: 4px solid rgba(255, 255, 255, 0.96);
-    box-shadow:
-        0 0 24px rgba(56, 218, 255, 0.96),
-        0 0 46px rgba(26, 132, 255, 0.76),
-        inset 0 0 20px rgba(160, 244, 255, 0.82);
-    mix-blend-mode: screen;
-    will-change: transform, opacity;
-    animation: fx-onda 0.78s cubic-bezier(0.18, 0.74, 0.3, 1) forwards;
-}
-
-.fx-onda-choque-interna {
-    position: absolute;
-    left: var(--fx-x, 50%);
-    top: var(--fx-y, 50%);
-    width: calc(var(--jw, 100vw) * 0.15);
-    height: calc(var(--jw, 100vw) * 0.15);
-    margin-left: calc(var(--jw, 100vw) * -0.075);
-    margin-top: calc(var(--jw, 100vw) * -0.075);
-    border-radius: 50%;
-    border: 3px solid rgba(110, 238, 255, 0.94);
-    box-shadow: 0 0 18px rgba(255, 255, 255, 0.9);
-    mix-blend-mode: screen;
-    will-change: transform, opacity;
-    animation: fx-onda 0.62s 0.08s cubic-bezier(0.2, 0.72, 0.32, 1) forwards;
-}
-
-.fx-foco-final {
-    position: absolute;
-    left: var(--fx-x, 50%);
-    top: var(--fx-y, 50%);
-    width: calc(var(--jw, 100vw) * 1.15);
-    height: calc(var(--jw, 100vw) * 1.15);
-    margin-left: calc(var(--jw, 100vw) * -0.575);
-    margin-top: calc(var(--jw, 100vw) * -0.575);
-    border-radius: 50%;
-    pointer-events: none;
-    background: radial-gradient(
-        circle,
-        rgba(255, 250, 215, 0.42) 0%,
-        rgba(255, 200, 92, 0.22) 18%,
-        rgba(0, 0, 0, 0) 42%,
-        rgba(2, 4, 8, 0.52) 72%
-    );
-    will-change: transform, opacity;
-    animation: fx-foco-final-anim 1.45s cubic-bezier(0.16, 0.84, 0.3, 1) forwards;
-}
-
-@keyframes fx-foco-final-anim {
-    0% {
-        opacity: 0;
-        transform: scale(1.65);
-    }
-    18% {
-        opacity: 1;
-        transform: scale(0.95);
-    }
-    75% {
-        opacity: 0.78;
-        transform: scale(1);
-    }
-    100% {
-        opacity: 0;
-        transform: scale(1.12);
-    }
 }
 
 .fx-faisca {
@@ -450,39 +353,6 @@
     100% {
         opacity: 0;
         transform: scale(1.22);
-    }
-}
-
-@keyframes fx-clarao {
-    0% {
-        opacity: 1;
-        transform: scale(0.18);
-    }
-    38% {
-        opacity: 0.98;
-        transform: scale(0.96);
-    }
-    68% {
-        opacity: 0.65;
-        transform: scale(1.24);
-    }
-    100% {
-        opacity: 0;
-        transform: scale(1.46);
-    }
-}
-
-@keyframes fx-onda {
-    0% {
-        opacity: 0.98;
-        transform: scale(0.12);
-    }
-    62% {
-        opacity: 0.78;
-    }
-    100% {
-        opacity: 0;
-        transform: scale(1.42);
     }
 }
 

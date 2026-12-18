@@ -21,7 +21,14 @@ let cancelarAcaoSolicitado = false;
 let resolverPermissaoPendente = null;
 let cotaBloqueada = false;
 let suporteCompletoAtivo = lerSuporteCompletoLocal();
+let cotaServidorConfirmada = false;
+let cotaServidorCompleta = false;
 let promessaBaseConhecimento = null;
+
+function ehModoCompletoAtivo() {
+  if (cotaServidorConfirmada) return cotaServidorCompleta;
+  return Boolean(suporteCompletoAtivo);
+}
 
 function lerSuporteCompletoLocal() {
   try {
@@ -35,11 +42,11 @@ function lerSuporteCompletoLocal() {
 }
 
 function atualizarTextoModoSuporte() {
-  const completo = Boolean(suporteCompletoAtivo || lerSuporteCompletoLocal());
+  const completo = ehModoCompletoAtivo();
   if (footerNote) {
     footerNote.textContent = completo
       ? "Assistente 24h (Completo) • Base oficial do PVP Livre • Cota: 10.000 tokens/dia e 100.000/semana"
-      : "Assistente 24h (Básico) • Dicas de combate e dúvidas de PvP • Cota: 100 tokens/dia e 1.000/semana";
+      : "Assistente 24h (Básico) • Táticas e dúvidas de combate • Cota: 1.000 tokens/dia e 10.000/semana";
   }
 }
 
@@ -48,10 +55,17 @@ function consultarModoSuporteHost() {
   window.addEventListener("message", (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== "object" || d.tipo !== "pvp_suporte_modo") return;
-    const anterior = suporteCompletoAtivo;
-    suporteCompletoAtivo = Boolean(d.completo);
+    const novo = Boolean(d.completo);
+    const anterior = ehModoCompletoAtivo();
+    suporteCompletoAtivo = novo;
+    if (!novo) {
+      cotaServidorCompleta = false;
+    } else if (cotaServidorConfirmada && !cotaServidorCompleta) {
+      // Se acabou de desbloquear na janela pai, revalida no Supabase
+      cotaServidorConfirmada = false;
+    }
     atualizarTextoModoSuporte();
-    if (anterior !== suporteCompletoAtivo) {
+    if (anterior !== novo || novo) {
       sincronizarCotaInicial(false);
     }
   });
@@ -100,8 +114,15 @@ function atualizarBadgeCota(cota) {
 
   const restDia = Math.max(0, Number(cota.restanteDia ?? 0));
   const restSem = Math.max(0, Number(cota.restanteSemana ?? 0));
-  const limDia = Number(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 100));
-  const limSem = Number(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 1000));
+  if (cota.ok && !cota.offline && Number.isFinite(Number(cota.limiteDia))) {
+    cotaServidorConfirmada = true;
+    cotaServidorCompleta = Number(cota.limiteDia) >= 10000;
+    suporteCompletoAtivo = cotaServidorCompleta;
+    atualizarTextoModoSuporte();
+  }
+
+  const limDia = Number(cota.limiteDia ?? (ehModoCompletoAtivo() ? 10000 : 1000));
+  const limSem = Number(cota.limiteSemana ?? (ehModoCompletoAtivo() ? 100000 : 10000));
 
   quotaBadge.textContent =
     `Dia: ${formatarNumero(restDia)}/${formatarNumero(limDia)} • ` +
@@ -128,8 +149,8 @@ function definirEstadoBloqueio(cota) {
   if (userInput) {
     userInput.disabled = bloqueioPorLimite || processandoEnvio || executandoAcaoUi;
     if (bloqueioPorLimite) {
-      const limDia = formatarNumero(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 100));
-      const limSem = formatarNumero(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 1000));
+      const limDia = formatarNumero(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 1000));
+      const limSem = formatarNumero(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 10000));
       userInput.placeholder =
         cota.motivo === "LIMITE_SEMANAL"
           ? `Limite semanal de ${limSem} tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetSemana)}.`
@@ -264,8 +285,8 @@ function exibirCardPermissaoNoChat(info) {
 
 function mensagemBloqueio(cota) {
   if (!cota) return "Não foi possível validar sua cota de suporte agora.";
-  const limDiaNum = Number(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 100));
-  const limSemNum = Number(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 1000));
+  const limDiaNum = Number(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 1000));
+  const limSemNum = Number(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 10000));
   const limDiaTxt = formatarNumero(limDiaNum);
   const limSemTxt = formatarNumero(limSemNum);
   const dicaUpgrade = !suporteCompletoAtivo
@@ -392,7 +413,11 @@ async function enviarPergunta(texto) {
       }
     }
 
-    const modoCompleto = Boolean(suporteCompletoAtivo || lerSuporteCompletoLocal());
+    if (window.PvpSuporteCotas && !cotaServidorConfirmada) {
+      await sincronizarCotaInicial(false);
+    }
+
+    const modoCompleto = ehModoCompletoAtivo();
     const planoUi = window.PvpIaAcoesChat
       ? window.PvpIaAcoesChat.analisarPedidoAcaoUi(limpo)
       : null;
@@ -489,7 +514,7 @@ async function enviarPergunta(texto) {
     }
 
     await sincronizarBaseConhecimentoInicial();
-    const modoCompletoAgora = Boolean(suporteCompletoAtivo || lerSuporteCompletoLocal());
+    const modoCompletoAgora = ehModoCompletoAtivo();
     const resposta = responderMensagem(limpo, { modoBasico: !modoCompletoAgora });
 
     if (resposta && resposta.bloqueadoPorModeracao) {

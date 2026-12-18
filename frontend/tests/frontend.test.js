@@ -78,7 +78,7 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
     '/css/style.css', '/css/reliquias.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
     '/scripts/config-nuvem.js', '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
     '/scripts/moeda.js', '/scripts/progressao-economia.js', '/scripts/missoes-dinamicas.js', '/scripts/missoes.js',
-    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/reliquias.js', '/scripts/controles.js', '/scripts/efeitos.js', '/scripts/vfx-arena.js', '/scripts/camera-dinamica.js', '/scripts/replays-locais.js', '/scripts/bot-humano.js', '/scripts/denuncia.js', '/scripts/ia-acoes-ui.js', '/scripts/script.js',
+    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/reliquias.js', '/scripts/controles.js', '/scripts/efeitos.js', '/scripts/vfx-arena.js', '/scripts/fighterRigV2.js', '/scripts/camera-dinamica.js', '/scripts/replays-locais.js', '/scripts/bot-humano.js', '/scripts/denuncia.js', '/scripts/ia-acoes-ui.js', '/scripts/script.js',
     '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'
   ]) {
     const resp = await fetch(`${baseUrl}${rota}`);

@@ -71,7 +71,7 @@ after(async () => {
   });
 });
 
-test('cota inicial sem Suporte Completo (Básico) é 100/dia e 1.000/semana e registra consumo no Supabase', async () => {
+test('cota inicial sem Suporte Completo (Básico) é 1.000/dia e 10.000/semana e registra consumo no Supabase', async () => {
   const fb = `fb_init_${sufixo}`;
   const chave = registrarChave(fb);
   const deviceId = `dev_init_${sufixo}`;
@@ -80,10 +80,10 @@ test('cota inicial sem Suporte Completo (Básico) é 100/dia e 1.000/semana e re
   assert.equal(respInicial.status, 200);
   const cotaInicial = await respInicial.json();
   assert.equal(cotaInicial.permitido, true);
-  assert.equal(cotaInicial.limiteDia, 100);
-  assert.equal(cotaInicial.limiteSemana, 1000);
-  assert.equal(cotaInicial.restanteDia, 100);
-  assert.equal(cotaInicial.restanteSemana, 1000);
+  assert.equal(cotaInicial.limiteDia, 1000);
+  assert.equal(cotaInicial.limiteSemana, 10000);
+  assert.equal(cotaInicial.restanteDia, 1000);
+  assert.equal(cotaInicial.restanteSemana, 10000);
 
   const respConsumir = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
@@ -98,8 +98,8 @@ test('cota inicial sem Suporte Completo (Básico) é 100/dia e 1.000/semana e re
   assert.equal(respConsumir.status, 200);
   const consumo = await respConsumir.json();
   assert.equal(consumo.permitido, true);
-  assert.equal(consumo.limiteDia, 100);
-  assert.equal(consumo.limiteSemana, 1000);
+  assert.equal(consumo.limiteDia, 1000);
+  assert.equal(consumo.limiteSemana, 10000);
   assert.ok(consumo.tokensGastos >= 12);
   assert.equal(consumo.tokensDia, consumo.tokensGastos);
   assert.equal(consumo.tokensSemana, consumo.tokensGastos);
@@ -113,14 +113,14 @@ test('cota inicial sem Suporte Completo (Básico) é 100/dia e 1.000/semana e re
   assert.equal(registro.logs.length, 1);
 });
 
-test('bloqueia ao atingir 100 tokens diários no Básico e impede burla por troca de conta no mesmo dispositivo/IP', async () => {
+test('bloqueia ao atingir 1.000 tokens diários no Básico e impede burla por troca de conta no mesmo dispositivo/IP', async () => {
   const fb1 = `fb_dia_${sufixo}`;
   const fb2 = `fb_dia_alt_${sufixo}`;
   const chave1 = registrarChave(fb1);
   registrarChave(fb2);
   const deviceId = `dev_dia_${sufixo}`;
 
-  const respostaLonga = 'R'.repeat(500);
+  const respostaLonga = 'R'.repeat(4000);
   const r1 = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -133,7 +133,7 @@ test('bloqueia ao atingir 100 tokens diários no Básico e impede burla por troc
   });
   assert.equal(r1.status, 200);
   const d1 = await r1.json();
-  assert.equal(d1.tokensDia, 100);
+  assert.equal(d1.tokensDia, 1000);
 
   const rBloq = await fetch(`${baseUrl}/api/suporte/consumir`, {
     method: 'POST',
@@ -168,7 +168,7 @@ test('bloqueia ao atingir 100 tokens diários no Básico e impede burla por troc
 
   const reg = await prisma.suporteIaCota.findUnique({ where: { chaveJogador: chave1 } });
   assert.ok(reg);
-  assert.equal(reg.tokensDia, 100);
+  assert.equal(reg.tokensDia, 1000);
 });
 
 test('Suporte Completo desbloqueado libera 10.000/dia e 100.000/semana com reset após 7 dias completos', async () => {

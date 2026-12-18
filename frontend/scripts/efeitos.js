@@ -167,66 +167,14 @@
         return estado.iniciado && estado.camada ? true : iniciar();
     }
 
-    function rastroEspada(entidade, opcoes) {
-        if (!assegurarPronto() || !entidade) return;
-        const cfg = opcoes || {};
-        const dir = entidade.direcao < 0 ? -1 : 1;
-        const forte = !!cfg.forte;
-        const cx = entidade.x + entidade.width * 0.5 + dir * (forte ? 46 : 36);
-        const cy = entidade.y + entidade.height * (forte ? 0.34 : 0.42);
-
-        const arco = document.createElement('div');
-        arco.className = 'fx-rastro-espada ' + (forte ? 'fx-rastro-forte' : 'fx-rastro-normal');
-        arco.style.setProperty('--fx-x', paraPctX(cx));
-        arco.style.setProperty('--fx-y', paraPctY(cy));
-        arco.style.setProperty('--fx-dir', String(dir));
-        arco.appendChild(criarRastroSvg(forte));
-        registrarNoTemporario(arco, forte ? 620 : 500);
+    function rastroEspada(_entidade, _opcoes) {
+        // Desativado: o rastro compacto e fiel ao tamanho da lâmina é desenhado diretamente no canvas por script.js
+        return;
     }
 
-    function propulsaoDash(entidade, tipo) {
-        if (!assegurarPronto() || !entidade) return;
-        const modo = tipo === 'pulo' ? 'pulo' : 'dash';
-        const dir = entidade.direcao < 0 ? -1 : 1;
-        const centroX = entidade.x + entidade.width * 0.5;
-        const baseY = modo === 'pulo' ? entidade.y + entidade.height * 0.95 : entidade.y + entidade.height * 0.55;
-        const origemX = modo === 'pulo' ? centroX : centroX - dir * 24;
-
-        const cone = document.createElement('div');
-        cone.className = 'fx-dash-cone ' + (modo === 'pulo' ? 'fx-dash-pulo' : 'fx-dash-horizontal');
-        cone.style.setProperty('--fx-x', paraPctX(origemX));
-        cone.style.setProperty('--fx-y', paraPctY(baseY));
-        if (modo !== 'pulo') {
-            cone.style.setProperty('--fx-dir', String(dir));
-        }
-        registrarNoTemporario(cone, modo === 'pulo' ? 560 : 520);
-
-        if (modo === 'pulo') {
-            const anel = document.createElement('div');
-            anel.className = 'fx-dash-anel';
-            anel.style.setProperty('--fx-x', paraPctX(origemX));
-            anel.style.setProperty('--fx-y', paraPctY(baseY));
-            registrarNoTemporario(anel, 560);
-        }
-
-        const totalParticulas = 11;
-        for (let i = 0; i < totalParticulas; i++) {
-            const p = document.createElement('div');
-            p.className = 'fx-dash-particula';
-            const angBase = modo === 'pulo' ? 90 : (dir === 1 ? 180 : 0);
-            const angulo = angBase + aleatorio(-42, 42);
-            const deslocX = origemX + aleatorio(-12, 12);
-            const deslocY = baseY + aleatorio(-16, 16);
-            const dist = Math.round(aleatorio(55, 135));
-            const dur = aleatorio(0.36, 0.54).toFixed(2) + 's';
-
-            p.style.setProperty('--fx-x', paraPctX(deslocX));
-            p.style.setProperty('--fx-y', paraPctY(deslocY));
-            p.style.setProperty('--rot', angulo.toFixed(1) + 'deg');
-            p.style.setProperty('--dist', dist + 'px');
-            p.style.setProperty('--dur', dur);
-            registrarNoTemporario(p, 620);
-        }
+    function propulsaoDash(_entidade, _tipo) {
+        // Desativado: remove o pilar azul vertical preso no chão; o cone de vento do dash e fita diagonal do pulo rodam em vfx-arena.js
+        return;
     }
 
     function danoRecebido(x, y, opcoes) {
@@ -262,25 +210,7 @@
     function impactoFinal(x, y, opcoes) {
         if (!assegurarPronto()) return;
         const cfg = opcoes || {};
-        const qtdFaiscas = limitar(Math.round(cfg.quantidade || 36), 30, 40);
-
-        const clarao = document.createElement('div');
-        clarao.className = 'fx-clarao-radial';
-        clarao.style.setProperty('--fx-x', paraPctX(x));
-        clarao.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(clarao, 800);
-
-        const onda1 = document.createElement('div');
-        onda1.className = 'fx-onda-choque';
-        onda1.style.setProperty('--fx-x', paraPctX(x));
-        onda1.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(onda1, 860);
-
-        const onda2 = document.createElement('div');
-        onda2.className = 'fx-onda-choque-interna';
-        onda2.style.setProperty('--fx-x', paraPctX(x));
-        onda2.style.setProperty('--fx-y', paraPctY(y));
-        registrarNoTemporario(onda2, 780);
+        const qtdFaiscas = limitar(Math.round(cfg.quantidade || 18), 12, 22);
 
         for (let i = 0; i < qtdFaiscas; i++) {
             const faisca = document.createElement('div');
@@ -289,9 +219,9 @@
             faisca.className = 'fx-faisca' + classeCor;
 
             const ang = (i / qtdFaiscas) * 360 + aleatorio(-9, 9);
-            const dist = Math.round(aleatorio(170, 460));
-            const tam = aleatorio(1.0, 2.35).toFixed(2);
-            const dur = aleatorio(0.58, 0.92).toFixed(2) + 's';
+            const dist = Math.round(aleatorio(150, 380));
+            const tam = aleatorio(1.0, 2.1).toFixed(2);
+            const dur = aleatorio(0.45, 0.78).toFixed(2) + 's';
 
             faisca.style.setProperty('--fx-x', paraPctX(x));
             faisca.style.setProperty('--fx-y', paraPctY(y));
@@ -299,7 +229,7 @@
             faisca.style.setProperty('--dist', dist + 'px');
             faisca.style.setProperty('--tam', tam);
             faisca.style.setProperty('--dur', dur);
-            registrarNoTemporario(faisca, 1000);
+            registrarNoTemporario(faisca, 900);
         }
     }
 
@@ -410,21 +340,13 @@
     function golpeFinalCinematografico(x, y, opcoes) {
         if (!assegurarPronto()) return;
         const cfg = opcoes || {};
-        impactoFinal(x, y, { quantidade: cfg.quantidade || 40 });
-
-        if (!prefereMovimentoReduzido()) {
-            const foco = document.createElement('div');
-            foco.className = 'fx-foco-final';
-            foco.style.setProperty('--fx-x', paraPctX(x));
-            foco.style.setProperty('--fx-y', paraPctY(y));
-            registrarNoTemporario(foco, 1550);
-        }
+        impactoFinal(x, y, { quantidade: cfg.quantidade || 18 });
 
         hitstopETremor({
             forte: true,
-            congelamentoMs: cfg.congelamentoMs !== undefined ? cfg.congelamentoMs : 190,
-            recuperacaoMs: cfg.recuperacaoMs !== undefined ? cfg.recuperacaoMs : 1350,
-            escalaMinima: cfg.escalaMinima !== undefined ? cfg.escalaMinima : 0.025,
+            congelamentoMs: cfg.congelamentoMs !== undefined ? cfg.congelamentoMs : 90,
+            recuperacaoMs: cfg.recuperacaoMs !== undefined ? cfg.recuperacaoMs : 320,
+            escalaMinima: cfg.escalaMinima !== undefined ? cfg.escalaMinima : 0.03,
             tremor: cfg.tremor === true
         });
     }
