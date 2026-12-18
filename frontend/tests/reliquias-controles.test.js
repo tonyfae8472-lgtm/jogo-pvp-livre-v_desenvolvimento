@@ -59,7 +59,7 @@ test('PvpReliquias inicia com 1 slot, expande ate 5 com LaminaCoins e suporta no
   assert.equal(semSaldo.motivo, 'saldo');
 
   // Expansão progressiva 1 -> 5
-  lc.ganhar(600);
+  lc.ganhar(800);
   for (let esperado = 2; esperado <= 5; esperado++) {
     const res = rel.desbloquearProximoSlot(lc);
     assert.equal(res.ok, true);
