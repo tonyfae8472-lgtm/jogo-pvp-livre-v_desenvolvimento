@@ -736,6 +736,86 @@
     return ok(r.data);
   }
 
+  /* --------- Relíquias Especiais (Slots 1..5) & Controles Prim/Sec ------- */
+  function sanitizarReliquiasControlesPayload(dados) {
+    var d = dados && typeof dados === 'object' ? dados : {};
+    var slots = parseInt(d.relicSlots !== undefined ? d.relicSlots : d.relic_slots, 10);
+    if (!Number.isFinite(slots) || slots < 1) slots = 1;
+    if (slots > 5) slots = 5;
+
+    var rawCompradas = Array.isArray(d.reliquiasCompradas) ? d.reliquiasCompradas
+      : (Array.isArray(d.reliquias_compradas) ? d.reliquias_compradas : []);
+    var compradas = [];
+    rawCompradas.forEach(function (id) {
+      if (typeof id === 'string' && id.length > 0 && id.length <= 36 && compradas.indexOf(id) < 0) {
+        compradas.push(id);
+      }
+    });
+
+    var rawEquipadas = Array.isArray(d.reliquiasEquipadas) ? d.reliquiasEquipadas
+      : (Array.isArray(d.reliquias_equipadas) ? d.reliquias_equipadas : []);
+    var equipadas = [null, null, null, null, null];
+    for (var i = 0; i < 5; i++) {
+      var idEq = rawEquipadas[i];
+      if (i < slots && typeof idEq === 'string' && idEq.length > 0 && compradas.indexOf(idEq) >= 0) {
+        if (equipadas.indexOf(idEq) < 0) equipadas[i] = idEq;
+      }
+    }
+
+    var controles = {};
+    if (d.controles && typeof d.controles === 'object' && !Array.isArray(d.controles)) {
+      Object.keys(d.controles).forEach(function (acao) {
+        var entry = d.controles[acao];
+        if (typeof entry === 'string') {
+          controles[acao] = { p: entry.slice(0, 32), s: '' };
+        } else if (entry && typeof entry === 'object') {
+          controles[acao] = {
+            p: typeof entry.p === 'string' ? entry.p.slice(0, 32) : '',
+            s: typeof entry.s === 'string' ? entry.s.slice(0, 32) : ''
+          };
+        }
+      });
+    }
+
+    return {
+      relic_slots: slots,
+      reliquias_compradas: compradas,
+      reliquias_equipadas: equipadas,
+      controles: controles
+    };
+  }
+
+  async function carregarReliquiasControles() {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var r = await sb
+      .from('jogador_reliquias_controles')
+      .select('user_id, relic_slots, reliquias_compradas, reliquias_equipadas, controles, atualizado_em')
+      .eq('user_id', estado.usuario.id)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || null);
+  }
+
+  async function salvarReliquiasControles(dados) {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var limpo = sanitizarReliquiasControlesPayload(dados);
+    var payload = {
+      user_id: estado.usuario.id,
+      relic_slots: limpo.relic_slots,
+      reliquias_compradas: limpo.reliquias_compradas,
+      reliquias_equipadas: limpo.reliquias_equipadas,
+      controles: limpo.controles,
+      atualizado_em: new Date().toISOString()
+    };
+    var r = await sb
+      .from('jogador_reliquias_controles')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('user_id, relic_slots, reliquias_compradas, reliquias_equipadas, controles, atualizado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
   /* -------- Matchmaking Global, Desafio no Ranking e Replays Voluntários --- */
   function chaveMatchmakingAtual() {
     if (estado.usuario && estado.usuario.id) return 'usr_' + estado.usuario.id;
@@ -881,6 +961,8 @@
     resgatarMissaoDinamica: resgatarMissaoDinamica,
     carregarProgressaoEconomia: carregarProgressaoEconomia,
     salvarProgressaoEconomia: salvarProgressaoEconomia,
+    carregarReliquiasControles: carregarReliquiasControles,
+    salvarReliquiasControles: salvarReliquiasControles,
     salvarProgresso: salvarProgresso, descarregarProgresso: descarregarProgresso,
     adicionarMoedas: adicionarMoedas, registrarVitoria: registrarVitoria, concluirMissao: concluirMissao,
     comprarItem: comprarItem, calcularPontuacao: calcularPontuacao,

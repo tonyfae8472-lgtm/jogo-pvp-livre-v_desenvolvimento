@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const raizFrontend = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-function criarDomSimulado({ sangueTravado = false } = {}) {
+function criarDomSimulado({ sangueTravado = false, ehOperador = false, replaysIniciais = null } = {}) {
   const cliques = [];
   const classeList = (el) => ({
     add(...cls) { cls.forEach((c) => el._classes.add(c)); },
@@ -104,6 +104,9 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
           if (sel === '.missao-prog') return node._classes.has('missao-prog');
           if (sel === '.missao-recompensa') return node._classes.has('missao-recompensa');
           if (sel === '.btn-resgatar-missao') return node._classes.has('btn-resgatar-missao');
+          if (sel === '.replay-card') return node._classes.has('replay-card');
+          if (sel === '.replay-card-titulo') return node._classes.has('replay-card-titulo');
+          if (sel === '.replay-card-meta') return node._classes.has('replay-card-meta');
           if (sel === '.amigo-card') return node._classes.has('amigo-card');
           if (sel === '.bot-degrau-meta') return node._classes.has('bot-degrau-meta');
           if (sel === '.bot-degrau-btn-acao.alugar') return node._classes.has('bot-degrau-btn-acao') && node._classes.has('alugar');
@@ -174,6 +177,7 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
   const btnGotoConta = mk('btn-goto-conta', 'button');
   const btnGotoAmigos = mk('btn-goto-amigos', 'button');
   const btnMissoes = mk('btn-missoes', 'button');
+  const btnReplays = mk('btn-replays', 'button', ['hidden']);
   screenMain.appendChild(btnGotoRanking);
   screenMain.appendChild(btnGotoModes);
   screenMain.appendChild(btnGotoConfig);
@@ -181,6 +185,7 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
   screenMain.appendChild(btnGotoConta);
   screenMain.appendChild(btnGotoAmigos);
   screenMain.appendChild(btnMissoes);
+  screenMain.appendChild(btnReplays);
 
   const screenConta = mk('screen-conta', 'div', ['screen', 'hidden']);
   const contaPerfil = mk('conta-bloco-perfil', 'div');
@@ -439,6 +444,7 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
   const cfgCorpo = mk('cfg-corpo', 'div');
   const painelVideo = mk('painel-video', 'div', ['painel']);
   const painelAudio = mk('painel-audio', 'div', ['painel', 'hidden']);
+  const painelJogo = mk('painel-jogo', 'div', ['painel', 'hidden']);
 
   const linhaSangue = mk('', 'div', ['linha']);
   linhaSangue.appendChild(mk('', 'div', ['rot'], 'Sangue e ragdoll'));
@@ -582,21 +588,75 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
 
   cfgCorpo.appendChild(painelVideo);
   cfgCorpo.appendChild(painelAudio);
+  cfgCorpo.appendChild(painelJogo);
+
+  const linhaGrav = mk('', 'div', ['linha']);
+  linhaGrav.appendChild(mk('', 'div', ['rot'], 'Gravação de Partidas Locais'));
+  const ctlGrav = mk('', 'div', ['ctl']);
+  const btnGrav = mk('', 'button', Array.isArray(replaysIniciais) ? ['on-off', 'sim'] : ['on-off', 'nao'], Array.isArray(replaysIniciais) ? 'LIGADO' : 'DESLIGADO');
+  if (Array.isArray(replaysIniciais)) btnReplays.classList.remove('hidden');
+  btnGrav.addEventListener('click', () => {
+    const ligado = btnGrav.classList.contains('sim');
+    btnGrav.classList.toggle('sim', !ligado);
+    btnGrav.classList.toggle('nao', ligado);
+    btnGrav.textContent = ligado ? 'DESLIGADO' : 'LIGADO';
+    btnReplays.classList.toggle('hidden', ligado);
+  });
+  ctlGrav.appendChild(btnGrav);
+  linhaGrav.appendChild(ctlGrav);
+  painelJogo.appendChild(linhaGrav);
+
+  if (ehOperador) {
+    const linhaOp = mk('', 'div', ['linha']);
+    linhaOp.appendChild(mk('', 'div', ['rot'], 'Selo de operador ✔️ no nome'));
+    const ctlOp = mk('', 'div', ['ctl']);
+    const btnOp = mk('', 'button', ['on-off', 'sim'], 'LIGADO');
+    ctlOp.appendChild(btnOp);
+    linhaOp.appendChild(ctlOp);
+    painelJogo.appendChild(linhaOp);
+  }
+
+  const painelReplays = mk('painel-replays', 'div', ['painel-missoes', 'hidden']);
+  const btnFecharReplays = mk('btn-fechar-replays', 'button', [], 'X');
+  btnFecharReplays.addEventListener('click', () => painelReplays.classList.add('hidden'));
+  const replaysEspacoPill = mk('replays-espaco-pill', 'span', [], '💾 48 KB');
+  const replaysLista = mk('replays-lista', 'div');
+  const listaRep = Array.isArray(replaysIniciais) ? replaysIniciais : [];
+  listaRep.forEach((rp) => {
+    const c = mk('', 'div', ['replay-card']);
+    c.appendChild(mk('', 'div', ['replay-card-titulo'], rp.titulo));
+    c.appendChild(mk('', 'div', ['replay-card-meta'], rp.meta));
+    replaysLista.appendChild(c);
+  });
+  painelReplays.appendChild(btnFecharReplays);
+  painelReplays.appendChild(replaysEspacoPill);
+  painelReplays.appendChild(replaysLista);
+  btnReplays.addEventListener('click', () => painelReplays.classList.remove('hidden'));
 
   const tabVideo = mk('', 'button', ['tab', 'on'], 'Gráficos');
   tabVideo.dataset.aba = 'video';
   tabVideo.addEventListener('click', () => {
     painelVideo.classList.remove('hidden');
     painelAudio.classList.add('hidden');
+    painelJogo.classList.add('hidden');
   });
   const tabAudio = mk('', 'button', ['tab'], 'Áudio');
   tabAudio.dataset.aba = 'audio';
   tabAudio.addEventListener('click', () => {
     painelVideo.classList.add('hidden');
     painelAudio.classList.remove('hidden');
+    painelJogo.classList.add('hidden');
+  });
+  const tabJogo = mk('', 'button', ['tab'], 'Jogo');
+  tabJogo.dataset.aba = 'jogo';
+  tabJogo.addEventListener('click', () => {
+    painelVideo.classList.add('hidden');
+    painelAudio.classList.add('hidden');
+    painelJogo.classList.remove('hidden');
   });
   cfgAbas.appendChild(tabVideo);
   cfgAbas.appendChild(tabAudio);
+  cfgAbas.appendChild(tabJogo);
 
   const btnBackConfig = mk('', 'button', ['btn-back'], 'VOLTAR');
   btnBackConfig.addEventListener('click', () => mostrarTela('screen-main'));
@@ -608,6 +668,7 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
   telas.forEach(registrar);
   registrar(moedaHud);
   registrar(painelMissoes);
+  registrar(painelReplays);
 
   btnGotoRanking.addEventListener('click', () => mostrarTela('screen-ranking'));
   btnGotoModes.addEventListener('click', () => mostrarTela('screen-modes'));
@@ -671,13 +732,14 @@ function criarDomSimulado({ sangueTravado = false } = {}) {
     selSombras,
     selFps,
     btnResgatarMissao,
+    btnGrav,
     getSomTestado: () => somTestado,
     getSaldos: () => ({ moedas: saldoMoedasEstado, tickets: saldoTicketsEstado })
   };
 }
 
-async function carregarModulos({ sangueTravado = false } = {}) {
-  const dom = criarDomSimulado({ sangueTravado });
+async function carregarModulos({ sangueTravado = false, ehOperador = false, replaysIniciais = null } = {}) {
+  const dom = criarDomSimulado({ sangueTravado, ehOperador, replaysIniciais });
   const ctxHost = {
     console, Date, Math, Number, String, Array, Object, JSON, Promise, setTimeout, clearTimeout
   };
@@ -1198,10 +1260,70 @@ test('executa combinação maluca sem repetir conjunto, cenários amplos, fallba
   assert.equal(PvpIaAcoesChat.analisarPedidoAcaoUi('como ganhar laminacoins rapido?'), null);
   assert.equal(PvpIaAcoesChat.analisarPedidoAcaoUi('o que e laminacoin?'), null);
 
-  // 4. RedeNeuralSuporte treinada classifica os 4 novos tópicos + variações
+  // 4. RedeNeuralSuporte treinada classifica os novos tópicos + variações
   const prever = (q) => vm.runInContext(`redeNeural.prever(${JSON.stringify(q)})`, ctxMod);
   assert.equal(prever('como funciona a combinacao livre misturando itens na loja?').intent, 'combinacao_mistura_louca');
   assert.equal(prever('meu jogo esta travando como deixar mais leve e tirar lag?').intent, 'otimizacao_desempenho');
   assert.equal(prever('dicas para ganhar partidas usando espada e escudo?').intent, 'dicas_combate_estrategia');
   assert.equal(prever('como ganhar laminacoins e tickets rapido?').intent, 'farm_moedas_tickets');
+});
+
+test('corrige cenários reais das capturas na UI: conta completa, modo oline, menu de missões, operador e repleys', async () => {
+  const replaysMock = [
+    { titulo: '🏆 Vitória · Tony vs Bot Difícil', meta: '17/12 22:10 · Bot difícil · 00:34 · 24 KB' },
+    { titulo: '🏆 Vitória · Tony vs @lucas', meta: '17/12 22:18 · Online · 00:41 · 24 KB' }
+  ];
+  const { PvpIaAcoesUi, PvpIaAcoesChat, dom } = await carregarModulos({ ehOperador: false, replaysIniciais: replaysMock });
+  const sim = criarBridgeSimulada({ habilitada: true, PvpIaAcoesUi, documentRef: dom.documentRef });
+  const permTudo = async () => ({ permitido: true, naoPerguntarNovamente: true });
+
+  // 1. "pode me falar tudo que tem na minha conta?"
+  const pTudo = PvpIaAcoesChat.analisarPedidoAcaoUi('pode me falar tudo que tem na minha conta?');
+  assert.ok(pTudo && pTudo.tipo === 'executar_ui');
+  const rTudo = await PvpIaAcoesChat.executarPlanoAcoes(pTudo, { bridge: sim.bridge, solicitarPermissao: permTudo });
+  assert.equal(rTudo.ok, true);
+  assert.match(rTudo.textoResposta, /Tony/);
+  assert.match(rTudo.textoResposta, /Auditoria Completa da Loja/);
+  assert.match(rTudo.textoResposta, /Replays Locais/);
+
+  // 2. "eu ja liberei op modo oline?"
+  const pOnline = PvpIaAcoesChat.analisarPedidoAcaoUi('eu ja liberei op modo oline?');
+  assert.ok(pOnline && pOnline.tipo === 'executar_ui');
+  const rOnline = await PvpIaAcoesChat.executarPlanoAcoes(pOnline, { bridge: sim.bridge, solicitarPermissao: permTudo });
+  assert.equal(rOnline.ok, true);
+  assert.match(rOnline.textoResposta, /Diagnóstico para Jogar Online/);
+
+  // 3. "eu ja liberei o menu de missões?" (NÃO deve tentar comprar; deve reportar status)
+  const pMis = PvpIaAcoesChat.analisarPedidoAcaoUi('eu ja liberei o menu de missões?');
+  assert.ok(pMis && pMis.acoes[0].kind === 'missoes_ler');
+  assert.equal(pMis.acoes[0].subConsulta, 'status_desbloqueio');
+  const rMis = await PvpIaAcoesChat.executarPlanoAcoes(pMis, { bridge: sim.bridge, solicitarPermissao: permTudo });
+  assert.equal(rMis.ok, true);
+  assert.match(rMis.textoResposta, /desbloqueado|liberado/i);
+
+  // 4. "eu sou operador?" (false e true)
+  const pOp = PvpIaAcoesChat.analisarPedidoAcaoUi('eu sou operador?');
+  assert.ok(pOp && pOp.acoes[0].kind === 'operador_status');
+  const rOpNao = await PvpIaAcoesChat.executarPlanoAcoes(pOp, { bridge: sim.bridge, solicitarPermissao: permTudo });
+  assert.equal(rOpNao.ok, true);
+  assert.match(rOpNao.textoResposta, /não/i);
+
+  const modOp = await carregarModulos({ ehOperador: true, replaysIniciais: [] });
+  const simOp = criarBridgeSimulada({ habilitada: true, PvpIaAcoesUi: modOp.PvpIaAcoesUi, documentRef: modOp.dom.documentRef });
+  const rOpSim = await modOp.PvpIaAcoesChat.executarPlanoAcoes(pOp, { bridge: simOp.bridge, solicitarPermissao: permTudo });
+  assert.equal(rOpSim.ok, true);
+  assert.match(rOpSim.textoResposta, /Operador/);
+
+  // 5. "quantos repleys eu tenho?" + desligar/ligar gravação local
+  const pRep = PvpIaAcoesChat.analisarPedidoAcaoUi('quantos repleys eu tenho?');
+  assert.ok(pRep && pRep.acoes[0].kind === 'replays_ler');
+  const rRep = await PvpIaAcoesChat.executarPlanoAcoes(pRep, { bridge: sim.bridge, solicitarPermissao: permTudo });
+  assert.equal(rRep.ok, true);
+  assert.match(rRep.textoResposta, /2/);
+
+  const pDesligarGrav = PvpIaAcoesChat.analisarPedidoAcaoUi('desative a gravacao de partidas locais');
+  assert.ok(pDesligarGrav);
+  const rDesl = await PvpIaAcoesChat.executarPlanoAcoes(pDesligarGrav, { bridge: sim.bridge, solicitarPermissao: permTudo });
+  assert.equal(rDesl.ok, true);
+  assert.equal(dom.btnGrav.textContent, 'DESLIGADO');
 });

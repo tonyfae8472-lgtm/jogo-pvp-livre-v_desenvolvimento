@@ -46,20 +46,26 @@ function classificarCategoria(slug) {
     slug.startsWith('loja_') ||
     slug === 'itens_operador' ||
     slug === 'missoes' ||
+    slug === 'missoes_dinamicas' ||
     slug === 'missao_reciclada' ||
-    slug === 'tickets_online'
+    slug === 'tickets_online' ||
+    slug === 'economia_jogo' ||
+    slug === 'progressao_alugueis' ||
+    slug === 'farm_moedas_tickets' ||
+    slug === 'combinacao_mistura_louca'
   ) {
     return 'loja';
   }
   if (slug.startsWith('bot_') || slug.startsWith('bots_') || slug === 'modo_bots') return 'bots';
-  if (slug.startsWith('config_') || slug === 'controles_mobile') return 'configuracoes';
-  if (slug.startsWith('modo_') || slug === 'resgate_codigo' || slug === 'tela_final_partida') return 'modos';
-  if (slug.startsWith('combate_') || slug.startsWith('arena_')) return 'combate';
+  if (slug.startsWith('config_') || slug === 'controles_mobile' || slug === 'otimizacao_desempenho' || slug === 'replays_locais') return 'configuracoes';
+  if (slug.startsWith('modo_') || slug.startsWith('modos_') || slug === 'resgate_codigo' || slug === 'tela_final_partida' || slug === 'revanche_pos_partida') return 'modos';
+  if (slug.startsWith('combate_') || slug.startsWith('arena_') || slug === 'golpes_finais_vfx' || slug === 'dicas_combate_estrategia' || slug === 'guia_iniciantes') return 'combate';
   if (
     slug.startsWith('amigos_') ||
     slug === 'ranking' ||
     slug.startsWith('conta_') ||
-    slug === 'recuperar_senha'
+    slug === 'recuperar_senha' ||
+    slug === 'sistema_denuncia'
   ) {
     return 'social';
   }
@@ -68,7 +74,8 @@ function classificarCategoria(slug) {
     slug.startsWith('historia_') ||
     slug.startsWith('resumo_') ||
     slug.startsWith('detalhado_') ||
-    slug.startsWith('visao_')
+    slug.startsWith('visao_') ||
+    slug === 'ia_acoes_interface'
   ) {
     return 'sobre';
   }

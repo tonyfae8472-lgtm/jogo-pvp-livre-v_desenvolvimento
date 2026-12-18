@@ -22,6 +22,7 @@
     modos_bot: 'Menu: Jogar > Dificuldade do Robô',
     missoes: 'Menu: Missões da Arena',
     online_lobby: 'Menu: Jogar Online (Tickets)',
+    replays: 'Menu: Replays Locais',
     config_menu: 'Menu: Configurações',
     config_video: 'Configurações > Gráficos',
     config_controles: 'Configurações > Controles',
@@ -49,6 +50,13 @@
     volumi: 'volume', espda: 'espada', esucdo: 'escudo', guereiro: 'guerreiro',
     sombriu: 'sombrio', ranque: 'ranking', rank: 'ranking', rankin: 'ranking',
     tabelinha: 'tabela', amgs: 'amigos', podiun: 'podio',
+    oline: 'online', onlien: 'online', onine: 'online', onlne: 'online', onlini: 'online', onlaine: 'online',
+    repleys: 'replays', repley: 'replay', riplay: 'replay', riplays: 'replays',
+    replai: 'replay', replais: 'replays', repays: 'replays', repay: 'replay',
+    goupes: 'golpes', goupe: 'golpe', esrou: 'estou', estu: 'estou', dessse: 'desse',
+    operado: 'operador', operadror: 'operador', opreador: 'operador',
+    gravacoes: 'gravacoes', gravacao: 'gravacao',
+    estrategia: 'estrategia', estratejia: 'estrategia', estrategias: 'estrategias', estratejias: 'estrategias',
     aleatoria: 'aleatorio', random: 'aleatorio', aleatoriamente: 'aleatorio',
     doida: 'maluca', doido: 'maluca', maluco: 'maluca', louco: 'louca'
   };
@@ -59,7 +67,8 @@
     'desbloqueie', 'desbloqueei', 'resgatar', 'resgate', 'ranking', 'tabela', 'missoes',
     'tickets', 'configuracoes', 'operador', 'guerreiro', 'cibernetico', 'sombrio', 'cristal',
     'solar', 'silencioso', 'prontidao', 'equipamento', 'inventario', 'completo', 'completa',
-    'automatico', 'familia', 'podio', 'amigos', 'convites', 'recompensa'
+    'automatico', 'familia', 'podio', 'amigos', 'convites', 'recompensa',
+    'online', 'replays', 'replay', 'gravacao', 'gravar', 'liberei'
   ];
 
   var RX_VERBO_ACAO = /\b(vai|va|abra|abre|acesse|acessa|entre|entra|navegue|navega|clique|clica|role|rola|olhe|olha|veja|ve|verifique|verifica|confira|confere|consulte|consulta|leia|le|mostre|mostra|me fale|fale|me diga|diga|me traga|traga|liste|lista|puxe|altere|altera|mude|muda|troque|troca|ajuste|ajusta|configure|configura|otimize|otimiza|otimizar|melhore|melhora|melhorar|acelere|acelera|faca|faz|crie|cria|monte|monta|sorteie|sorteia|misture|mistura|ative|ativa|ligue|liga|desative|desativa|desligue|desliga|mute|muta|desmute|silencie|silencia|aumente|aumenta|suba|sube|sobe|diminua|diminui|abaixe|abaixa|reduza|reduz|tire|tira|remova|coloque|coloca|bote|bota|deixe|deixa|ponha|poe|equipe|equipa|equipar|use|usar|compre|compra|comprar|adquira|adquire|alugue|aluga|alugar|teste|testa|testar|tocar|toque|resgate|resgata|resgatar|colete|coleta|coletar|desbloqueie|desbloqueia|desbloquear|libere|libera|liberar|pegue|pega|pegar)\b/;
@@ -108,7 +117,8 @@
     { aba: 'jogo', escopo: 'config_jogo', rotulo: 'Selo de operador ✔️ no nome', tipo: 'liga', termos: ['selo de operador', 'selo no nome'] },
     { aba: 'jogo', escopo: 'config_jogo', rotulo: 'Envios por segundo', tipo: 'sel', termos: ['envios por segundo', 'taxa de envio'] },
     { aba: 'jogo', escopo: 'config_jogo', rotulo: 'Suavizar movimento do rival', tipo: 'liga', termos: ['suavizar movimento', 'interpolar'] },
-    { aba: 'jogo', escopo: 'config_jogo', rotulo: 'Telemetria anônima do Bot Humano', tipo: 'liga', termos: ['telemetria'] }
+    { aba: 'jogo', escopo: 'config_jogo', rotulo: 'Telemetria anônima do Bot Humano', tipo: 'liga', termos: ['telemetria'] },
+    { aba: 'jogo', escopo: 'config_jogo', rotulo: 'Gravação de Partidas Locais', tipo: 'liga', termos: ['gravacao de partidas locais', 'gravacao de partidas', 'gravacao local', 'gravar partidas', 'gravar replays', 'gravacao de replays', 'replays locais'] }
   ];
 
   var ultimoIndiceVariacaoUi = {};
@@ -164,6 +174,7 @@
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/\bon[\s-]+line\b/g, 'online')
       .replace(/\blamina\s+coins?\b/g, 'laminacoins')
+      .replace(/\bop\s+(modo|menu|jogo|bot|ranking|chat|suporte|replay|replays|online|multiplayer)\b/g, 'o $1')
       .replace(/(.)\1{2,}/g, '$1$1')
       .replace(/[^a-z0-9@%\s?!.,;:-]/g, ' ')
       .replace(/\s+/g, ' ')
@@ -246,18 +257,36 @@
       'quantas missoes eu ja desbloqueei', 'como estao minhas missoes na arena agora',
       'qual missao esta mais perto de concluir'
     ] },
+    { intent: 'ui_missoes_status_desbloqueio', textos: [
+      'eu ja liberei o menu de missoes', 'ja liberei as missoes na minha conta',
+      'o painel de missoes ja esta liberado pra mim', 'minhas missoes estao desbloqueadas ou bloqueadas'
+    ] },
+    { intent: 'ui_status_operador', textos: [
+      'eu sou operador', 'sou operador no jogo', 'minha conta e de operador',
+      'tenho selo de operador na minha conta', 'verifica se eu sou operador'
+    ] },
+    { intent: 'ui_replays_contagem', textos: [
+      'quantos replays eu tenho', 'quais replays eu tenho salvos', 'abra meus replays locais',
+      'ver minhas gravacoes de partidas', 'quantas partidas gravadas eu tenho'
+    ] },
+    { intent: 'ui_gravacao_ligar', textos: [
+      'ative a gravacao de partidas locais', 'ligue os replays locais nas configuracoes',
+      'quero ativar a gravacao de partidas'
+    ] },
     { intent: 'ui_tickets_comprar', textos: [
       'compra um ticket online com minhas moedas', 'quero adquirir ingressos pro modo online'
     ] },
     { intent: 'ui_online_prontidao', textos: [
       'estou pronto para jogar online agora', 'o que ainda falta para liberar meu pvp online',
-      'consigo entrar em partidas multiplayer na minha conta'
+      'consigo entrar em partidas multiplayer na minha conta', 'eu ja liberei o modo online',
+      'meu modo online ja esta liberado'
     ] },
     { intent: 'ui_amigos_pedidos', textos: [
       'tenho algum pedido de amizade pendente', 'veja quem me mandou convite na aba de amigos'
     ] },
     { intent: 'ui_conta_resumo', textos: [
-      'faz um resumo completo da minha conta e progresso', 'quero ver tudo sobre minha conta moedas bots e missoes'
+      'faz um resumo completo da minha conta e progresso', 'quero ver tudo sobre minha conta moedas bots e missoes',
+      'pode me falar tudo que tem na minha conta', 'o que tem na minha conta agora', 'me mostra tudo da minha conta'
     ] },
     { intent: 'ui_audio_testar', textos: [
       'faz um teste de som nas configuracoes', 'toca o som de teste do audio agora'
@@ -266,6 +295,11 @@
       'como funciona o ranking global', 'como ganhar laminacoins rapido',
       'quais personagens existem na loja', 'o que e laminacoin',
       'quanto custa cada item na loja', 'como funciona o bot humano',
+      'o bot humano e pago', 'bot humano precisa comprar',
+      'pode me falar mais sobre os golpes finais', 'me de estrategias de luta',
+      'pode me falar todos os jeitos de jogar online', 'como funciona a economia desse jogo',
+      'eu estou muito confuso com esse jogo', 'qual foi a primeira mensagem que eu te mandei',
+      'como funciona a revanche depois da partida', 'como funcionam os replays locais',
       'onde fica o botao de denunciar', 'como funciona a missao mistura louca',
       'o jogo precisa de login para jogar', 'quais sao os controles no teclado',
       'como jogar no celular mobile', 'como recuperar minha senha esquecida',
@@ -337,7 +371,7 @@
       }
     }
 
-    var H = 36;
+    var H = 56;
     var C = intents.length;
     var F = vocabSize;
     var W1 = new Float32Array(F * H);
@@ -387,8 +421,8 @@
     var ordem = [];
     for (var oi = 0; oi < amostras.length; oi++) ordem.push(oi);
 
-    for (var ep = 0; ep < 55; ep++) {
-      var lr = 0.25 / (1 + ep * 0.02);
+    for (var ep = 0; ep < 110; ep++) {
+      var lr = 0.25 / (1 + ep * 0.015);
       for (var oi2 = ordem.length - 1; oi2 > 0; oi2--) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         var sw = seed % (oi2 + 1);
@@ -583,7 +617,7 @@
   function ehPerguntaTeoricaSemAcao(norm) {
     if (ehPerguntaCapacidadeUi(norm)) return false;
     var semPont = norm.replace(/[?!.,;:-]/g, ' ').replace(/\s+/g, ' ').trim();
-    var pedeAoVivoSeguro = /\b(pra mim|para mim|por mim|minha conta|meu perfil|minha posicao|meu ranking|meus amigos|minhas missoes|meu saldo|meus tickets|meu personagem|minha espada|meu escudo|eu tenho|eu ja|eu sou|eu estou|estou em|estou pronto|to pronto|to em|ja desbloqueei|ja completei|ja comprei|ja zerei|quantos bots|quantas missoes|quantas pessoas|quantos jogadores|quantos amigos|pedidos de amizade|na tabela|da tabela|top\s*(?:50|10|3|1|um)|primeiro lugar|otimiz|tirar lag|mais leve|combinacao maluca|misturando|kit completo|conjunto completo|meu kit|kit padrao|modo familia|resumo geral|agora|ao vivo|em tempo real|por favor|pfv|poderia|vc pode|voce pode|consegue|voce consegue|quero que|queria que|gostaria que)\b/.test(semPont);
+    var pedeAoVivoSeguro = /\b(pra mim|para mim|por mim|minha conta|meu perfil|minha posicao|meu ranking|meus amigos|minhas missoes|meu saldo|meus tickets|meu personagem|minha espada|meu escudo|meus replays|eu tenho|eu ja|eu sou|eu estou|sou operador|ja liberei|estou em|estou pronto|to pronto|to em|ja desbloqueei|ja completei|ja comprei|ja zerei|quantos bots|quantas missoes|quantos replays|quantas pessoas|quantos jogadores|quantos amigos|tudo que tem na minha|o que tem na minha|pedidos de amizade|na tabela|da tabela|top\s*(?:50|10|3|1|um)|primeiro lugar|otimiz|tirar lag|mais leve|combinacao maluca|misturando|kit completo|conjunto completo|meu kit|kit padrao|modo familia|resumo geral|agora|ao vivo|em tempo real|por favor|pfv|poderia|vc pode|voce pode|consegue|voce consegue|quero que|queria que|gostaria que)\b/.test(semPont);
     var iniciaTeorica = /^(como |o que e |o que sao |por que |pq |pra que serve|para que serve|qual a diferenca|quais (?:sao os |sao as |existem )?(?:personagens|espadas|escudos|bots|missoes|modos|configuracoes|precos|tickets)|explica|explique|me explique|tem como |da pra |da para |existe )\b/.test(semPont);
     return iniciaTeorica && !pedeAoVivoSeguro;
   }
@@ -885,6 +919,30 @@
           kind: 'missoes_ler', subConsulta: 'contagem', escopo: 'missoes',
           escopoRotulo: rotuloEscopo('missoes'), acao: 'Abrir Missões da Arena e consultar seu progresso atual'
         }];
+      case 'ui_missoes_status_desbloqueio':
+        return [{
+          kind: 'missoes_ler', subConsulta: 'status_desbloqueio', escopo: 'missoes',
+          escopoRotulo: rotuloEscopo('missoes'), acao: 'Abrir Missões da Arena e verificar se o painel já foi desbloqueado'
+        }];
+      case 'ui_status_operador':
+        return [{
+          kind: 'operador_status', escopo: 'config_jogo',
+          escopoRotulo: rotuloEscopo('config_jogo'), acao: 'Verificar em Configurações > Jogo se sua conta possui selo de operador',
+          passoTipo: 'ler_operador_via_ui'
+        }];
+      case 'ui_replays_contagem':
+        return [{
+          kind: 'replays_ler', subConsulta: 'contagem', escopo: 'replays',
+          escopoRotulo: rotuloEscopo('replays'), acao: 'Verificar suas gravações no menu Replays Locais',
+          passoTipo: 'abrir_menu_e_ler_replays'
+        }];
+      case 'ui_gravacao_ligar':
+        return [{
+          kind: 'config_alterar', aba: 'jogo', escopo: 'config_jogo',
+          escopoRotulo: rotuloEscopo('config_jogo'), rotulo: 'Gravação de Partidas Locais', valorDesejado: true,
+          acao: 'Alterar "Gravação de Partidas Locais" para LIGADO',
+          alteracao: 'Gravação de Partidas Locais → LIGADO'
+        }];
       case 'ui_tickets_comprar':
         return [{
           kind: 'comprar_ticket', quantidade: 1, escopo: 'online_lobby',
@@ -912,9 +970,11 @@
       case 'ui_conta_resumo':
         return [
           { kind: 'conta', escopo: 'conta', escopoRotulo: rotuloEscopo('conta'), acao: 'Abrir o menu Conta e ler seu perfil', passoTipo: 'abrir_menu_e_ler_conta' },
-          { kind: 'saldo_online_ler', escopo: 'online_lobby', escopoRotulo: rotuloEscopo('online_lobby'), acao: 'Ler saldo de moedas/tickets e status online' },
+          { kind: 'saldo_online_ler', subConsulta: 'prontidao_online', escopo: 'online_lobby', escopoRotulo: rotuloEscopo('online_lobby'), acao: 'Ler saldo de moedas/tickets e status online' },
+          { kind: 'loja_auditoria', subConsulta: 'todos_itens', escopo: 'loja', escopoRotulo: rotuloEscopo('loja'), acao: 'Verificar seus itens possuídos e equipados na Loja' },
           { kind: 'bots', subConsulta: 'desbloqueados', escopo: 'modos_bot', escopoRotulo: rotuloEscopo('modos_bot'), acao: 'Ler progresso dos bots', passoTipo: 'abrir_menu_e_ler_dificuldades_bot' },
-          { kind: 'missoes_ler', subConsulta: 'contagem', escopo: 'missoes', escopoRotulo: rotuloEscopo('missoes'), acao: 'Ler resumo das Missões da Arena' }
+          { kind: 'missoes_ler', subConsulta: 'contagem', escopo: 'missoes', escopoRotulo: rotuloEscopo('missoes'), acao: 'Ler resumo das Missões da Arena' },
+          { kind: 'replays_ler', subConsulta: 'contagem', escopo: 'replays', escopoRotulo: rotuloEscopo('replays'), acao: 'Ler quantidade de Replays Locais salvos', passoTipo: 'abrir_menu_e_ler_replays' }
         ];
       case 'ui_audio_testar':
         return [{
@@ -944,7 +1004,7 @@
     var temVerboAcao = RX_VERBO_ACAO.test(norm);
 
     /* 1. Resumo Geral / Raio-X da Conta */
-    var querResumoConta = /\b(resumo geral|tudo da minha conta|como ta minha conta|como esta minha conta|meu progresso no jogo|status completo)\b/.test(norm);
+    var querResumoConta = /\b(resumo geral|tudo que tem na minha conta|tudo da minha conta|tudo que eu tenho na conta|o que tem na minha conta|o que eu tenho na conta|como ta minha conta|como esta minha conta|meu progresso no jogo|status completo|me mostra tudo da minha conta|me fala tudo da minha conta)\b/.test(norm);
     if (querResumoConta) {
       acoes = acoes.concat(construirPlanoDeIntentNeural('ui_conta_resumo', norm));
     }
@@ -1058,10 +1118,11 @@
       });
     }
 
-    /* 5. Prontidão Online ("estou pronto pro online?", "o que falta pro multiplayer?") */
+    /* 5. Prontidão Online ("estou pronto pro online?", "eu ja liberei o modo online?") */
     var querProntidaoOnline = !querResumoConta &&
-      /\b(estou pronto|to pronto|posso jogar|da pra jogar|ja liberei|o que falta|falta algo|requisitos)\b/.test(norm) &&
-      /\b(online|multiplayer|x1|sala)\b/.test(norm);
+      /\b(online|multiplayer|x1|sala)\b/.test(norm) &&
+      (/\b(estou pronto|to pronto|posso jogar|da pra jogar|ja liberei|ja desbloqueei|o que falta|falta algo|requisitos)\b/.test(norm) ||
+       /\b(meu|o|modo)\s+online\s+(?:ja\s+)?(?:esta|ta)\s+(?:liberado|bloqueado|desbloqueado)\b/.test(norm));
     if (querProntidaoOnline) {
       acoes.push({
         kind: 'saldo_online_ler',
@@ -1148,11 +1209,15 @@
 
     /* 8. Missões da Arena */
     var mencionaMissoes = /\b(missoes|missao|painel de missoes)\b/.test(norm);
-    var ehConsultaEstadoMissoes = mencionaMissoes && /\b(quantas|quais|ja desbloqueei|desbloqueadas|ja completei|completei|conclui|resgatei|faltam|como estao|estao prontas|estao liberadas|mais perto|quase|maior recompensa|mais moedas|mais tickets)\b/.test(norm);
-    var querResgatarMissoes = (mencionaMissoes && /\b(resgatar|resgate|resgata|coletar|colete|coleta|pegar|pegue|pega|reivindicar|recompensa|recompensas)\b/.test(norm) && !/\bmaior recompensa\b/.test(norm)) ||
-      /\b(resgatar|resgate|resgata|coletar|colete|coleta)\b.*\b(tudo|todas?|prontas?|concluidas?|disponiveis?)\b/.test(norm);
+    var ehConsultaDesbloqueioMissoes = mencionaMissoes &&
+      !/\b(quantas|quais|como estao|quase|perto)\b/.test(norm) &&
+      /\b(eu ja liberei|ja liberei|ja desbloqueei|esta liberad[oa]|ta liberad[oa]|esta bloquead[oa]|ta bloquead[oa]|liberadas ou bloqueadas|bloqueado ou liberado)\b/.test(norm);
+    var ehConsultaEstadoMissoes = ehConsultaDesbloqueioMissoes || (mencionaMissoes &&
+      /\b(quantas|quais|desbloqueadas|ja completei|completei|conclui|resgatei|faltam|como estao|estao prontas|estao liberadas|mais perto|quase|maior recompensa|mais moedas|mais tickets)\b/.test(norm));
+    var querResgatarMissoes = !ehConsultaDesbloqueioMissoes && ((mencionaMissoes && /\b(resgatar|resgate|resgata|coletar|colete|coleta|pegar|pegue|pega|reivindicar|recompensa|recompensas)\b/.test(norm) && !/\bmaior recompensa\b/.test(norm)) ||
+      /\b(resgatar|resgate|resgata|coletar|colete|coleta)\b.*\b(tudo|todas?|prontas?|concluidas?|disponiveis?)\b/.test(norm));
     var querDesbloquearMissoes = mencionaMissoes && !querResgatarMissoes && !ehConsultaEstadoMissoes &&
-      /\b(desbloquear|desbloqueie|desbloqueia|liberar|libere|libera|comprar|compre|compra)\b/.test(norm);
+      /\b(desbloquear|desbloqueie|desbloqueia|liberar|libere|comprar|compre|compra)\b/.test(norm);
 
     if (querDesbloquearMissoes) {
       acoes.push({
@@ -1171,15 +1236,44 @@
         alteracao: 'Resgatar recompensas das missões concluídas'
       });
     } else if (!querResumoConta && mencionaMissoes && (temVerboAcao || ehConsultaEstadoMissoes)) {
-      var subMs = /\b(mais perto|quase|prestes)\b/.test(norm) ? 'mais_perto'
-        : (/\b(maior recompensa|mais moedas|mais tickets)\b/.test(norm) ? 'maior_recompensa'
-          : (ehConsultaEstadoMissoes ? 'contagem' : 'lista'));
+      var subMs = ehConsultaDesbloqueioMissoes ? 'status_desbloqueio'
+        : (/\b(mais perto|quase|prestes)\b/.test(norm) ? 'mais_perto'
+          : (/\b(maior recompensa|mais moedas|mais tickets)\b/.test(norm) ? 'maior_recompensa'
+            : (ehConsultaEstadoMissoes ? 'contagem' : 'lista')));
       acoes.push({
         kind: 'missoes_ler',
         subConsulta: subMs,
         escopo: 'missoes',
         escopoRotulo: rotuloEscopo('missoes'),
         acao: 'Abrir Missões da Arena e consultar seu progresso atual'
+      });
+    }
+
+    /* 8B. Status de Operador & Replays Locais */
+    var querStatusOperador = /\b(eu sou operador|sou operador|minha conta e operador|minha conta e de operador|tenho selo de operador|estou como operador|tenho cargo de operador)\b/.test(norm);
+    if (querStatusOperador) {
+      acoes.push({
+        kind: 'operador_status',
+        escopo: 'config_jogo',
+        escopoRotulo: rotuloEscopo('config_jogo'),
+        acao: 'Verificar em Configurações > Jogo se sua conta possui selo de operador',
+        passoTipo: 'ler_operador_via_ui'
+      });
+    }
+
+    var querAlterarGravacao = /\b(gravacao de partidas|gravacao local|gravar partidas|gravar replays)\b/.test(norm) &&
+      /\b(ative|ativa|ativar|ligue|liga|ligar|desative|desativa|desativar|desligue|desliga|desligar)\b/.test(norm);
+    var querReplays = !querResumoConta && !querAlterarGravacao &&
+      /\b(replays?|gravacoes?|partidas gravadas)\b/.test(norm) &&
+      /\b(quantos|quantas|quais|meus|minhas|abrir|abra|abre|ver|veja|mostrar|mostre|lista|listar|tenho|salvos|salvas)\b/.test(norm);
+    if (querReplays) {
+      acoes.push({
+        kind: 'replays_ler',
+        subConsulta: /\b(quantos|quantas)\b/.test(norm) ? 'contagem' : 'lista',
+        escopo: 'replays',
+        escopoRotulo: rotuloEscopo('replays'),
+        acao: 'Abrir Replays Locais e verificar as gravações salvas no dispositivo',
+        passoTipo: 'abrir_menu_e_ler_replays'
       });
     }
 
@@ -1590,11 +1684,58 @@
         if (!ct.autenticado) {
           blocos.push('👤 **Conta**: ' + (ct.aviso || 'Modo Convidado ativo.'));
         } else {
-          blocos.push([
-            '👤 **Conta lida na tela**:',
-            '• Nome: **' + ct.nome + '** (' + ct.identificador + ')',
-            '• Pontuação: **' + ct.pontuacao + '** | LâminaCoins: **' + ct.moedas + '** | Vitórias Online: **' + ct.vitoriasOnline + '** | Missões: **' + ct.missoes + '**'
-          ].join('\n'));
+          blocos.push(escolherVariacaoUi('conta_res', [
+            [
+              '👤 **Conta lida na tela**:',
+              '• Nome: **' + ct.nome + '** (' + ct.identificador + ')',
+              '• Pontuação: **' + ct.pontuacao + '** | LâminaCoins: **' + ct.moedas + '** | Vitórias Online: **' + ct.vitoriasOnline + '** | Missões: **' + ct.missoes + '**'
+            ].join('\n'),
+            [
+              '👤 **Resumo do Perfil na Conta**:',
+              '• Jogador: **' + ct.nome + '** (' + ct.identificador + ') • **' + ct.pontuacao + ' pts**',
+              '• Saldo/Progresso: **' + ct.moedas + ' LâminaCoins** | **' + ct.vitoriasOnline + '** vitórias Online | **' + ct.missoes + '** missões'
+            ].join('\n')
+          ]));
+        }
+      } else if (r.kind === 'operador_status') {
+        var opD = r.dados || {};
+        if (opD.ehOperador) {
+          blocos.push(escolherVariacaoUi('op_sim', [
+            '✔️ **Sim, você é Operador!** A opção exclusiva **' + (opD.rotuloEncontrado || 'Selo de operador ✔️ no nome') + '** apareceu em **Configurações → Jogo** e está **' + (opD.seloAtivo ? 'LIGADA' : 'DESLIGADA') + '** no momento.',
+            '✔️ **Confirmado na sua conta!** Você possui acesso de **Operador** (Selo no nome atualmente: **' + (opD.seloAtivo ? 'LIGADO' : 'DESLIGADO') + '** em Configurações → Jogo).'
+          ]));
+        } else {
+          blocos.push(escolherVariacaoUi('op_nao', [
+            '🔒 **Não.** Sua conta atual **não possui** status de Operador (o ajuste exclusivo de Selo de operador não aparece em **Configurações → Jogo**).',
+            '🔒 **Você não é Operador nesta conta** — verifiquei **Configurações → Jogo** na interface real e a opção de selo de operador não está liberada.'
+          ]));
+        }
+      } else if (r.kind === 'replays_ler') {
+        var rpD = r.dados || {};
+        if (!rpD.gravacaoAtivada) {
+          blocos.push(escolherVariacaoUi('rep_off', [
+            '🎬 **Replays Locais**: A **Gravação de Partidas Locais** está **desativada** no momento, então nenhuma gravação está visível no menu (**0 replays** carregados). Se quiser ativar, vá em **Configurações → Jogo → Gravação de Partidas Locais** ou me peça *"ative a gravação de partidas locais"*!',
+            '🎬 **Gravação Desligada (0 Replays)**: Você ainda não ativou **Gravação de Partidas Locais** em **Configurações → Jogo**. Quando ligar, o botão **🎬 Replays** aparece ao lado de Missões!'
+          ]));
+        } else if (!rpD.total) {
+          blocos.push(escolherVariacaoUi('rep_zero', [
+            '🎬 **Replays Locais (0 gravações)**: A gravação está **ativada**, mas você ainda não salvou nenhuma partida neste dispositivo (**' + (rpD.espaco || '0 KB') + '**). Jogue um duelo para gravar o primeiro!',
+            '🎬 **Nenhum Replay Salvo Ainda**: Você tem **0 replays** neste navegador (' + (rpD.espaco || '0 KB') + '). Assim que terminar uma partida, ela aparecerá em **🎬 Replays**!'
+          ]));
+        } else {
+          var linhasRp = [
+            escolherVariacaoUi('rep_ok', [
+              '🎬 **Replays Locais**: Você tem **' + rpD.total + '** partida(s) gravada(s) neste dispositivo (**' + (rpD.espaco || '0 KB') + '**)!',
+              '🎬 **Encontrei ' + rpD.total + ' Replay(s) Salvo(s)** localmente (' + (rpD.espaco || '0 KB') + '):'
+            ])
+          ];
+          (rpD.itens || []).slice(0, 6).forEach(function (it) {
+            linhasRp.push('• **' + it.titulo + '**' + (it.meta ? ' — ' + it.meta : ''));
+          });
+          if ((rpD.itens || []).length > 6) {
+            linhasRp.push('*(… e mais ' + ((rpD.itens || []).length - 6) + ' gravação(ões) no painel Replays.)*');
+          }
+          blocos.push(linhasRp.join('\n'));
         }
       } else if (r.kind === 'amigos') {
         var am = r.dados || {};
@@ -1706,13 +1847,25 @@
       } else if (r.kind === 'missoes_ler') {
         var ms = r.dados || {};
         if (ms.bloqueado) {
-          blocos.push('🎯 **Missões da Arena**: Seu painel ainda está **bloqueado** (0 missões desbloqueadas no momento). Desbloqueio único por **' + (ms.precoDesbloqueio || '65') + ' LâminaCoins**.');
+          if (r.subConsulta === 'status_desbloqueio') {
+            blocos.push(escolherVariacaoUi('ms_bloq_st', [
+              '🔒 **Ainda não.** O menu **Missões da Arena** ainda está **bloqueado** na sua conta — custa **' + (ms.precoDesbloqueio || '65') + ' LâminaCoins** (pagamento único, sem aluguel).',
+              '🔒 **Bloqueado no momento.** Você ainda não liberou o painel **Missões da Arena** (desbloqueio definitivo por **' + (ms.precoDesbloqueio || '65') + ' LâminaCoins**).'
+            ]));
+          } else {
+            blocos.push('🎯 **Missões da Arena**: Seu painel ainda está **bloqueado** (0 missões desbloqueadas no momento). Desbloqueio único por **' + (ms.precoDesbloqueio || '65') + ' LâminaCoins**.');
+          }
         } else {
           var rMs = ms.resumo || {};
           var subMs = r.subConsulta || 'lista';
           var concluidas = (rMs.resgatadas || 0) + (rMs.prontas || 0);
           var linhasMs = [];
-          if (subMs === 'mais_perto') {
+          if (subMs === 'status_desbloqueio') {
+            linhasMs.push(escolherVariacaoUi('ms_lib_st', [
+              '✔️ **Sim!** O menu **Missões da Arena** já está **desbloqueado** na sua conta! Você tem **' + (rMs.total || (ms.missoes || []).length) + '** missões ativas (**' + (rMs.prontas || 0) + '** pronta(s) para resgatar e **' + (rMs.resgatadas || 0) + '** resgatada(s)).',
+              '🎯 **Já está liberado!** Seu painel de **Missões da Arena** está aberto e ativo com **' + (rMs.total || (ms.missoes || []).length) + '** missões na tela (' + (rMs.prontas || 0) + ' pronta(s) para coleta).'
+            ]));
+          } else if (subMs === 'mais_perto') {
             var emAnd = (ms.missoes || []).filter(function (m) { return !m.resgatada && !m.emCooldown; });
             emAnd.sort(function (a, b) {
               var parsePct = function (txt) {
@@ -1912,11 +2065,13 @@
       return {
         ok: false,
         chaveDesligada: true,
-        textoResposta:
+        textoResposta: escolherVariacaoUi('chave_off', [
           'A opção **"Permitir que a IA interaja com minha conta"** está **desativada** no momento.\n\n' +
-          'Para usar ações na interface, ative-a manualmente em:\n' +
+          'Para que eu possa abrir menus ou consultar sua conta pela tela real, ative manualmente em:\n' +
           '**Configurações → Jogo → Assistente IA → "Permitir que a IA interaja com minha conta"**.\n\n' +
-          'Por segurança, nenhuma tela ou botão foi clicado.'
+          'Por segurança, nenhuma tela ou botão foi clicado.',
+          'Esse recurso está **desligado** nas suas configurações agora! Vá em **Configurações → Jogo → Assistente IA**, ligue **"Permitir que a IA interaja com minha conta"** e repita seu pedido aqui para eu consultar ao vivo.'
+        ])
       };
     }
 

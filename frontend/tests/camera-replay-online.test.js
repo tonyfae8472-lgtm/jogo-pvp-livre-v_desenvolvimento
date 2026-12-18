@@ -213,4 +213,6 @@ test('contratos HTML e JS para pós-partida/revanche, novos modos online e repla
   ]) {
     assert.ok(motor.includes(simbolo), `Símbolo ausente em script.js: ${simbolo}`);
   }
+  assert.match(motor, /function resetarEntidadeReplay\s*\(/);
+  assert.match(motor, /jogador\.morto=false;\s*oponente\.morto=false;/);
 });
