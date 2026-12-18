@@ -2,28 +2,71 @@
 #hud{position:absolute;z-index:50;pointer-events:none;display:flex;justify-content:space-between;
     left:calc(var(--jx) + var(--jw)*.045 + var(--sal));top:calc(var(--jy) + var(--jh)*.03 + var(--sat));
     width:calc(var(--jw)*.91 - var(--sal) - var(--sar))}
-.player-info{width:42%;background:linear-gradient(180deg,rgba(10,14,20,.72),rgba(6,9,13,.55));
-    padding:calc(var(--ui)*.5) calc(var(--ui)*.65);border-radius:12px;
-    border:1px solid rgba(255,255,255,.12);
-    -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.nome-jog{font-weight:700;font-size:calc(var(--ui)*.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar-container{width:100%;height:calc(var(--ui)*.85);background:rgba(0,0,0,.6);
-    border:1px solid rgba(255,255,255,.28);margin-top:calc(var(--ui)*.28);border-radius:6px;
-    overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.7)}
-.hp-bar{height:100%;width:100%;background:linear-gradient(180deg,#5fe08a,#1f9a4e 55%,#136534);
-    transition:width .18s ease-out;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.player-info{width:41.5%;background:linear-gradient(180deg,rgba(12,17,28,.74),rgba(7,10,18,.58));
+    padding:calc(var(--ui)*.5) calc(var(--ui)*.7);border-radius:16px;
+    border:1px solid rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 12px 32px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.14)}
+.nome-jog{font-weight:800;font-size:calc(var(--ui)*.96);letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.75);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-container{width:100%;height:calc(var(--ui)*.9);background:rgba(4,7,12,.72);
+    border:1px solid rgba(255,255,255,.28);margin-top:calc(var(--ui)*.28);border-radius:999px;
+    overflow:hidden;box-shadow:inset 0 2px 7px rgba(0,0,0,.8)}
+.hp-bar{height:100%;width:100%;background:linear-gradient(180deg,#74ff9c,#26d367 52%,#138a3e);
+    transition:width .18s ease-out;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 12px rgba(38,211,103,.38)}
+#hp-p1{background:linear-gradient(180deg,#74ff9c,#26d367 52%,#138a3e)}
+#hp-p2{background:linear-gradient(180deg,#ffd074,#ff8c2b 52%,#d94e14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 12px rgba(255,140,43,.42)}
 .slots{display:flex;margin-top:calc(var(--ui)*.35);gap:calc(var(--ui)*.35)}
-.slot{width:calc(var(--ui)*1.9);height:calc(var(--ui)*1.9);border:1px solid rgba(255,255,255,.2);
-    background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:center;
-    font-size:calc(var(--ui)*.95);border-radius:9px;transition:.15s;filter:grayscale(.6) brightness(.7)}
-.slot.active{border-color:#ffcf74;background:rgba(255,195,90,.2);
-    box-shadow:0 0 16px rgba(255,190,80,.5);filter:none}
+.slot{width:calc(var(--ui)*1.95);height:calc(var(--ui)*1.95);border:1px solid rgba(255,255,255,.22);
+    background:rgba(8,12,20,.58);display:flex;justify-content:center;align-items:center;
+    font-size:calc(var(--ui)*.95);border-radius:10px;transition:.15s;filter:grayscale(.6) brightness(.72)}
+.slot.active{border-color:#ffd770;background:rgba(255,195,90,.24);
+    box-shadow:0 0 16px rgba(255,190,80,.55),inset 0 1px 0 rgba(255,255,255,.35);filter:none}
 
 #p1-s1,#p1-s2{pointer-events:auto;cursor:pointer}
 
+/* ---------- Contador de Combo Estilizado ---------- */
+.combo-hud{position:absolute;z-index:55;pointer-events:none;
+    left:calc(var(--jx) + var(--jw)*.052 + var(--sal));
+    top:calc(var(--jy) + var(--jh)*.185 + var(--sat));
+    display:inline-flex;align-items:baseline;gap:calc(var(--ui)*.36);
+    transform:skewX(-11deg) rotate(-4deg);transform-origin:left center;
+    padding:calc(var(--ui)*.15) calc(var(--ui)*.5)}
+.combo-hud.hidden{display:none !important}
+.combo-flash-bg{position:absolute;inset:-14px -26px;border-radius:999px;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,rgba(255,220,96,.68) 0%,rgba(255,148,26,.28) 52%,rgba(255,90,0,0) 76%);
+    filter:blur(4px);z-index:-1}
+.combo-num{font:900 calc(var(--ui)*1.75)/1 'Segoe UI',Impact,sans-serif;color:#ffe66d;
+    -webkit-text-stroke:2px #090b10;
+    text-shadow:0 3px 0 #090b10,0 0 12px rgba(255,180,40,.65)}
+.combo-label{font:900 calc(var(--ui)*1.25)/1 'Segoe UI',Impact,sans-serif;letter-spacing:.05em;color:#ffae2b;
+    -webkit-text-stroke:1.7px #090b10;
+    text-shadow:0 3px 0 #090b10,0 0 12px rgba(255,120,20,.65)}
+.combo-hud.combo-brutal .combo-flash-bg{opacity:.95;animation:combo-brutal-flash .9s ease-in-out infinite alternate}
+.combo-hud.combo-brutal .combo-label{color:#ffd84d;text-shadow:0 3px 0 #090b10,0 0 18px rgba(255,212,60,.95)}
+.combo-hud.combo-finalizador .combo-flash-bg{opacity:1;
+    background:radial-gradient(ellipse at center,rgba(255,244,158,.86) 0%,rgba(255,126,20,.45) 54%,rgba(255,40,0,0) 78%);
+    animation:combo-brutal-flash .55s ease-in-out infinite alternate}
+.combo-hud.combo-finalizador .combo-num{color:#fff7b8;font-size:calc(var(--ui)*2.0)}
+.combo-hud.combo-finalizador .combo-label{color:#ff7828;text-shadow:0 3px 0 #090b10,0 0 22px rgba(255,120,20,1)}
+.combo-hud.combo-pulso{animation:combo-pop .26s cubic-bezier(.18,1.5,.38,1)}
+@keyframes combo-pop{
+    0%{transform:skewX(-11deg) rotate(-4deg) scale(1.36)}
+    100%{transform:skewX(-11deg) rotate(-4deg) scale(1)}
+}
+@keyframes combo-brutal-flash{
+    0%{transform:scale(.95);opacity:.68}
+    100%{transform:scale(1.14);opacity:1}
+}
+
 #btn-pausa{position:absolute;z-index:60;left:50%;transform:translateX(-50%);
-    top:calc(var(--jy) + var(--jh)*.03 + var(--sat));min-width:0;margin:0;width:calc(var(--ui)*2.4);height:calc(var(--ui)*2.4);
-    padding:0;font-size:calc(var(--ui)*1.05);border-radius:50%;opacity:.82}
+    top:calc(var(--jy) + var(--jh)*.032 + var(--sat));min-width:0;margin:0;width:calc(var(--ui)*2.55);height:calc(var(--ui)*2.55);
+    padding:0;font-size:calc(var(--ui)*1.05);border-radius:50%;
+    background:linear-gradient(180deg,rgba(14,20,32,.78),rgba(8,12,20,.65));
+    border:1.5px solid rgba(255,215,120,.45);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:0 8px 22px rgba(0,0,0,.5);opacity:.9}
 .btn-tela-cheia{position:absolute;z-index:150;top:calc(var(--ui)*.75 + var(--sat) + var(--ui)*2.8);
     right:calc(var(--ui)*.9 + var(--sar));min-width:0;margin:0;width:calc(var(--ui)*2.25);height:calc(var(--ui)*2.25);
     padding:0;border-radius:50%;font-size:calc(var(--ui)*1.02);opacity:.88;
