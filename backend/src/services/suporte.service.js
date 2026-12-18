@@ -1,6 +1,6 @@
 /**
  * @file backend/src/services/suporte.service.js
- * @description Controle anti-burla de cotas da IA de suporte (10.000 tokens/dia e 100.000/semana) no Supabase.
+ * @description Controle anti-burla de cotas da IA de suporte (100/dia e 1.000/semana no Básico; 10.000/dia e 100.000/semana no Completo) no Supabase.
  */
 
 import { createHash } from 'node:crypto';
@@ -9,6 +9,8 @@ import { ErroApi } from '../lib/erros.js';
 import { prisma } from '../lib/prisma.js';
 import { REGEX_UUID } from '../lib/validacao.js';
 
+export const LIMITE_DIARIO_BASICO = 100;
+export const LIMITE_SEMANAL_BASICO = 1000;
 export const LIMITE_DIARIO = 10000;
 export const LIMITE_SEMANAL = 100000;
 

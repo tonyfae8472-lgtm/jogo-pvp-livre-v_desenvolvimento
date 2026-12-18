@@ -207,8 +207,8 @@ function extrairTermoDesconhecido(textoOriginal) {
 }
 
 // Adiciona toque dinâmico no final (pergunta do nome ou aviso de madrugada) sem poluir toda resposta
-function aplicarToqueDinamicoFinal(texto, intentId) {
-  if (["registro_nome", "saudacao", "resumo_conversa"].includes(intentId)) return texto;
+function aplicarToqueDinamicoFinal(texto, intentId, opcoes = {}) {
+  if (["registro_nome", "saudacao", "resumo_conversa", "suporte_basico_restrito"].includes(intentId)) return texto;
   turnosDesdeUltimoToque++;
   const rel = obterInfoRelogio();
 
@@ -217,7 +217,7 @@ function aplicarToqueDinamicoFinal(texto, intentId) {
     return texto + escolherVariacao("madrugada_aviso");
   }
 
-  if (!nomeUsuario && !perguntouNome && historicoConversa.length >= 2 && turnosDesdeUltimoToque >= 2) {
+  if (!opcoes.modoBasico && !nomeUsuario && !perguntouNome && historicoConversa.length >= 2 && turnosDesdeUltimoToque >= 2) {
     perguntouNome = true;
     aguardandoNome = true;
     turnosDesdeUltimoToque = 0;

@@ -384,7 +384,7 @@ create policy pacotes_operador_select on public.pacotes_operador
   );
 
 -- ---------------------------------------------------------------------
--- 10. SUPORTE IA 24H — COTAS ANTI-BURLA (10.000/dia e 100.000/semana)
+-- 10. SUPORTE IA 24H — COTAS ANTI-BURLA (Básico: 100/dia e 1.000/semana; Completo: 10.000/dia e 100.000/semana)
 -- ---------------------------------------------------------------------
 create table if not exists public.suporte_ia_cotas (
   id              uuid primary key default gen_random_uuid(),

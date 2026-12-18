@@ -189,6 +189,17 @@ test('Suporte 24h Básico limita escopo gratuito e Suporte Completo libera toda 
   assert.equal(rBasicoRanking.intentId, 'suporte_basico_restrito');
   assert.match(rBasicoRanking.texto, /Suporte Completo/i);
 
+  // No modo Básico, resumo do jogo e preços de loja também devem ser bloqueados
+  const rBasicoResumo = vm.runInContext('responderMensagem("faça um resumo do jogo?", { modoBasico: true })', ctx);
+  assert.equal(rBasicoResumo.intentId, 'suporte_basico_restrito');
+
+  const rBasicoLoja = vm.runInContext('responderMensagem("quais espadas existem na loja?", { modoBasico: true })', ctx);
+  assert.equal(rBasicoLoja.intentId, 'suporte_basico_restrito');
+
+  // Dicas de combate PvP e funcionamento do escudo continuam funcionando no modo Básico
+  const rBasicoDicas = vm.runInContext('responderMensagem("me de dicas de combate no pvp", { modoBasico: true })', ctx);
+  assert.equal(rBasicoDicas.intentId, 'dicas_combate_estrategia');
+
   // Comprar Suporte Completo com LâminaCoins desbloqueia acesso total
   assert.equal(prog.suporteCompletoDesbloqueado(), false);
   lc.ganhar(cfg.recursos.suporteCompleto.compra);

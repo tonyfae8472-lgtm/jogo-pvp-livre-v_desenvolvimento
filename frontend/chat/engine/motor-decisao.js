@@ -7,13 +7,9 @@ const TOPICOS_BASICOS_SUPORTE = new Set([
   "combate_controles",
   "controles_mobile",
   "arena_partida",
-  "visao_geral",
-  "resumo_jogo",
   "guia_iniciantes",
   "golpes_finais_vfx",
   "dicas_combate_estrategia",
-  "loja_espadas",
-  "loja_escudos",
   "saudacao",
   "agradecimento",
   "quem_e_voce",
@@ -31,7 +27,9 @@ function respostaRestritaModoBasico() {
     intentId: "suporte_basico_restrito",
     tag: "Suporte Básico",
     tipoTag: "limit",
-    texto: "Esse assunto faz parte do **Suporte Completo**. Na versão **Básica (grátis)** respondo apenas dúvidas essenciais sobre controles, regras de combate, funcionamento básico de armas/escudo e objetivo da partida."
+    texto:
+      "🔒 Esse assunto faz parte do **Suporte Completo**.\n\n" +
+      "No modo **Básico (grátis — 100 tokens/dia e 1.000/semana)** eu respondo apenas **dicas de como jogar o PvP, controles, mecânicas e dúvidas de combate**."
   };
 }
 
@@ -42,7 +40,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
 
   if (!modoMultiplo) {
     const resNome = verificarCapturaNome(perguntaParte, norm);
-    if (resNome) return resNome;
+    if (resNome) return modoBasico ? respostaRestritaModoBasico() : resNome;
   }
 
   const resCalc = resolverMatematica(perguntaParte, norm);
@@ -90,6 +88,16 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
   } else if (/\b(confuso|confusa|perdido|perdida|iniciante|comecando\s+agora|explica\s+do\s+zero|por\s+onde\s+comecar|explicacao\s+para\s+ficar\s+mais\s+claro)\b/.test(norm)) {
     desambigIntent = "guia_iniciantes";
   } else if (/\b(estrategia|estrategias|tatica|taticas)\b/.test(norm) && /\b(luta|combate|duelo|arena|vencer|ganhar|pvp|jogo)\b/.test(norm)) {
+    desambigIntent = "dicas_combate_estrategia";
+  } else if (
+    /(?:como\s+funciona|pra\s+que\s+serve|o\s+que\s+faz|como\s+usar)\s+(?:o\s+|a\s+)?(?:escudo|espada|bloqueio|parry|dash)\b/.test(norm) &&
+    !/\b(preco|precos|custa|custam|valor|moeda|moedas|loja|comprar|alugar|aluguel|lamina\s*coin)\b/.test(norm)
+  ) {
+    desambigIntent = "combate_controles";
+  } else if (
+    /\b(?:como\s+jogar|dicas\s+(?:de|para)|aprender\s+a\s+jogar)\s+(?:o\s+)?pvp\b/.test(norm) &&
+    !/\b(online|ticket|tickets|sala|codigo|radio|ranking|aleatorio|matchmaking|liberar|desbloquear)\b/.test(norm)
+  ) {
     desambigIntent = "dicas_combate_estrategia";
   } else if (/\b(tudo\s+(?:que\s+tem\s+|da\s+)?(?:na\s+)?minha\s+conta|eu\s+sou\s+operador|ja\s+liberei\s+(?:o\s+)?(?:modo\s+online|menu\s+de\s+missoes))\b/.test(norm)) {
     if (modoBasico) return respostaRestritaModoBasico();
@@ -218,7 +226,7 @@ function responderMensagem(perguntaOriginal, opcoes = {}) {
   const partes = dividirPerguntas(perguntaOriginal);
   if (partes.length <= 1) {
     const res = responderUnicaPergunta(partes[0], false, opcoes);
-    const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId);
+    const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId, opcoes);
     return finalizarRespostaComModeracao({ intentId: res.intentId, tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque });
   }
 
@@ -234,13 +242,13 @@ function responderMensagem(perguntaOriginal, opcoes = {}) {
 
   if (!resultados.length) {
     const res = responderUnicaPergunta(partes[0], false, opcoes);
-    return finalizarRespostaComModeracao({ intentId: res.intentId, tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId) });
+    return finalizarRespostaComModeracao({ intentId: res.intentId, tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(res.texto, res.intentId, opcoes) });
   }
   if (resultados.length === 1) {
     const u = resultados[0];
     const rel = obterInfoRelogio();
     const prefixo = temSaudacao ? `${rel.saudacao}${nomeUsuario ? `, ${nomeUsuario}` : ""}! ` : "";
-    return finalizarRespostaComModeracao({ intentId: u.intentId, tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId) });
+    return finalizarRespostaComModeracao({ intentId: u.intentId, tags: u.tag ? [{ texto: u.tag, tipo: u.tipoTag }] : [], isWarning: false, texto: aplicarToqueDinamicoFinal(prefixo + u.texto, u.intentId, opcoes) });
   }
 
   const rel = obterInfoRelogio();
@@ -250,5 +258,5 @@ function responderMensagem(perguntaOriginal, opcoes = {}) {
     tags.push({ texto: res.tag, tipo: res.tipoTag });
     blocos.push(`**${idx + 1}. ${res.tag}**\n${res.texto}`);
   });
-  return finalizarRespostaComModeracao({ tags, isWarning: false, texto: aplicarToqueDinamicoFinal(blocos.join("\n---DIV---\n"), "multi") });
+  return finalizarRespostaComModeracao({ tags, isWarning: false, texto: aplicarToqueDinamicoFinal(blocos.join("\n---DIV---\n"), "multi", opcoes) });
 }

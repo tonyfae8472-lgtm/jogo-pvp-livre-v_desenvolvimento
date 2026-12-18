@@ -10,6 +10,7 @@ const btnSend = chatForm ? chatForm.querySelector(".btn-send") : null;
 const btnClear = document.getElementById("btnClear");
 const btnVoltarJogo = document.getElementById("btnVoltarJogo");
 const quotaBadge = document.getElementById("quotaBadge");
+const footerNote = document.getElementById("footerNote");
 const iaProgressBanner = document.getElementById("iaProgressBanner");
 const iaProgressText = document.getElementById("iaProgressText");
 const btnCancelarAcaoIa = document.getElementById("btnCancelarAcaoIa");
@@ -33,12 +34,26 @@ function lerSuporteCompletoLocal() {
   }
 }
 
+function atualizarTextoModoSuporte() {
+  const completo = Boolean(suporteCompletoAtivo || lerSuporteCompletoLocal());
+  if (footerNote) {
+    footerNote.textContent = completo
+      ? "Assistente 24h (Completo) • Base oficial do PVP Livre • Cota: 10.000 tokens/dia e 100.000/semana"
+      : "Assistente 24h (Básico) • Dicas de combate e dúvidas de PvP • Cota: 100 tokens/dia e 1.000/semana";
+  }
+}
+
 function consultarModoSuporteHost() {
   if (typeof window === "undefined") return;
   window.addEventListener("message", (ev) => {
     const d = ev && ev.data;
     if (!d || typeof d !== "object" || d.tipo !== "pvp_suporte_modo") return;
+    const anterior = suporteCompletoAtivo;
     suporteCompletoAtivo = Boolean(d.completo);
+    atualizarTextoModoSuporte();
+    if (anterior !== suporteCompletoAtivo) {
+      sincronizarCotaInicial(false);
+    }
   });
   if (window.parent && window.parent !== window) {
     const origem = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
@@ -85,8 +100,8 @@ function atualizarBadgeCota(cota) {
 
   const restDia = Math.max(0, Number(cota.restanteDia ?? 0));
   const restSem = Math.max(0, Number(cota.restanteSemana ?? 0));
-  const limDia = Number(cota.limiteDia ?? 10000);
-  const limSem = Number(cota.limiteSemana ?? 100000);
+  const limDia = Number(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 100));
+  const limSem = Number(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 1000));
 
   quotaBadge.textContent =
     `Dia: ${formatarNumero(restDia)}/${formatarNumero(limDia)} • ` +
@@ -113,10 +128,12 @@ function definirEstadoBloqueio(cota) {
   if (userInput) {
     userInput.disabled = bloqueioPorLimite || processandoEnvio || executandoAcaoUi;
     if (bloqueioPorLimite) {
+      const limDia = formatarNumero(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 100));
+      const limSem = formatarNumero(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 1000));
       userInput.placeholder =
         cota.motivo === "LIMITE_SEMANAL"
-          ? `Limite semanal de 100.000 tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetSemana)}.`
-          : `Limite diário de 10.000 tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetDia)}.`;
+          ? `Limite semanal de ${limSem} tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetSemana)}.`
+          : `Limite diário de ${limDia} tokens atingido. Restaura em ${formatarDataPtBr(cota.proximoResetDia)}.`;
     } else if (executandoAcaoUi) {
       userInput.placeholder = "A IA está executando na interface. Aguarde ou clique em Cancelar...";
     } else {
@@ -247,18 +264,27 @@ function exibirCardPermissaoNoChat(info) {
 
 function mensagemBloqueio(cota) {
   if (!cota) return "Não foi possível validar sua cota de suporte agora.";
+  const limDiaNum = Number(cota.limiteDia ?? (suporteCompletoAtivo ? 10000 : 100));
+  const limSemNum = Number(cota.limiteSemana ?? (suporteCompletoAtivo ? 100000 : 1000));
+  const limDiaTxt = formatarNumero(limDiaNum);
+  const limSemTxt = formatarNumero(limSemNum);
+  const dicaUpgrade = !suporteCompletoAtivo
+    ? "\n\n💡 *Desbloqueie o **Suporte Completo** (⭐ 90 LâminaCoins) para liberar **10.000 tokens/dia** e **100.000/semana** + todas as funções!*"
+    : "";
   if (cota.motivo === "LIMITE_SEMANAL") {
     return (
-      `Você atingiu o limite semanal de **100.000 tokens** antes de completar os 7 dias da semana.\n\n` +
+      `Você atingiu o limite semanal de **${limSemTxt} tokens** antes de completar os 7 dias da semana.\n\n` +
       `Sua cota permanecerá bloqueada até **${formatarDataPtBr(cota.proximoResetSemana)}**, ` +
-      `quando os **10.000 tokens diários** e os **100.000 tokens semanais** serão restaurados automaticamente.`
+      `quando os **${limDiaTxt} tokens diários** e os **${limSemTxt} tokens semanais** serão restaurados automaticamente.` +
+      dicaUpgrade
     );
   }
   if (cota.motivo === "LIMITE_DIARIO") {
     return (
-      `Você atingiu o limite diário de **10.000 tokens** do suporte hoje.\n\n` +
-      `Volte em **${formatarDataPtBr(cota.proximoResetDia)}** para receber mais 10.000 tokens diários ` +
-      `(restam **${formatarNumero(cota.restanteSemana)}** tokens no seu saldo semanal).`
+      `Você atingiu o limite diário de **${limDiaTxt} tokens** do suporte hoje.\n\n` +
+      `Volte em **${formatarDataPtBr(cota.proximoResetDia)}** para receber mais ${limDiaTxt} tokens diários ` +
+      `(restam **${formatarNumero(cota.restanteSemana)}** tokens no seu saldo semanal).` +
+      dicaUpgrade
     );
   }
   return (
@@ -560,5 +586,6 @@ if (typeof window !== "undefined" && window.visualViewport && chatMessages) {
 }
 
 consultarModoSuporteHost();
+atualizarTextoModoSuporte();
 sincronizarBaseConhecimentoInicial();
 iniciarChat();

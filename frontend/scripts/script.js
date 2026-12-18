@@ -1966,6 +1966,7 @@ let jogador  = initEntidade({x:300, y:Y_CHAO-130, vx:0,vy:0,width:85,height:130,
 let oponente = initEntidade({x:1535,y:Y_CHAO-130, vx:0,vy:0,width:85,height:130,hp:100,noChao:true,
     slotAtivo:1,atacando:false,cooldownAtaque:0,direcao:-1,skin:"cyber"});
 let inputs={left:false,right:false,jump:false};
+const coletorAcoes=(typeof PvpControles!=='undefined'&&typeof PvpControles.criarColetorAcoes==='function')?PvpControles.criarColetorAcoes():null;
 
 const previews=['guerreiro','cyber','mago'].map(s=>{
     const e=initEntidade({x:0,y:0,width:85,height:130,hp:100,noChao:true,slotAtivo:1,
@@ -3755,12 +3756,14 @@ function atualizarDpadPorPonto(clientX,clientY){
     const coord=girado?clientY:clientX;
     const irEsq=cL<=cR ? coord<meio : coord>meio;
     inputs.left=irEsq; inputs.right=!irEsq;
+    if(coletorAcoes){ coletorAcoes.definirToque('left',irEsq); coletorAcoes.definirToque('right',!irEsq); }
     bLeft.classList.toggle('press',irEsq);
     bRight.classList.toggle('press',!irEsq);
 }
 function encerrarDpad(){
     dpadPointerId=null;
     inputs.left=false; inputs.right=false;
+    if(coletorAcoes){ coletorAcoes.definirToque('left',false); coletorAcoes.definirToque('right',false); }
     bLeft.classList.remove('press');
     bRight.classList.remove('press');
 }
@@ -3772,8 +3775,8 @@ function ligarDpad(el,direcao){
         dpadPointerId=e.pointerId;
         initAudio();
         try{ el.setPointerCapture(e.pointerId); }catch(err){}
-        if(direcao==='left'){ inputs.left=true; inputs.right=false; bLeft.classList.add('press'); bRight.classList.remove('press'); }
-        else                { inputs.right=true; inputs.left=false; bRight.classList.add('press'); bLeft.classList.remove('press'); }
+        if(direcao==='left'){ inputs.left=true; inputs.right=false; if(coletorAcoes){ coletorAcoes.definirToque('left',true); coletorAcoes.definirToque('right',false); } bLeft.classList.add('press'); bRight.classList.remove('press'); }
+        else                { inputs.right=true; inputs.left=false; if(coletorAcoes){ coletorAcoes.definirToque('right',true); coletorAcoes.definirToque('left',false); } bRight.classList.add('press'); bLeft.classList.remove('press'); }
     });
     const moverDpad=e=>{
         if(modoEdicao||dpadPointerId===null||e.pointerId!==dpadPointerId) return;
@@ -3811,9 +3814,25 @@ function ligarBotao(el,aoPressionar,aoSoltar){
 }
 ligarDpad(bLeft,'left');
 ligarDpad(bRight,'right');
-ligarBotao(bJump ,()=>inputs.jump=true ,()=>inputs.jump=false);
-ligarBotao(bSwap ,()=>{ if(emPartida&&!pausado) swapSlot(); });
-ligarBotao(bAtk  ,()=>{ if(emPartida&&!pausado) executarAtaque(jogador); });
+ligarBotao(bJump ,()=>{ inputs.jump=true; if(coletorAcoes) coletorAcoes.definirToque('jump',true); },()=>{ inputs.jump=false; if(coletorAcoes) coletorAcoes.definirToque('jump',false); });
+ligarBotao(bSwap ,()=>{ if(emPartida&&!pausado){ if(coletorAcoes) coletorAcoes.enfileirarAcao('swap'); else swapSlot(); } });
+ligarBotao(bAtk  ,()=>{ if(emPartida&&!pausado){ if(coletorAcoes) coletorAcoes.enfileirarAcao('attackBasic'); else executarAtaque(jogador); } });
+
+for(let _rHud=0;_rHud<5;_rHud++){
+    const _btnRelic=$('relic-hud-'+_rHud);
+    if(_btnRelic){
+        _btnRelic.addEventListener('pointerdown',e=>{
+            e.preventDefault();
+            e.stopPropagation();
+            if(e.pointerType==='touch') trocarEntrada('toque');
+            initAudio();
+            if(emPartida&&!pausado&&!fim&&!modoReplay){
+                if(coletorAcoes) coletorAcoes.enfileirarAcao('relic', _rHud);
+                else ativarReliquiaSlot(_rHud);
+            }
+        });
+    }
+}
 
 if($('p1-s1')) $('p1-s1').addEventListener('pointerdown',e=>{
     e.stopPropagation();
@@ -3934,6 +3953,7 @@ function resolverConflitoControle(modo){
     salvar();
     sincronizarUI();
     atualizarAjuda();
+    if(typeof atualizarHudReliquias==='function') atualizarHudReliquias(true);
     toast(modo==='trocar'?'Teclas trocadas.':'Tecla substituída.');
 }
 
@@ -3945,6 +3965,7 @@ function restaurarControlesPadrao(){
     salvar();
     sincronizarUI();
     atualizarAjuda();
+    if(typeof atualizarHudReliquias==='function') atualizarHudReliquias(true);
     toast('Controles restaurados para os padrões.');
 }
 
@@ -4022,16 +4043,26 @@ window.addEventListener('keydown',e=>{
         return;
     }
     if(!emPartida||pausado) return;
-    if(teclaConfigurada('left',e.code))  inputs.left=true;
-    if(teclaConfigurada('right',e.code)) inputs.right=true;
-    if(teclaConfigurada('jump',e.code)){ inputs.jump=true; e.preventDefault(); }
-    if(teclaConfigurada('swap',e.code))  swapSlot();
-    if(teclaConfigurada('atacar',e.code)){ executarAtaque(jogador); e.preventDefault(); }
+    if(coletorAcoes){
+        if(coletorAcoes.registrarKeyDown(e.code, C.teclas, !!e.repeat)){
+            if(e.code==='Space'||String(e.code).startsWith('Arrow')) e.preventDefault();
+        }
+    } else {
+        if(teclaConfigurada('left',e.code))  inputs.left=true;
+        if(teclaConfigurada('right',e.code)) inputs.right=true;
+        if(teclaConfigurada('jump',e.code)){ inputs.jump=true; e.preventDefault(); }
+        if(teclaConfigurada('swap',e.code))  swapSlot();
+        if(teclaConfigurada('atacar',e.code)){ executarAtaque(jogador); e.preventDefault(); }
+    }
 });
 window.addEventListener('keyup',e=>{
+    if(coletorAcoes) coletorAcoes.registrarKeyUp(e.code);
     if(teclaConfigurada('left',e.code))  inputs.left=false;
     if(teclaConfigurada('right',e.code)) inputs.right=false;
     if(teclaConfigurada('jump',e.code))  inputs.jump=false;
+});
+window.addEventListener('blur',()=>{
+    if(coletorAcoes) coletorAcoes.limparEstado();
 });
 
 /* toque/clique na arena = ataque */
@@ -4040,13 +4071,13 @@ window.addEventListener('pointerdown',e=>{
     if(e.pointerType==='touch') trocarEntrada('toque');
     const alvo=e.target;
     if(alvo&&alvo.closest&&(alvo.closest('.mobile-btn')||alvo.closest('button')||alvo.closest('.slot')||
-       alvo.tagName==='INPUT'||alvo.tagName==='SELECT')) return;
+       alvo.closest('.reliquias-hud')||alvo.tagName==='INPUT'||alvo.tagName==='SELECT')) return;
     if(telaAtual!=='game') return;
     initAudio();
     if(fim) return;
     if(!emPartida||pausado) return;
-    if(e.pointerType==='touch'){ if(C.toque.toqueAtaca) executarAtaque(jogador); }
-    else if(C.mouseAtaque) executarAtaque(jogador);
+    if(e.pointerType==='touch'){ if(C.toque.toqueAtaca){ if(coletorAcoes) coletorAcoes.enfileirarAcao('attackBasic'); else executarAtaque(jogador); } }
+    else if(C.mouseAtaque){ if(coletorAcoes) coletorAcoes.enfileirarAcao('attackBasic'); else executarAtaque(jogador); }
 },{passive:true});
 
 /* ==================================================================
@@ -4478,29 +4509,31 @@ function construirConfig(){
             c.appendChild(i); c.appendChild(sp);
             sincronizadores.push(()=>{ i.value=o.g(); sp.textContent=o.f?o.f(o.g()):String(o.g()); });
         } else if(o.t==='tecla'){
-            const container=document.createElement('div');
-            container.className='cfg-teclas-duplas';
+            c.parentNode.classList.add('linha-tecla-dupla');
+            c.classList.add('ctl-teclas-dupla');
             const criarSlot=(slot,rotulo)=>{
-                const wrap=document.createElement('div');
-                wrap.className='cfg-tecla-slot';
-                const label=document.createElement('span');
-                label.textContent=rotulo;
                 const button=document.createElement('button');
                 button.type='button';
+                button.className='btn-tecla-slot'+(slot==='s'?' secundaria':' primaria');
+                const spSub=document.createElement('span');
+                spSub.className='tecla-slot-sub';
+                spSub.textContent=rotulo;
+                const spVal=document.createElement('span');
+                spVal.className='tecla-slot-val';
+                button.appendChild(spSub);
+                button.appendChild(spVal);
                 button.addEventListener('click',()=>{ ligandoTecla={acao:o.k,slot:slot}; sincronizarUI(); });
-                wrap.appendChild(label);
-                wrap.appendChild(button);
-                container.appendChild(wrap);
+                c.appendChild(button);
                 sincronizadores.push(()=>{
                     const entry=C.teclas&&C.teclas[o.k];
-                    const code=typeof entry==='object'?entry[slot]: (slot==='p'?entry:'');
-                    const capturando=ligandoTecla&&ligandoTecla.acao===o.k&&ligandoTecla.slot===slot;
-                    button.textContent=capturando?'PRESSIONE UMA TECLA...':nomeTecla(code||'');
+                    const code=typeof entry==='object'?entry[slot]:(slot==='p'?entry:'');
+                    const capturando=!!(ligandoTecla&&ligandoTecla.acao===o.k&&ligandoTecla.slot===slot);
+                    button.classList.toggle('capturando', capturando);
+                    spVal.textContent=capturando?'Pressione uma tecla...':nomeTecla(code||'');
                 });
             };
             criarSlot('p','Primária');
             criarSlot('s','Secundária');
-            c.appendChild(container);
         } else if(o.t==='acao'){
             const b=document.createElement('button'); b.textContent=o.b;
             b.addEventListener('click',o.s);
@@ -4528,17 +4561,23 @@ function construirConfig(){
 function atualizarAjuda(){
     const el=$('ajuda-texto'); if(!el) return;
     const toque = usarToque();
+    const rTecla=(acao)=>window.PvpControles?PvpControles.rotuloAcao(C.teclas,acao):nomeTecla(C.teclas[acao]);
     const linhas = toque ? [
         ['Andar','Botões ◀ e ▶ na parte de baixo da tela'],
         ['Pular','Botão ▲'],
         ['Atacar','Toque em qualquer parte da arena'+(C.toque.botaoAtaque?' ou no botão ⚔️':'')],
         ['Trocar arma','Botão 🔄 alterna entre espada e escudo'],
+        ['Relíquias','Toque nos medalhões na barra inferior durante a partida'],
         ['Ajustar','Em Configurações → Controles você muda tamanho, posição e opacidade dos botões']
     ] : [
-        ['Andar',nomeTecla(C.teclas.left)+' e '+nomeTecla(C.teclas.right)],
-        ['Pular',nomeTecla(C.teclas.jump)],
-        ['Atacar',(C.mouseAtaque?'Clique do mouse ou ':'')+nomeTecla(C.teclas.atacar)],
-        ['Trocar arma',nomeTecla(C.teclas.swap)],
+        ['Andar',rTecla('left')+' e '+rTecla('right')],
+        ['Pular',rTecla('jump')],
+        ['Ataque Básico',(C.mouseAtaque?'Clique do mouse ou ':'')+rTecla('atacar')],
+        ['Ataque Forte',rTecla('ataqueForte')],
+        ['Bloqueio / Parry',rTecla('bloquear')],
+        ['Dash',rTecla('dash')],
+        ['Trocar arma',rTecla('swap')],
+        ['Relíquias',rTecla('relic_1')+' · '+rTecla('relic_2')+' · '+rTecla('relic_3')],
         ['Pausar','ESC']
     ];
     el.innerHTML = linhas.map(l=>'<p><strong>'+l[0]+':</strong> '+l[1]+'</p>').join('');
@@ -4986,21 +5025,40 @@ function atualizarPainelReliquias(){
     const grid=$('reliquias-loja-grid');
     if(!grid)return;
     grid.innerHTML='';
+    const saldoRel=window.LaminaCoin?LaminaCoin.saldo():0;
     PvpReliquias.obterListaCatalogo().forEach(info=>{
         const poss=PvpReliquias.possui(info.id);
-        const equipado=PvpReliquias.slotDeReliquia(info.id)>=0;
+        const slotIdx=PvpReliquias.slotDeReliquia(info.id);
+        const equipadaNeste=slotIdx===slotReliquiaSelecionado;
+        const equipadaOutro=slotIdx>=0 && !equipadaNeste;
         const card=document.createElement('button');
         card.type='button';
         card.className='loja-item item-reliquia';
+        if(equipadaNeste) card.classList.add('sel');
+        else if(!poss){
+            card.classList.add('bloqueado');
+            if(compraReliquiaPendente===info.id) card.classList.add('confirmar');
+            else card.classList.add(saldoRel>=info.preco?'a-venda':'sem-saldo');
+        }
         card.dataset.relicId=info.id;
         const cv=document.createElement('canvas');
         cv.className='relic-medalhao-canvas';cv.width=200;cv.height=200;
         PvpReliquias.desenharMedalhao(cv.getContext('2d'),info.id,100,100,92,{});
         const titulo=document.createElement('span');titulo.className='skin-nome';titulo.textContent=info.nome;
         const tema=document.createElement('span');tema.className='skin-tag';tema.textContent=info.personagemTema;
-        const meta=document.createElement('span');meta.className='relic-meta-info';meta.textContent=`Recarga ${Math.round(info.cooldownTicks/60)}s · ${poss?(equipado?'EQUIPADA':'COMPRADA'):info.preco+' 🪙'}`;
+        const meta=document.createElement('span');meta.className='relic-meta-info';meta.textContent=`Recarga ${Math.round(info.cooldownTicks/60)}s · ${info.tag}`;
         const desc=document.createElement('span');desc.className='relic-desc-loja';desc.textContent=info.descricao;
-        card.appendChild(cv);card.appendChild(titulo);card.appendChild(tema);card.appendChild(meta);card.appendChild(desc);
+        const estadoEl=document.createElement('span');estadoEl.className='loja-estado';
+        if(equipadaNeste) estadoEl.textContent='✔️ EQUIPADA (SL '+(slotIdx+1)+')';
+        else if(equipadaOutro) estadoEl.textContent='EQUIPADA SL '+(slotIdx+1)+' · MOVER';
+        else if(poss) estadoEl.textContent='EQUIPAR NO SL '+(slotReliquiaSelecionado+1);
+        else if(compraReliquiaPendente===info.id) estadoEl.textContent='CONFIRMAR COMPRA';
+        else {
+            const moedaEl=document.createElement('span');moedaEl.className='lamina-coin pequena';moedaEl.setAttribute('aria-hidden','true');
+            estadoEl.appendChild(moedaEl);
+            estadoEl.appendChild(document.createTextNode(' '+info.preco));
+        }
+        card.appendChild(cv);card.appendChild(titulo);card.appendChild(tema);card.appendChild(meta);card.appendChild(desc);card.appendChild(estadoEl);
         card.addEventListener('click',()=>{
             if(!PvpReliquias.possui(info.id)){
                 if(compraReliquiaPendente!==info.id){
@@ -5008,6 +5066,7 @@ function atualizarPainelReliquias(){
                     clearTimeout(compraReliquiaTimer);
                     compraReliquiaTimer=setTimeout(()=>{compraReliquiaPendente=null;atualizarPainelReliquias();},3500);
                     toast('Toque de novo para comprar por '+info.preco+' LâminaCoins.');
+                    atualizarPainelReliquias();
                     return;
                 }
                 compraReliquiaPendente=null;
@@ -5021,13 +5080,20 @@ function atualizarPainelReliquias(){
                 somClique();
                 toast(info.nome+' comprada!');
             }else if(dados.slotsDesbloqueados>0){
-                const r=PvpReliquias.equipar(slotReliquiaSelecionado,info.id);
-                if(r.ok){
+                if(equipadaNeste){
+                    PvpReliquias.equipar(slotReliquiaSelecionado,null);
                     somClique();
-                    toast(info.nome+' equipada no espaço '+(slotReliquiaSelecionado+1)+'.');
+                    toast(info.nome+' desequipada do espaço '+(slotReliquiaSelecionado+1)+'.');
+                }else{
+                    const r=PvpReliquias.equipar(slotReliquiaSelecionado,info.id);
+                    if(r.ok){
+                        somClique();
+                        toast(info.nome+' equipada no espaço '+(slotReliquiaSelecionado+1)+'.');
+                    }
                 }
             }
             atualizarPainelReliquias();
+            if(window.LaminaCoin) LaminaCoin.atualizarVisores();
         });
         grid.appendChild(card);
     });
@@ -5067,7 +5133,7 @@ function trocarAbaLoja(id){
         b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false');
     });
     document.querySelectorAll('.loja-painel').forEach(p=>p.classList.toggle('hidden',p.id!=='loja-painel-'+id));
-    if(id!=='personagem') desenharMiniaturasLoja(id);
+    if(id==='espada'||id==='escudo') desenharMiniaturasLoja(id);
     atualizarLoja();
 }
 function abrirLoja(){
@@ -6865,12 +6931,15 @@ function abrirSuporteIA(){
 }
 
 if($('btn-desbloquear-suporte-completo')){
-    $('btn-desbloquear-suporte-completo').addEventListener('click',()=>{
+    $('btn-desbloquear-suporte-completo').addEventListener('click', async ()=>{
         if(iaAcaoEmExecucao||!window.PvpProgressao) return;
         const r=PvpProgressao.comprarSuporteCompleto();
         if(r.ok){
             somClique();
             atualizarCabecalhoSuporte();
+            if(window.PvpNuvem&&PvpNuvem.perfil&&typeof PvpNuvem.salvarProgressaoEconomia==='function'){
+                try{ await PvpNuvem.salvarProgressaoEconomia(PvpProgressao.exportar()); }catch(_e){}
+            }
             notificarModoSuporteIframe();
             toast('⭐ Suporte 24h Completo desbloqueado permanentemente!');
         } else {
