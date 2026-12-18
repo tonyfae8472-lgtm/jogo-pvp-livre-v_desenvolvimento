@@ -22,6 +22,7 @@ const ARQUIVOS_JS = [
   'scripts/espada.js',
   'scripts/escudo.js',
   'scripts/efeitos.js',
+  'scripts/vfx-arena.js',
   'scripts/camera-dinamica.js',
   'scripts/replays-locais.js',
   'scripts/bot-humano.js',
