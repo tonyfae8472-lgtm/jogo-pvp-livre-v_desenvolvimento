@@ -180,6 +180,12 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
   let desambigIntent = null;
   if (/\b(bot\s+humano|dificuldade\s+humano|robo\s+humano|quinta\s+dificuldade)\b/.test(norm)) {
     desambigIntent = "bot_humano";
+  } else if (/\b(patente|patentes|maestria|subnivel|subniveis|recruta|soldado|veterano|campeao|soberano|onde\s+estou|historico\s+mensal|historico\s+de\s+temporadas|reset\s+parcial)\b/.test(norm) && !/\b(privac|ocultar|privado|ranking\s+global\s+pontos)\b/.test(norm)) {
+    desambigIntent = "maestria_patentes";
+  } else if (/\b(privacidade|tudo\s+privado|amigos\s+dos\s+amigos|tampar\s+tudo|tampar\s+(?:um\s+)?(?:jogador|especifico|emote)|ver\s+detalhes\s+(?:sobre|do\s+jogador|no\s+ranking)|ocultar\s+(?:meu\s+)?(?:perfil|saldo|patente|amigos|emote))\b/.test(norm)) {
+    desambigIntent = "privacidade_inspecao";
+  } else if (/\b(emote|emotes|farpa|provocacao)\b/.test(norm) && !/\b(privac|tampar|ocultar|tudo\s+privado)\b/.test(norm)) {
+    desambigIntent = "emotes_pos_luta";
   } else if (/\b(golpe\s+final|golpes\s+finais|camera\s+dinamica|tremor\s+de\s+camera|camera\s+shake|freeze\s+frame|camera\s+lenta|slow\s*motion|-?999|combo\s+brutal|finalizador|arco\s+de\s+corte|rastro\s+de\s+movimento)\b/.test(norm) || (/\b(combo|combos)\b/.test(norm) && !/\b(loja|preco|precos|custa|itens|combinacao)\b/.test(norm))) {
     desambigIntent = "golpes_finais_vfx";
   } else if (/\b(revanche|confirmacao\s+dupla|menu\s+pos\s*partida|pos\s+partida)\b/.test(norm) && !/\b(10\s*s|10\s*segundos|3\s*s|pular)\b/.test(norm)) {
@@ -190,6 +196,8 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     desambigIntent = "modos_online_novos";
   } else if (/\b(economia)\b/.test(norm) && /\b(jogo|pvp|desse|funciona|como)\b/.test(norm)) {
     desambigIntent = "economia_jogo";
+  } else if (/\b(reliquia|reliquias|orbe\s+de\s+eter|sigilo\s+de\s+ferro|nucleo\s+de\s+sobrecarga|slot\s+de\s+reliquia|slots\s+de\s+reliquias?)\b/.test(norm) && /\b(preco|precos|custa|custam|valor|quanto\s+custa|loja\s+completa|comprar|alugar)\b/.test(norm)) {
+    desambigIntent = "loja_precos";
   } else if (/\b(reliquia|reliquias|orbe\s+de\s+eter|sigilo\s+de\s+ferro|nucleo\s+de\s+sobrecarga|slot\s+de\s+reliquia|slots\s+de\s+reliquias?)\b/.test(norm) && !/\b(preco|precos|custa|custam|valor|quanto\s+custa|loja\s+completa)\b/.test(norm)) {
     desambigIntent = "reliquias_combate";
   } else if (/\b(muda|mudar|troca|trocar|altera|alterar|configura|configurar|remapear|edita|editar|restaura|restaurar)\b.*\b(controle|controles|tecla|teclas|botao|botoes|primaria|secundaria|atalho|atalhos)\b|\btecla\s+(primaria|secundaria)\b/.test(norm)) {
@@ -250,7 +258,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     if (predCtx.confianca > pred.confianca + 0.08) { pred = predCtx; usouContexto = true; }
   }
 
-  const limiar = palavras.length <= 2 ? 0.31 : 0.25;
+  const limiar = palavras.length <= 2 ? 0.34 : 0.30;
   if (!pred.intent || pred.confianca < limiar) {
     // NÍVEL 2 — Base Secundária (Comunitária anônima aprovada)
     const achadoComunitario = buscarNaBaseComunitaria(norm, palavras, opcoes);
@@ -275,6 +283,13 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     const textoFallback = termo
       ? escolherVariacao("fallback_natural_com_termo", { termo })
       : escolherVariacao("fallback_natural_geral");
+    const sugestoes = (Array.isArray(pred.ranking) ? pred.ranking : [])
+      .filter((r) => r && r.intent && r.confianca >= 0.12 && BASE[r.intent] && (!modoBasico || TOPICOS_BASICOS_SUPORTE.has(r.intent)))
+      .slice(0, 2)
+      .map((r) => `**${BASE[r.intent].titulo}**`);
+    const blocoSugestoes = sugestoes.length
+      ? `\n\nTalvez você esteja procurando sobre: ${sugestoes.join(" ou ")}.`
+      : "";
     const dica = !modoMultiplo && ultimoTopicoBase && BASE[ultimoTopicoBase]
       ? `\n\nSe ainda estiver falando sobre **${BASE[ultimoTopicoBase].titulo}**, você pode pedir *"detalha mais"* ou *"resume isso"*.`
       : "";
@@ -283,7 +298,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
       nivelFonte: 3,
       tag: "Não mapeado",
       tipoTag: "undefined-topic",
-      texto: textoFallback + dica
+      texto: textoFallback + blocoSugestoes + dica
     };
   }
 

@@ -1,7 +1,7 @@
 "use strict";
 
 // =========================================================================
-// 7. NORMALIZAÇÃO + CORRETOR FUZZY + REDE NEURAL (MLP)
+// 7. NORMALIZAÇÃO + CORRETOR FUZZY (DAMERAU-LEVENSHTEIN) + REDE NEURAL (TF-IDF + MLP)
 // =========================================================================
 const MAPA_ERROS = {
   oline: "online", onlaine: "online", onine: "online", onlne: "online", onlien: "online", onlini: "online",
@@ -44,7 +44,20 @@ const MAPA_ERROS = {
   primeira: "primeira", primeiro: "primeiro", segunda: "segunda", segundo: "segundo",
   terceira: "terceira", terceiro: "terceiro", quarta: "quarta", quarto: "quarto",
   penultima: "penultima", penultimo: "penultimo", mensagem: "mensagem", mensagens: "mensagens",
-  agr: "agora", qnt: "quantos", qnts: "quantos", qntas: "quantas", pfv: "por favor", tbm: "tambem"
+  agr: "agora", qnt: "quantos", qnts: "quantos", qntas: "quantas", pfv: "por favor", tbm: "tambem",
+  // Novos sistemas: Patentes de Maestria, Privacidade, Emotes, Relíquias, Sangue e Criador
+  paetnte: "patente", paetntes: "patentes", patenti: "patente", patentis: "patentes",
+  maestia: "maestria", mastria: "maestria", maetria: "maestria",
+  sobrano: "soberano", soberanu: "soberano", recuta: "recruta", recrutas: "recruta",
+  soudado: "soldado", soldao: "soldado", vetrano: "veterano", veteranu: "veterano",
+  canpeao: "campeao", campao: "campeao",
+  privacidae: "privacidade", privasidade: "privacidade", privadidade: "privacidade",
+  privadu: "privado", tampo: "tampar", tampado: "tampar", ocukar: "ocultar", oculta: "ocultar",
+  meote: "emote", meotes: "emotes", emoti: "emote", emotis: "emotes", emotes: "emotes",
+  farpas: "farpa", provocasao: "provocacao", provocaao: "provocacao",
+  relikia: "reliquia", relikias: "reliquias", reliqua: "reliquia", reliquas: "reliquias",
+  sangui: "sangue", sague: "sangue", kriador: "criador", creador: "criador",
+  tenporada: "temporada", tenporadas: "temporadas", temporad: "temporada"
 };
 
 function normalizarBasico(texto) {
@@ -59,21 +72,42 @@ function normalizarBasico(texto) {
     .replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Distância Damerau-Levenshtein limitada a 1:
+ * detecta inserção, remoção, substituição OU transposição adjacente (ab <-> ba).
+ */
 function dist1(a, b) {
   const la = a.length, lb = b.length;
   if (Math.abs(la - lb) > 1) return 2;
+  if (la === lb) {
+    let i = 0;
+    while (i < la && a[i] === b[i]) i++;
+    if (i === la) return 0;
+    // Verifica transposição adjacente (ex.: paetnte <-> patente, meote <-> emote)
+    if (i + 1 < la && a[i] === b[i + 1] && a[i + 1] === b[i]) {
+      for (let k = i + 2; k < la; k++) {
+        if (a[k] !== b[k]) return 2;
+      }
+      return 1;
+    }
+    // Verifica substituição única
+    for (let k = i + 1; k < la; k++) {
+      if (a[k] !== b[k]) return 2;
+    }
+    return 1;
+  }
+  // Inserção / remoção única
+  const menor = la < lb ? a : b;
+  const maior = la < lb ? b : a;
   let i = 0, j = 0, edits = 0;
-  while (i < la && j < lb) {
-    if (a[i] === b[j]) { i++; j++; }
+  while (i < menor.length && j < maior.length) {
+    if (menor[i] === maior[j]) { i++; j++; }
     else {
       if (++edits > 1) return 2;
-      if (la > lb) i++;
-      else if (lb > la) j++;
-      else { i++; j++; }
+      j++;
     }
   }
-  if (i < la || j < lb) edits++;
-  return edits;
+  return 1;
 }
 
 const PALAVRAS_CONHECIDAS = new Set();
@@ -118,33 +152,91 @@ class RedeNeuralSuporte {
   constructor(dataset) {
     this.intents = dataset.map((d) => d.intent);
     this.vocab = new Map();
+    this.amostrasBrutas = [];
     this.amostras = [];
+    this.usaIdf = true;
+    this.epocasExecutadas = 0;
+    this.acuraciaTreino = 0;
+    this.perdaFinal = 0;
+    this.tempoTreinoMs = 0;
+
+    // 1. Constrói vocabulário e contagem documental (DF) para ponderação IDF
+    const dfContagem = [];
+    let totalDocs = 0;
     for (let c = 0; c < dataset.length; c++) {
       for (const frase of dataset[c].textos) {
-        for (const f of extrairFeaturesTexto(frase)) {
-          if (!this.vocab.has(f)) this.vocab.set(f, this.vocab.size);
+        totalDocs++;
+        const feats = extrairFeaturesTexto(frase);
+        const vistos = new Set();
+        const indicesUnicos = [];
+        for (let k = 0; k < feats.length; k++) {
+          const f = feats[k];
+          let idx = this.vocab.get(f);
+          if (idx === undefined) {
+            idx = this.vocab.size;
+            this.vocab.set(f, idx);
+            dfContagem.push(0);
+          }
+          if (!vistos.has(idx)) {
+            vistos.add(idx);
+            dfContagem[idx]++;
+            indicesUnicos.push(idx);
+          }
         }
+        this.amostrasBrutas.push({ indices: indicesUnicos, classe: c });
       }
     }
-    for (let c = 0; c < dataset.length; c++) {
-      for (const frase of dataset[c].textos) {
-        this.amostras.push({ indices: this.vetorizar(frase), classe: c });
-      }
-    }
+
     this.numFeatures = this.vocab.size;
     this.hiddenSize = 72;
     this.numClasses = this.intents.length;
+
+    // 2. Calcula IDF suavizado: termos raros/específicos ganham mais peso
+    this.idf = new Float32Array(this.numFeatures);
+    for (let i = 0; i < this.numFeatures; i++) {
+      this.idf[i] = 1 + Math.log((totalDocs + 1) / (dfContagem[i] + 1));
+    }
+
+    // 3. Pré-calcula vetores L2-normalizados ponderados por IDF
+    for (let a = 0; a < this.amostrasBrutas.length; a++) {
+      const { indices, classe } = this.amostrasBrutas[a];
+      const pesos = new Float32Array(indices.length);
+      let somaSq = 0;
+      for (let k = 0; k < indices.length; k++) {
+        const w = this.idf[indices[k]];
+        pesos[k] = w;
+        somaSq += w * w;
+      }
+      const normL2 = somaSq > 0 ? 1 / Math.sqrt(somaSq) : 1;
+      for (let k = 0; k < pesos.length; k++) pesos[k] *= normL2;
+      this.amostras.push({ indices, pesos, classe });
+    }
+
     this.inicializarPesos();
-    this.treinar(75, 0.28);
+    const t0 = Date.now();
+    this.treinar(56, 0.34);
+    this.tempoTreinoMs = Date.now() - t0;
   }
 
   vetorizar(texto) {
-    const vistos = new Set(), indices = [];
+    const vistos = new Set();
+    const indices = [];
+    const pesosRaw = [];
+    let somaSq = 0;
     for (const f of extrairFeaturesTexto(texto)) {
       const idx = this.vocab.get(f);
-      if (idx !== undefined && !vistos.has(idx)) { vistos.add(idx); indices.push(idx); }
+      if (idx !== undefined && !vistos.has(idx)) {
+        vistos.add(idx);
+        const w = this.idf ? this.idf[idx] : 1;
+        indices.push(idx);
+        pesosRaw.push(w);
+        somaSq += w * w;
+      }
     }
-    return indices;
+    const pesos = new Float32Array(pesosRaw.length);
+    const normL2 = somaSq > 0 ? 1 / Math.sqrt(somaSq) : 1;
+    for (let k = 0; k < pesosRaw.length; k++) pesos[k] = pesosRaw[k] * normL2;
+    return { indices, pesos };
   }
 
   inicializarPesos() {
@@ -160,14 +252,17 @@ class RedeNeuralSuporte {
     for (let i = 0; i < this.W2.length; i++) this.W2[i] = rand() * s2;
   }
 
-  forward(indices) {
+  forward(entrada) {
+    const indices = Array.isArray(entrada) ? entrada : entrada.indices;
+    const pesos = Array.isArray(entrada) ? null : entrada.pesos;
     const H = this.hiddenSize, C = this.numClasses;
     const h = new Float32Array(H);
     for (let j = 0; j < H; j++) h[j] = this.b1[j];
-    const nf = indices.length > 0 ? 1 / Math.sqrt(indices.length) : 1;
+    const fallbackNf = indices.length > 0 ? 1 / Math.sqrt(indices.length) : 1;
     for (let k = 0; k < indices.length; k++) {
       const base = indices[k] * H;
-      for (let j = 0; j < H; j++) h[j] += this.W1[base + j] * nf;
+      const w = pesos ? pesos[k] : fallbackNf;
+      for (let j = 0; j < H; j++) h[j] += this.W1[base + j] * w;
     }
     for (let j = 0; j < H; j++) if (h[j] < 0) h[j] = 0;
 
@@ -183,32 +278,45 @@ class RedeNeuralSuporte {
     let expSum = 0;
     for (let c = 0; c < C; c++) { probs[c] = Math.exp(logits[c] - maxL); expSum += probs[c]; }
     for (let c = 0; c < C; c++) probs[c] /= expSum;
-    return { h, probs, normFactor: nf };
+    return { h, probs };
   }
 
-  treinar(epocas, taxaInicial) {
-    const H = this.hiddenSize, C = this.numClasses, reg = 0.0003;
+  treinar(maxEpocas, taxaInicial) {
+    const H = this.hiddenSize, C = this.numClasses, reg = 0.00025;
     const h = new Float32Array(H), logits = new Float32Array(C), probs = new Float32Array(C), dH = new Float32Array(H);
     const ordem = Array.from({ length: this.amostras.length }, (_, i) => i);
     let seed = 98765;
-    for (let ep = 0; ep < epocas; ep++) {
-      const lr = taxaInicial / (1 + ep * 0.015);
+    let ultimaAcc = 0;
+    let ultimaPerda = Infinity;
+    let epExecutadas = 0;
+
+    for (let ep = 0; ep < maxEpocas; ep++) {
+      epExecutadas = ep + 1;
+      const lr = taxaInicial / (1 + ep * 0.022);
       for (let i = ordem.length - 1; i > 0; i--) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         const j = seed % (i + 1);
         const tmp = ordem[i]; ordem[i] = ordem[j]; ordem[j] = tmp;
       }
+
+      let acertosEp = 0;
+      let perdaEp = 0;
+      let avaliados = 0;
+
       for (let a = 0; a < ordem.length; a++) {
-        const { indices, classe } = this.amostras[ordem[a]];
+        const { indices, pesos, classe } = this.amostras[ordem[a]];
         const lenIdx = indices.length;
         if (!lenIdx) continue;
+        avaliados++;
+
         for (let j = 0; j < H; j++) h[j] = this.b1[j];
-        const normFactor = 1 / Math.sqrt(lenIdx);
         for (let k = 0; k < lenIdx; k++) {
           const base = indices[k] * H;
-          for (let j = 0; j < H; j++) h[j] += this.W1[base + j] * normFactor;
+          const w = pesos[k];
+          for (let j = 0; j < H; j++) h[j] += this.W1[base + j] * w;
         }
         for (let j = 0; j < H; j++) if (h[j] < 0) h[j] = 0;
+
         let maxL = -Infinity;
         for (let c = 0; c < C; c++) {
           let sum = this.b2[c];
@@ -217,8 +325,19 @@ class RedeNeuralSuporte {
           if (sum > maxL) maxL = sum;
         }
         let expSum = 0;
-        for (let c = 0; c < C; c++) { probs[c] = Math.exp(logits[c] - maxL); expSum += probs[c]; }
-        for (let c = 0; c < C; c++) probs[c] /= expSum;
+        let melhorC = 0;
+        let melhorP = -1;
+        for (let c = 0; c < C; c++) {
+          const p = Math.exp(logits[c] - maxL);
+          probs[c] = p;
+          expSum += p;
+        }
+        for (let c = 0; c < C; c++) {
+          probs[c] /= expSum;
+          if (probs[c] > melhorP) { melhorP = probs[c]; melhorC = c; }
+        }
+        if (melhorC === classe) acertosEp++;
+        perdaEp -= Math.log(Math.max(1e-9, probs[classe]));
 
         for (let j = 0; j < H; j++) dH[j] = 0;
         for (let c = 0; c < C; c++) {
@@ -236,22 +355,57 @@ class RedeNeuralSuporte {
         }
         for (let k = 0; k < lenIdx; k++) {
           const base = indices[k] * H;
+          const w = pesos[k];
           for (let j = 0; j < H; j++) {
-            if (dH[j] !== 0) this.W1[base + j] -= lr * (dH[j] * normFactor + reg * this.W1[base + j]);
+            if (dH[j] !== 0) this.W1[base + j] -= lr * (dH[j] * w + reg * this.W1[base + j]);
           }
         }
       }
+
+      if (avaliados > 0) {
+        ultimaAcc = acertosEp / avaliados;
+        ultimaPerda = perdaEp / avaliados;
+        // Early stopping: encerra quando convergir com margem folgada
+        if (epExecutadas >= 20 && epExecutadas % 4 === 0 && ultimaAcc >= 0.992 && ultimaPerda < 0.09) {
+          break;
+        }
+      }
     }
+
+    this.epocasExecutadas = epExecutadas;
+    this.acuraciaTreino = ultimaAcc;
+    this.perdaFinal = ultimaPerda;
   }
 
   prever(texto) {
-    const indices = this.vetorizar(texto);
-    if (!indices.length) return { intent: null, confianca: 0, ranking: [] };
-    const { probs } = this.forward(indices);
+    const vetor = this.vetorizar(texto);
+    if (!vetor.indices.length) return { intent: null, confianca: 0, margem: 0, ranking: [] };
+    const { probs } = this.forward(vetor);
     const ranking = [];
     for (let c = 0; c < probs.length; c++) ranking.push({ intent: this.intents[c], confianca: probs[c] });
     ranking.sort((a, b) => b.confianca - a.confianca);
-    return { intent: ranking[0].intent, confianca: ranking[0].confianca, ranking: ranking.slice(0, 4) };
+    const top1 = ranking[0].confianca;
+    const top2 = ranking[1] ? ranking[1].confianca : 0;
+    return {
+      intent: ranking[0].intent,
+      confianca: top1,
+      margem: top1 - top2,
+      ranking: ranking.slice(0, 4)
+    };
+  }
+
+  obterDiagnostico() {
+    return {
+      intents: this.numClasses,
+      numFeatures: this.numFeatures,
+      hiddenSize: this.hiddenSize,
+      amostras: this.amostras.length,
+      epocasExecutadas: this.epocasExecutadas,
+      acuraciaTreino: Number(this.acuraciaTreino.toFixed(4)),
+      perdaFinal: Number(this.perdaFinal.toFixed(4)),
+      tempoTreinoMs: this.tempoTreinoMs,
+      usaIdf: this.usaIdf
+    };
   }
 }
 

@@ -52,20 +52,23 @@ function classificarCategoria(slug) {
     slug === 'economia_jogo' ||
     slug === 'progressao_alugueis' ||
     slug === 'farm_moedas_tickets' ||
-    slug === 'combinacao_mistura_louca'
+    slug === 'combinacao_mistura_louca' ||
+    slug === 'emotes_pos_luta'
   ) {
     return 'loja';
   }
   if (slug.startsWith('bot_') || slug.startsWith('bots_') || slug === 'modo_bots') return 'bots';
   if (slug.startsWith('config_') || slug === 'controles_mobile' || slug === 'otimizacao_desempenho' || slug === 'replays_locais') return 'configuracoes';
   if (slug.startsWith('modo_') || slug.startsWith('modos_') || slug === 'resgate_codigo' || slug === 'tela_final_partida' || slug === 'revanche_pos_partida') return 'modos';
-  if (slug.startsWith('combate_') || slug.startsWith('arena_') || slug === 'golpes_finais_vfx' || slug === 'dicas_combate_estrategia' || slug === 'guia_iniciantes') return 'combate';
+  if (slug.startsWith('combate_') || slug.startsWith('arena_') || slug === 'golpes_finais_vfx' || slug === 'dicas_combate_estrategia' || slug === 'guia_iniciantes' || slug === 'reliquias_combate') return 'combate';
   if (
     slug.startsWith('amigos_') ||
     slug === 'ranking' ||
     slug.startsWith('conta_') ||
     slug === 'recuperar_senha' ||
-    slug === 'sistema_denuncia'
+    slug === 'sistema_denuncia' ||
+    slug === 'privacidade_inspecao' ||
+    slug === 'maestria_patentes'
   ) {
     return 'social';
   }

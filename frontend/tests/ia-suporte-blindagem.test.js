@@ -283,3 +283,42 @@ test('hierarquia em 3 níveis: base primária oficial prevalece, comunitária ap
   assert.equal(rFallback.nivelFonte, 3);
   assert.equal(rFallback.texto.includes(avisoEsperado), false);
 });
+
+test('Ciclo 1: TF-IDF, Damerau-Levenshtein, diagnóstico neural e novos tópicos oficiais', async () => {
+  const { ctx } = await carregarMotorChatCompleto();
+
+  const diag = vm.runInContext('redeNeural.obterDiagnostico()', ctx);
+  assert.equal(diag.usaIdf, true);
+  assert.ok(diag.acuraciaTreino >= 0.96, `acuraciaTreino esperada >= 96%, obtida ${(diag.acuraciaTreino * 100).toFixed(1)}%`);
+  assert.ok(diag.epocasExecutadas >= 1 && diag.epocasExecutadas <= 56, `Épocas inválidas: ${diag.epocasExecutadas}`);
+
+  // Verifica margem em prever()
+  const pred = vm.runInContext(`redeNeural.prever('como funcionam as patentes de maestria')`, ctx);
+  assert.equal(pred.intent, 'maestria_patentes');
+  assert.equal(typeof pred.margem, 'number');
+
+  // Damerau-Levenshtein + novos tópicos oficiais
+  const rPat = vm.runInContext(`responderMensagem('como funciona as paetntes de maestria?')`, ctx);
+  assert.equal(rPat.intentId, 'maestria_patentes');
+  assert.match(rPat.texto, /Recruta|Soberano|100/i);
+
+  const rEmote = vm.runInContext(`responderMensagem('o que sao os meotes de vitoria?')`, ctx);
+  assert.equal(rEmote.intentId, 'emotes_pos_luta');
+  assert.match(rEmote.texto, /Guerreiro|Mago|Cyber/i);
+
+  const rPriv = vm.runInContext(`responderMensagem('como oculto meu perfil na privacidade e tampo no ranking?')`, ctx);
+  assert.equal(rPriv.intentId, 'privacidade_inspecao');
+  assert.match(rPriv.texto, /Tudo privado|Tampar/i);
+
+  const rRel = vm.runInContext(`responderMensagem('como funcionam as reliquias especiais?')`, ctx);
+  assert.equal(rRel.intentId, 'reliquias_combate');
+
+  // Tópicos atualizados com mudanças recentes
+  const rCriador = vm.runInContext(`responderMensagem('quem criou o pvp livre?')`, ctx);
+  assert.equal(rCriador.intentId, 'sobre_criador');
+  assert.match(rCriador.texto, /@tony_game8472/);
+
+  const rSangue = vm.runInContext(`responderMensagem('como diminuir ou desligar o sangue?')`, ctx);
+  assert.equal(rSangue.intentId, 'config_sangue_gore');
+  assert.match(rSangue.texto, /5%/);
+});

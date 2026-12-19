@@ -610,5 +610,57 @@ const DATASET_TREINO = [
     textos: [
       "qual o limite maximo de amigos", "tem filtro de palavras no chat do jogo", "como bloquear alguem no chat de amigos"
     ]
+  },
+  {
+    intent: "maestria_patentes",
+    textos: [
+      "como funcionam as patentes de maestria",
+      "quais sao os subniveis das patentes",
+      "o que e recruta soldado veterano campeao soberano",
+      "quantos pontos preciso para subir de patente",
+      "patente mexe no ranking global",
+      "como funciona o historico mensal de patentes",
+      "reset parcial de temporada tira quantos subniveis",
+      "para que serve o botao regua e piramide nas patentes",
+      "onde vejo onde estou na patente",
+      "tem regra anti farm nas patentes"
+    ]
+  },
+  {
+    intent: "privacidade_inspecao",
+    textos: [
+      "como deixar meu perfil privado",
+      "onde fica a aba privacidade nas configuracoes",
+      "como ativar tudo privado",
+      "como ocultar para amigos dos amigos",
+      "o que aparece no ver detalhes do ranking",
+      "como esconder meu saldo de laminacoins no ranking",
+      "o que faz o botao tampar tudo no ranking",
+      "como tampar um jogador especifico no ranking",
+      "meus dados privados aparecem para terceiros"
+    ]
+  },
+  {
+    intent: "emotes_pos_luta",
+    textos: [
+      "como funcionam os emotes de vitoria",
+      "quais emotes existem na loja",
+      "emote do guerreiro mago e robo cyber",
+      "como equipar emote automatico pos luta",
+      "o emote de farpa aparece no online",
+      "emotes dao mais dano ou sao cosmeticos",
+      "por que nao consigo pular a tela final durante o emote",
+      "como ver o emote do jogador no ranking"
+    ]
+  },
+  {
+    intent: "reliquias_combate",
+    textos: [
+      "como funcionam as reliquias especiais",
+      "para que serve o sigilo de ferro",
+      "o que faz o orbe de eter e nucleo de sobrecarga",
+      "quantos slots de reliquias existem",
+      "reliquias podem dar mais dano ou vida"
+    ]
   }
 ];

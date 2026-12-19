@@ -15,6 +15,7 @@ Bem-vindo ao índice mestre da documentação técnica e funcional do projeto **
 | **[DESIGN.md](DESIGN.md)** | **Design Visual, UI e Pipeline 2D** (paleta dark fantasy, escala `1920×1080`, HUD, camadas do cenário, ribbons, sangue e áudio procedural) | UI / VFX / Design | Ao mexer em HTML, CSS, cores, partículas ou layout responsivo |
 | **[API.md](API.md)** | **Contratos de API, Auth, PieSocket e Persistência Local** (rotas Express, Firebase Auth, Supabase RPCs, protocolo WebSocket e `localStorage`/`IndexedDB`) | Devs Backend / Rede | Ao criar ou alterar endpoints, mensagens `sync`/revanche ou chaves locais |
 | **[DATABASE.md](DATABASE.md)** | **Banco de Dados Supabase & Prisma ORM** (29 modelos Prisma, 24 migrations, 11 SQLs, catálogo seed e segurança RLS) | Devs Backend / DB | Ao criar migrations, alterar tabelas/RPCs ou consultar regras de RLS |
+| **[EVOLUCAO_AGENTE_IA.md](EVOLUCAO_AGENTE_IA.md)** | **Log e Roadmap de Evolução do Agente IA** (métricas da rede neural TF-IDF/MLP, ciclos concluídos e melhorias diárias planejadas) | Devs IA / Produto | Ao evoluir rede neural, base de conhecimento, busca ou Supabase |
 
 ---
 

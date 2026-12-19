@@ -52,13 +52,14 @@ const BASE = {
   sobre_criador: {
     titulo: "Criador e Equipe",
     resumos: [
-      "O criador do **PVP Livre** se chama **Tony**, que sempre foi fascinado por jogos e programação! O projeto começou em **2025** só para se divertir com os amigos e vem crescendo cada vez mais.",
-      "Quem criou o **PVP Livre** foi **Tony**, um apaixonado por jogos e programação. O jogo começou em **2025** para jogar com os amigos e hoje parece que vai se tornar algo grande!"
+      "O criador do **PVP Livre** se chama **Tony** (**@tony_game8472**), apaixonado por jogos e programação! O projeto começou em **2025** só para se divertir com os amigos e vem crescendo cada vez mais. Página oficial: `https://tonyfae8472-lgtm.github.io/-tony_game8472/`.",
+      "Quem criou o **PVP Livre** foi **Tony** (**@tony_game8472**). O jogo começou em **2025** para jogar com os amigos e hoje segue evoluindo! Você pode visitar a página do criador pelo selo **@tony_game8472** nos menus."
     ],
     detalhados: [
       "**Quem Criou o PVP Livre**\n" +
-      "• **Criador:** **Tony**, que sempre foi fascinado por jogos e programação.\n" +
-      "• **Como começou:** o jogo começou a ser criado em **2025** com a ideia de apenas se divertir com os amigos, mas foi crescendo tanto que hoje parece que vai se tornar algo grande!"
+      "• **Criador:** **Tony** (**@tony_game8472**), que sempre foi fascinado por jogos e programação.\n" +
+      "• **Como começou:** o jogo começou a ser criado em **2025** com a ideia de apenas se divertir com os amigos, mas foi crescendo tanto que hoje parece que vai se tornar algo grande!\n" +
+      "• **Assinatura oficial:** o botão discreto **@tony_game8472** aparece em todos os menus, splash e rodapé do suporte (100% oculto durante o combate) e abre `https://tonyfae8472-lgtm.github.io/-tony_game8472/`."
     ]
   },
   historia_criacao: {
@@ -103,15 +104,19 @@ const BASE = {
   config_sangue_gore: {
     titulo: "Sangue, Ragdoll e Gore",
     resumos: [
-      "**Sim!** Para desativar o sangue, abra **CONFIGURAÇÕES** → aba **Gráficos** → seção **Efeitos** e desligue **Sangue e ragdoll** e/ou **Gore (membros decepados)**. Para menores de **16 anos**, ambos ficam travados e desativados automaticamente!",
-      "Dá sim! Vá em **CONFIGURAÇÕES → Gráficos → Efeitos** e desligue **Sangue e ragdoll** e **Gore (membros decepados)** (jogadores menores de **16 anos** têm essa proteção travada como desligada)."
+      "**Sim!** Em **CONFIGURAÇÕES → Gráficos → Efeitos** você pode ligar/desligar **Sangue e ragdoll**, **Gore (membros decepados)** e ajustar a barra **Quantidade de Sangue (`0%` a `100%`)** — o padrão é **`5%`** (recomendado para aparelhos mais fracos), `0%` mostra o mínimo possível anti-lag e `100%` libera o Banho de Sangue completo! Para menores de **16 anos**, tudo fica travado e desativado.",
+      "Dá sim! Vá em **CONFIGURAÇÕES → Gráficos → Efeitos** para desligar **Sangue e ragdoll** / **Gore** ou ajustar a barra **Quantidade de Sangue** (padrão **`5%`**, recomendado para celulares mais fracos; `0%` mínimo visível até `100%`). Contas `< 16` anos têm a opção bloqueada."
     ],
     detalhados: [
-      "**Como Desativar Sangue e Gore**\n" +
+      "**Como Configurar ou Desativar Sangue e Gore**\n" +
       "1. Abra **CONFIGURAÇÕES** no menu principal.\n" +
       "2. Entre na aba **Gráficos** e role até **Efeitos**.\n" +
-      "3. Desligue **Sangue e ragdoll** e/ou **Gore (membros decepados)**.\n" +
-      "• **Trava Parental (`< 16` anos):** contas com idade informada menor que **16 anos** mantêm **Sangue** e **Gore** desligados e bloqueados por segurança."
+      "3. Ligue ou desligue **Sangue e ragdoll** e/ou **Gore (membros decepados)**.\n" +
+      "4. Ajuste a barra **Quantidade de Sangue (`0%` a `100%`)**:\n" +
+      "   • **Padrão `5%`:** recomendado para aparelhos mais fracos.\n" +
+      "   • **`0%`:** ainda exibe sangue mínimo para evitar lag (para desativar 100%, desligue **Sangue e ragdoll**).\n" +
+      "   • **`100%`:** volume completo (\"Banho de Sangue\" com até `750` gotas e manchas permanentes na grama).\n" +
+      "• **Trava Parental (`< 16` anos):** contas com idade menor que **16 anos** mantêm **Sangue**, **Gore** e a barra bloqueados e desativados automaticamente."
     ]
   },
   resumo_jogo: {
@@ -928,6 +933,48 @@ const BASE = {
       "3. **Escada de Bots & Online:** avance por **Médio → Difícil → Impossível** (comprando ou alugando 24h). Ao vencer os 4, o **Modo Online** (5 modos de conexão usando Tickets de `10 🪙`) abre para sua conta.\n" +
       "4. **Extras:** personalize na **Loja**, desbloqueie **Missões da Arena**, ative **Replays Locais** se quiser gravar suas lutas e conte com este **Suporte 24h**!"
     ]
+  },
+  maestria_patentes: {
+    titulo: "Patentes de Maestria Individual",
+    resumos: [
+      "As **Patentes de Maestria Individual** ficam no botão **PATENTES** no topo do menu e são **100% isoladas do Ranking Global**! São **5 patentes piramidais (15 degraus)**: **Recruta** (`R1–R5`), **Soldado** (`S1–S4`), **Veterano** (`V1–V3`), **Campeão** (`C1–C2`) e **Soberano** (`SB`).",
+      "No botão **PATENTES** você sobe **15 degraus sequenciais** (sem pular nível): meta inicial de **`100` pts**, vitória **`+25`**, derrota com luta real **`+10`**, bônus de combate **`+5` a `+15`** (teto **`+40`/partida**), transbordo automático (`115 → R2 + 15 pts`) e **Histórico Mensal** (`YYYY-MM`) com reset parcial de **`-5` subníveis**."
+    ],
+    detalhados: [
+      "**Patentes de Maestria Individual (Isoladas do Ranking Global)**\n" +
+      "• **Escada piramidal (15 degraus obrigatórios em ordem):** **Recruta** (`I–V`), **Soldado** (`I–IV`), **Veterano** (`I–III`), **Campeão** (`I–II`) e **Soberano** (`SB`).\n" +
+      "• **Pontuação por partida:** base inicial **`100` pts** (`R1 → R2`), vitória (bot ou online) **`+25`**, derrota com luta real **`+10`**, bônus por dano/tempo **`+5` a `+15`**, **teto máximo `+40` pts/partida**.\n" +
+      "• **Transbordo e anti-farm:** sobras passam para o próximo subnível (`115 → +15` no próximo); partidas curtas (`< 8s`), inatividade ou zero dano dão **`0` pts**.\n" +
+      "• **Visualizações e Histórico:** botões **Anterior/Próximo** para inspecionar escudos, alternância **Pirâmide / Régua**, submenu **Onde estou** e aba **Histórico de Temporadas (`YYYY-MM`)** com registro do pico, pontos obtidos e reset parcial de **`-5` subníveis** (sem zerar o histórico)."
+    ]
+  },
+  privacidade_inspecao: {
+    titulo: "Privacidade e Inspeção no Ranking",
+    resumos: [
+      "Em **CONFIGURAÇÕES → Privacidade** você controla o que terceiros veem: botão **Tudo privado**, **9 controles individuais** (patente, histórico mensal, ranking, LâminaCoins, partidas, online, bots por dificuldade, amigos e métricas extras) e **Ocultar para amigos dos amigos** (validado direto no Supabase).",
+      "No **Ranking Global**, clique em um jogador para abrir **Ver detalhes sobre este jogador** — campos privados mostram **Privado/cadeado** sem vazar números reais! Também dá para usar **Tampar específico** ou **Tampar tudo** localmente."
+    ],
+    detalhados: [
+      "**Privacidade da Conta e Inspeção no Ranking**\n" +
+      "• **Configurações → Privacidade:**\n" +
+      "  - **Tudo privado:** oculta todos os blocos de terceiros mantendo apenas o mínimo da linha do ranking.\n" +
+      "  - **9 controles individuais:** patente atual, histórico mensal, posição/pontos do ranking, saldo de LâminaCoins, totais, online, vitórias/derrotas por dificuldade de bot, total de amigos e métricas extras (sequência máx., dano, tempo e taxa).\n" +
+      "  - **Ocultar para amigos dos amigos:** impede que sua conta apareça na lista de amigos visível para terceiros através de um amigo em comum (aplicado no frontend e na RPC do Supabase).\n" +
+      "• **Modal \"Ver detalhes sobre este jogador\":** consulta o perfil público permitido (campos ocultos aparecem com cadeado e **nunca** vazam números no payload). Há também **Tampar específico** (esconde emote/detalhe de um jogador) e **Tampar tudo** (oculta todos localmente)."
+    ]
+  },
+  emotes_pos_luta: {
+    titulo: "Emotes Automáticos Pós-Luta",
+    resumos: [
+      "A aba **EMOTES** da **Loja** traz **3 emotes 100% cosméticos**: **Emote do Guerreiro**, **Emote do Mago** e **Emote do Robô / Cyber**. O emote equipado dispara **automaticamente** na tela de vitória (contra bots e online via PieSocket) com janela anti-skip!",
+      "Você pode comprar e equipar seu emote de provocação (**Guerreiro**, **Mago** ou **Robô/Cyber**) na Loja — ele é exibido automaticamente ao vencer, aparece nos detalhes do **Ranking** e pode ser ocultado com **Tampar específico** ou **Tampar tudo**."
+    ],
+    detalhados: [
+      "**Emotes de Provocação (Farpa) Pós-Luta**\n" +
+      "• **Catálogo inicial (100% cosmético):** **Emote do Guerreiro**, **Emote do Mago** e **Emote do Robô / Cyber** (sem impacto em dano, alcance, velocidade ou hitboxes e compatíveis com a trava `< 16`).\n" +
+      "• **Gatilho automático:** assim que o golpe final conclui, o vencedor executa automaticamente o emote equipado (tanto contra **bots** quanto no **online** via pacote `fim_emote` validado por whitelist e cooldown anti-spam no PieSocket).\n" +
+      "• **Anti-skip e Ranking:** há uma janela curta antes de liberar o botão **Pular**, e o emote equipado também aparece ao inspecionar jogadores no **Ranking** (com controles **Tampar específico** e **Tampar tudo**)."
+    ]
   }
 };
 
@@ -1045,7 +1092,7 @@ const INDEFINIDOS = {
   indef_regras: {
     titulo: "Regras Gerais e Limites de Tempo",
     respostas: [
-      "Cada personagem começa com **100 HP** (Espada: **8**, Escudo: **2** e bloqueio total equipado), há **Replays Locais**, **Golpes Finais (`-999`)**, **Revanche** e **5 jeitos de jogar Online** (Código 4 caracteres, Amigos, **Matchmaking Aleatório Global**, **Sala estilo Rádio por Número** e **Desafio Aberto no Ranking**). Apenas **tempo limite fixo por partida** não é imposto na arena!",
+      "Cada personagem começa com **100 HP** (Espada: **8** básico, **14** forte e **16** choque aéreo; Escudo: **0** de dano, apenas defensivo com bloqueio `100%` frontal e vulnerável por trás), há **Replays Locais**, **Golpes Finais (`-999`)**, **Revanche** e **5 jeitos de jogar Online** (Código 4 caracteres, Amigos, **Matchmaking Aleatório Global**, **Sala estilo Rádio por Número** e **Desafio Aberto no Ranking**). Apenas **tempo limite fixo por partida** não é imposto na arena!",
       "As partidas do **PVP Livre** não possuem cronômetro de derrota por tempo (vencem quando o HP zera com o **Golpe Final**), e o Online já conta com **Matchmaking Aleatório Global**, **Sala por Número (Rádio)**, **Desafio no Ranking**, **Código de 4 dígitos** e **Convite de Amigos**."
     ]
   },
