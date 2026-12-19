@@ -10,7 +10,9 @@
     "start": "node scripts/dev-server.mjs",
     "dev": "node --watch scripts/dev-server.mjs",
     "build": "node scripts/build-bundle.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "ia:avaliar": "node chat/tools/avaliar-e-treinar-rede.mjs",
+    "ia:treinar": "node chat/tools/avaliar-e-treinar-rede.mjs --exportar"
   },
   "dependencies": {
     "dotenv": "^18.0.10"

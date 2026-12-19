@@ -2,6 +2,8 @@
 
 // =========================================================================
 // 7. NORMALIZAÇÃO + CORRETOR FUZZY (DAMERAU-LEVENSHTEIN) + REDE NEURAL (TF-IDF + MLP)
+//    Com suporte a cache de pesos pré-treinados quantizados (Int16 + Base64)
+//    validado por hash determinístico do dataset e fallback automático.
 // =========================================================================
 const MAPA_ERROS = {
   oline: "online", onlaine: "online", onine: "online", onlne: "online", onlien: "online", onlini: "online",
@@ -83,20 +85,17 @@ function dist1(a, b) {
     let i = 0;
     while (i < la && a[i] === b[i]) i++;
     if (i === la) return 0;
-    // Verifica transposição adjacente (ex.: paetnte <-> patente, meote <-> emote)
     if (i + 1 < la && a[i] === b[i + 1] && a[i + 1] === b[i]) {
       for (let k = i + 2; k < la; k++) {
         if (a[k] !== b[k]) return 2;
       }
       return 1;
     }
-    // Verifica substituição única
     for (let k = i + 1; k < la; k++) {
       if (a[k] !== b[k]) return 2;
     }
     return 1;
   }
-  // Inserção / remoção única
   const menor = la < lb ? a : b;
   const maior = la < lb ? b : a;
   let i = 0, j = 0, edits = 0;
@@ -148,19 +147,153 @@ function extrairFeaturesTexto(texto) {
   return feats;
 }
 
+// =========================================================================
+// HASH DETERMINÍSTICO DO DATASET + CODIFICAÇÃO BASE64/INT16 PURA (JS)
+// Funciona em navegador, file://, PWA e node:vm sem depender de Buffer.
+// =========================================================================
+const BASE64_ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function calcularHashDataset(dataset) {
+  const itens = Array.isArray(dataset)
+    ? dataset
+        .map((g) => ({
+          intent: String(g && g.intent ? g.intent : ""),
+          textos: Array.isArray(g && g.textos ? g.textos : [])
+            ? g.textos.map((t) => normalizar(String(t || ""))).sort()
+            : []
+        }))
+        .sort((a, b) => (a.intent < b.intent ? -1 : a.intent > b.intent ? 1 : 0))
+    : [];
+
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  const serial = "v2|" + itens.map((g) => g.intent + ":" + g.textos.join("|")).join("||");
+  for (let i = 0; i < serial.length; i++) {
+    const ch = serial.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + (i & 255);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+
+function bytesParaBase64(bytes) {
+  let out = "";
+  const len = bytes.length;
+  for (let i = 0; i < len; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < len ? bytes[i + 1] : 0;
+    const b2 = i + 2 < len ? bytes[i + 2] : 0;
+    out += BASE64_ALFABETO[b0 >> 2];
+    out += BASE64_ALFABETO[((b0 & 3) << 4) | (b1 >> 4)];
+    out += i + 1 < len ? BASE64_ALFABETO[((b1 & 15) << 2) | (b2 >> 6)] : "=";
+    out += i + 2 < len ? BASE64_ALFABETO[b2 & 63] : "=";
+  }
+  return out;
+}
+
+function base64ParaBytes(b64) {
+  const mapa = new Int16Array(128).fill(-1);
+  for (let i = 0; i < BASE64_ALFABETO.length; i++) mapa[BASE64_ALFABETO.charCodeAt(i)] = i;
+  const limpo = String(b64 || "").replace(/[^A-Za-z0-9+/=]/g, "");
+  let pad = 0;
+  if (limpo.endsWith("==")) pad = 2;
+  else if (limpo.endsWith("=")) pad = 1;
+  const totalBytes = Math.floor((limpo.length * 3) / 4) - pad;
+  const bytes = new Uint8Array(Math.max(0, totalBytes));
+  let ptr = 0;
+  for (let i = 0; i < limpo.length; i += 4) {
+    const c0 = mapa[limpo.charCodeAt(i)];
+    const c1 = mapa[limpo.charCodeAt(i + 1)];
+    const c2 = i + 2 < limpo.length && limpo[i + 2] !== "=" ? mapa[limpo.charCodeAt(i + 2)] : 0;
+    const c3 = i + 3 < limpo.length && limpo[i + 3] !== "=" ? mapa[limpo.charCodeAt(i + 3)] : 0;
+    if (ptr < totalBytes) bytes[ptr++] = (c0 << 2) | (c1 >> 4);
+    if (ptr < totalBytes) bytes[ptr++] = ((c1 & 15) << 4) | (c2 >> 2);
+    if (ptr < totalBytes) bytes[ptr++] = ((c2 & 3) << 6) | c3;
+  }
+  return bytes;
+}
+
+function codificarFloat32Base64(arr) {
+  let maxAbs = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const v = Math.abs(arr[i]);
+    if (v > maxAbs) maxAbs = v;
+  }
+  const scale = maxAbs > 0 ? maxAbs / 32767 : 1;
+  const inv = scale > 0 ? 1 / scale : 0;
+  const q = new Int16Array(arr.length);
+  for (let i = 0; i < arr.length; i++) {
+    const val = Math.round(arr[i] * inv);
+    q[i] = val > 32767 ? 32767 : val < -32767 ? -32767 : val;
+  }
+  const bytes = new Uint8Array(q.buffer, q.byteOffset, q.byteLength);
+  return { scale: Number(scale.toExponential(6)), len: arr.length, b64: bytesParaBase64(bytes) };
+}
+
+function decodificarFloat32Base64(obj) {
+  if (!obj || typeof obj !== "object" || typeof obj.b64 !== "string") return null;
+  const scale = Number(obj.scale);
+  const len = Number(obj.len);
+  if (!Number.isFinite(scale) || !Number.isInteger(len) || len <= 0) return null;
+  const bytes = base64ParaBytes(obj.b64);
+  if (bytes.byteLength !== len * 2) return null;
+  const view = new Int16Array(bytes.buffer, bytes.byteOffset, len);
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) out[i] = view[i] * scale;
+  return out;
+}
+
+const STOPWORDS_OOD = new Set([
+  "como", "qual", "quais", "onde", "quando", "quem", "porque", "para", "pela", "pelo",
+  "essa", "esse", "esta", "este", "isso", "isto", "aqui", "fazer", "pode", "quero",
+  "favor", "muito", "mais", "menos", "sobre", "tudo", "todo", "toda", "todos", "todas",
+  "qualquer", "algo", "algum", "alguma", "voce", "minha", "meu", "seus", "suas", "nosso",
+  "tem", "tenho", "esta", "estao", "sao", "sera", "ainda", "tambem", "preciso", "precisa",
+  "frase", "coisa", "jeito", "forma", "tipo", "modo", "me", "te", "se", "nao", "sim",
+  "explica", "fala", "mostra", "diga", "passa", "indica", "manda", "ajuda", "funciona"
+]);
+
+function calcularFatorCoberturaLexical(texto, vocab) {
+  if (!vocab || typeof vocab.has !== "function") return 1;
+  const tokens = normalizar(texto).split(" ").filter((t) => t.length >= 4 && !STOPWORDS_OOD.has(t));
+  if (!tokens.length) return 1;
+  let conhecidos = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    if (vocab.has("w:" + tokens[i])) conhecidos++;
+  }
+  if (conhecidos === 0) return 0.25;
+  return 1;
+}
+
 class RedeNeuralSuporte {
-  constructor(dataset) {
-    this.intents = dataset.map((d) => d.intent);
-    this.vocab = new Map();
-    this.amostrasBrutas = [];
-    this.amostras = [];
+  constructor(dataset, opcoes) {
+    const opts = opcoes || {};
+    this.datasetHash = calcularHashDataset(dataset);
     this.usaIdf = true;
     this.epocasExecutadas = 0;
     this.acuraciaTreino = 0;
     this.perdaFinal = 0;
     this.tempoTreinoMs = 0;
+    this.fonteTreino = "treino_local";
+    this.hiddenSize = 72;
 
-    // 1. Constrói vocabulário e contagem documental (DF) para ponderação IDF
+    const pesosCandidato = opts.forcarTreino
+      ? null
+      : (opts.pesosPreTreinados !== undefined
+          ? opts.pesosPreTreinados
+          : (typeof globalThis !== "undefined" ? globalThis.PESOS_REDE_NEURAL_PRETREINADA : null));
+
+    if (pesosCandidato && this.tentarHidratarPesos(pesosCandidato, dataset)) {
+      return;
+    }
+
+    this.intents = dataset.map((d) => d.intent);
+    this.vocab = new Map();
+    this.amostrasBrutas = [];
+    this.amostras = [];
+
     const dfContagem = [];
     let totalDocs = 0;
     for (let c = 0; c < dataset.length; c++) {
@@ -188,16 +321,13 @@ class RedeNeuralSuporte {
     }
 
     this.numFeatures = this.vocab.size;
-    this.hiddenSize = 72;
     this.numClasses = this.intents.length;
 
-    // 2. Calcula IDF suavizado: termos raros/específicos ganham mais peso
     this.idf = new Float32Array(this.numFeatures);
     for (let i = 0; i < this.numFeatures; i++) {
       this.idf[i] = 1 + Math.log((totalDocs + 1) / (dfContagem[i] + 1));
     }
 
-    // 3. Pré-calcula vetores L2-normalizados ponderados por IDF
     for (let a = 0; a < this.amostrasBrutas.length; a++) {
       const { indices, classe } = this.amostrasBrutas[a];
       const pesos = new Float32Array(indices.length);
@@ -216,6 +346,92 @@ class RedeNeuralSuporte {
     const t0 = Date.now();
     this.treinar(56, 0.34);
     this.tempoTreinoMs = Date.now() - t0;
+    this.fonteTreino = "treino_local";
+  }
+
+  tentarHidratarPesos(pacote, _dataset) {
+    try {
+      if (!pacote || typeof pacote !== "object") return false;
+      if (pacote.versao !== 2 || pacote.datasetHash !== this.datasetHash) return false;
+      if (!Array.isArray(pacote.intents) || !Array.isArray(pacote.vocab) || !pacote.tensores) return false;
+      const hidden = Number(pacote.hiddenSize);
+      const numF = pacote.vocab.length;
+      const numC = pacote.intents.length;
+      if (!Number.isInteger(hidden) || hidden <= 0 || numF <= 0 || numC <= 0) return false;
+
+      const t0 = Date.now();
+      const idf = decodificarFloat32Base64(pacote.tensores.idf);
+      const W1 = decodificarFloat32Base64(pacote.tensores.W1);
+      const b1 = decodificarFloat32Base64(pacote.tensores.b1);
+      const W2 = decodificarFloat32Base64(pacote.tensores.W2);
+      const b2 = decodificarFloat32Base64(pacote.tensores.b2);
+
+      if (!idf || !W1 || !b1 || !W2 || !b2) return false;
+      if (idf.length !== numF || W1.length !== numF * hidden || b1.length !== hidden || W2.length !== hidden * numC || b2.length !== numC) {
+        return false;
+      }
+
+      const vocab = new Map();
+      for (let i = 0; i < numF; i++) vocab.set(String(pacote.vocab[i]), i);
+
+      this.intents = pacote.intents.slice();
+      this.vocab = vocab;
+      this.numFeatures = numF;
+      this.hiddenSize = hidden;
+      this.numClasses = numC;
+      this.idf = idf;
+      this.W1 = W1;
+      this.b1 = b1;
+      this.W2 = W2;
+      this.b2 = b2;
+      this.amostrasBrutas = [];
+      this.amostras = [];
+      this.epocasExecutadas = Number(pacote.diagnostico && pacote.diagnostico.epocasExecutadas) || 0;
+      this.acuraciaTreino = Number(pacote.diagnostico && pacote.diagnostico.acuraciaTreino) || 0;
+      this.perdaFinal = Number(pacote.diagnostico && pacote.diagnostico.perdaFinal) || 0;
+      this.totalAmostrasMeta = Number(pacote.diagnostico && pacote.diagnostico.amostras) || 0;
+      this.tempoTreinoMs = Date.now() - t0;
+      this.fonteTreino = "pretreinado_cache";
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  exportarPesos(metadadosExtras) {
+    const vocabLista = new Array(this.numFeatures);
+    this.vocab.forEach((idx, chave) => {
+      vocabLista[idx] = chave;
+    });
+    const diag = this.obterDiagnostico();
+    return {
+      versao: 2,
+      formato: "tfidf_mlp_int16_b64",
+      datasetHash: this.datasetHash,
+      geradoEm: new Date().toISOString(),
+      hiddenSize: this.hiddenSize,
+      intents: this.intents.slice(),
+      vocab: vocabLista,
+      diagnostico: {
+        intents: diag.intents,
+        numFeatures: diag.numFeatures,
+        hiddenSize: diag.hiddenSize,
+        amostras: diag.amostras,
+        epocasExecutadas: diag.epocasExecutadas,
+        acuraciaTreino: diag.acuraciaTreino,
+        perdaFinal: diag.perdaFinal,
+        tempoTreinoOriginalMs: diag.tempoTreinoMs,
+        usaIdf: true,
+        ...(metadadosExtras || {})
+      },
+      tensores: {
+        idf: codificarFloat32Base64(this.idf),
+        W1: codificarFloat32Base64(this.W1),
+        b1: codificarFloat32Base64(this.b1),
+        W2: codificarFloat32Base64(this.W2),
+        b2: codificarFloat32Base64(this.b2)
+      }
+    };
   }
 
   vetorizar(texto) {
@@ -365,7 +581,6 @@ class RedeNeuralSuporte {
       if (avaliados > 0) {
         ultimaAcc = acertosEp / avaliados;
         ultimaPerda = perdaEp / avaliados;
-        // Early stopping: encerra quando convergir com margem folgada
         if (epExecutadas >= 20 && epExecutadas % 4 === 0 && ultimaAcc >= 0.992 && ultimaPerda < 0.09) {
           break;
         }
@@ -381,8 +596,11 @@ class RedeNeuralSuporte {
     const vetor = this.vetorizar(texto);
     if (!vetor.indices.length) return { intent: null, confianca: 0, margem: 0, ranking: [] };
     const { probs } = this.forward(vetor);
+    const fatorOod = calcularFatorCoberturaLexical(texto, this.vocab);
     const ranking = [];
-    for (let c = 0; c < probs.length; c++) ranking.push({ intent: this.intents[c], confianca: probs[c] });
+    for (let c = 0; c < probs.length; c++) {
+      ranking.push({ intent: this.intents[c], confianca: probs[c] * fatorOod });
+    }
     ranking.sort((a, b) => b.confianca - a.confianca);
     const top1 = ranking[0].confianca;
     const top2 = ranking[1] ? ranking[1].confianca : 0;
@@ -399,12 +617,14 @@ class RedeNeuralSuporte {
       intents: this.numClasses,
       numFeatures: this.numFeatures,
       hiddenSize: this.hiddenSize,
-      amostras: this.amostras.length,
+      amostras: this.amostras.length || this.totalAmostrasMeta || 0,
       epocasExecutadas: this.epocasExecutadas,
       acuraciaTreino: Number(this.acuraciaTreino.toFixed(4)),
       perdaFinal: Number(this.perdaFinal.toFixed(4)),
       tempoTreinoMs: this.tempoTreinoMs,
-      usaIdf: this.usaIdf
+      usaIdf: this.usaIdf,
+      fonteTreino: this.fonteTreino,
+      datasetHash: this.datasetHash
     };
   }
 }

@@ -182,16 +182,22 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     desambigIntent = "bot_humano";
   } else if (/\b(patente|patentes|maestria|subnivel|subniveis|recruta|soldado|veterano|campeao|soberano|onde\s+estou|historico\s+mensal|historico\s+de\s+temporadas|reset\s+parcial)\b/.test(norm) && !/\b(privac|ocultar|privado|ranking\s+global\s+pontos)\b/.test(norm)) {
     desambigIntent = "maestria_patentes";
-  } else if (/\b(privacidade|tudo\s+privado|amigos\s+dos\s+amigos|tampar\s+tudo|tampar\s+(?:um\s+)?(?:jogador|especifico|emote)|ver\s+detalhes\s+(?:sobre|do\s+jogador|no\s+ranking)|ocultar\s+(?:meu\s+)?(?:perfil|saldo|patente|amigos|emote))\b/.test(norm)) {
+  } else if (/\b(privacidade|tudo\s+privado|conta\s+inteira\s+privada|amigos\s+dos\s+amigos|tampar\s+(?:tudo|todos|todas|um|alguem)|ver\s+detalhes\s+(?:sobre|de\s+alguem|do\s+jogador|no\s+ranking)|(?:ocultar|esconder)\s+(?:meu|minha|meus|minhas|o|a|os|as)?\s*(?:perfil|saldo|moedas|laminacoins|vitorias|derrotas|patente|amigos|emote|emotes|conta))\b/.test(norm)) {
     desambigIntent = "privacidade_inspecao";
-  } else if (/\b(emote|emotes|farpa|provocacao)\b/.test(norm) && !/\b(privac|tampar|ocultar|tudo\s+privado)\b/.test(norm)) {
+  } else if (/\b(emote|emotes|farpa|provocacao)\b/.test(norm) && !/\b(privac|tampar|ocultar|esconder|tudo\s+privado)\b/.test(norm)) {
     desambigIntent = "emotes_pos_luta";
-  } else if (/\b(golpe\s+final|golpes\s+finais|camera\s+dinamica|tremor\s+de\s+camera|camera\s+shake|freeze\s+frame|camera\s+lenta|slow\s*motion|-?999|combo\s+brutal|finalizador|arco\s+de\s+corte|rastro\s+de\s+movimento)\b/.test(norm) || (/\b(combo|combos)\b/.test(norm) && !/\b(loja|preco|precos|custa|itens|combinacao)\b/.test(norm))) {
+  } else if (/\b(golpe\s+final|golpes\s+finais|camera\s+dinamica|tremor\s+de\s+camera|camera\s+shake|freeze\s+frame|hitstop|travadinha\s+rapida|camera\s+lenta|slow\s*motion|-?999|combo\s+brutal|finalizador|arco\s+de\s+corte|rastro\s+de\s+movimento)\b/.test(norm) || (/\b(combo|combos)\b/.test(norm) && !/\b(loja|preco|precos|custa|itens|combinacao)\b/.test(norm))) {
     desambigIntent = "golpes_finais_vfx";
   } else if (/\b(revanche|confirmacao\s+dupla|menu\s+pos\s*partida|pos\s+partida)\b/.test(norm) && !/\b(10\s*s|10\s*segundos|3\s*s|pular)\b/.test(norm)) {
     desambigIntent = "revanche_pos_partida";
-  } else if (/\b(replay|replays|gravacao\s+(?:de\s+partidas\s+)?loca[il]s?|gravar\s+partidas?|enviar\s+replay|tutorial\s+do\s+suporte)\b/.test(norm)) {
+  } else if (/\b(replay|replays|gravacao\s+(?:de\s+partidas\s+)?loca[il]s?|gravar\s+partidas?|envi(?:o|ar)\s+(?:de\s+)?replay|tutorial\s+do\s+suporte)\b/.test(norm)) {
     desambigIntent = "replays_locais";
+  } else if (/\b(deslig[ao]r?|abaixar?|mutar?|silenciar?)\s+(?:o\s+|a\s+|os\s+)?(?:som|musica|audio|efeitos\s+sonoros)\b/.test(norm)) {
+    desambigIntent = "config_audio";
+  } else if (/\b(quais|que|todos\s+os)\s+climas?\b/.test(norm)) {
+    desambigIntent = "config_clima";
+  } else if (/\b(otimiz(?:o|a|ar|e)?|rodar\s+(?:mais\s+)?liso|fps\s+baixo|travando\s+como|jogo\s+(?:esta|ta)\s+travando)\b/.test(norm)) {
+    desambigIntent = "otimizacao_desempenho";
   } else if (/\b(todos\s+os\s+jeitos\s+de\s+jogar\s+online|formas\s+de\s+jogar\s+online|modos\s+online|matchmaking|aleatorio\s+online|sala\s+por\s+numero|estilo\s+radio|frequencia|desafio\s+aberto)\b/.test(norm)) {
     desambigIntent = "modos_online_novos";
   } else if (/\b(economia)\b/.test(norm) && /\b(jogo|pvp|desse|funciona|como)\b/.test(norm)) {
@@ -208,7 +214,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
     !/\b(preco|precos|custa|custam|valor|moeda|moedas|loja|comprar|alugar|aluguel|lamina\s*coin|online|ranking|replay|replays)\b/.test(norm) &&
     (
       /(?:como|pra\s+que\s+serve|o\s+que\s+faz|onde|qual)\b.*\b(ataca|atacar|bater|golpear|golpe\s+forte|ataque\s+forte|bloquei[ao]|bloquear|defende|defender|defesa|parry|aparar|dash|esquiva|esquivar|pula|pular|saltar|anda|andar|mover|troca(?:r)?\s+(?:de\s+)?(?:arma|espada|escudo)|pausa|pausar|usar\s+(?:o\s+)?(?:escudo|espada)|funciona\s+(?:a\s+espada|o\s+escudo|o\s+bloqueio|o\s+parry|o\s+dash|o\s+ataque|a\s+vida|o\s+hp|o\s+combate|a\s+luta))\b/.test(norm) ||
-      /\b(?:quais\s+(?:sao\s+)?(?:os|as)\s+(?:teclas|botoes|comandos|controles)|quanto(?:s)?\s+(?:de\s+)?(?:vida|hp|dano)|o\s+que\s+(?:o\s+)?(?:escudo|espada|dash|parry)\s+faz)\b/.test(norm)
+      /\b(?:escudo\s+bloqueia|ataque(?:s)?\s+(?:nas|por)\s+(?:costas|tras)|bater\s+nas\s+(?:minhas\s+)?costas|quais\s+(?:sao\s+)?(?:os|as)\s+(?:teclas|botoes|comandos|controles)|quanto(?:s)?\s+(?:de\s+)?(?:vida|hp|dano)|o\s+que\s+(?:o\s+)?(?:escudo|espada|dash|parry)\s+faz)\b/.test(norm)
     )
   ) {
     desambigIntent = "combate_controles";

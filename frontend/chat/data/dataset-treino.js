@@ -66,7 +66,8 @@ const DATASET_TREINO = [
       "o jogo precisa de login para jogar", "precisa de login para jogar", "precisa fazer login",
       "precisa de conta para jogar", "precisa criar conta para jogar", "e obrigatorio fazer cadastro",
       "da pra jogar sem login", "da pra jogar sem conta", "so precisa de nome para jogar",
-      "posso entrar como convidado sem email", "consigo jogar sem cadastrar"
+      "posso entrar como convidado sem email", "consigo jogar sem cadastrar",
+      "preciso criar conta para enfrentar o robo offline", "da pra lutar com bot sem login"
     ]
   },
   {
@@ -218,7 +219,9 @@ const DATASET_TREINO = [
       "quais sao os controles do jogo", "como jogar e atacar", "quanto de dano a espada causa",
       "o que o escudo faz", "com escudo equipado eu levo dano", "qual tecla troca de arma",
       "como pular andar e pausar no jogo", "dano da espada e do escudo", "tecla q tecla j espaco esc",
-      "quais botoes eu aperto para defender e bater"
+      "quais botoes eu aperto para defender e bater",
+      "escudo bloqueia ataque nas costas ou so pela frente", "escudo da dano ou e so defensivo",
+      "como dar ataque forte e dash na arena"
     ]
   },
   {
@@ -415,7 +418,8 @@ const DATASET_TREINO = [
       "como que faz pra botar um clima especifico", "como botar um clima especifico",
       "como colocar um clima especifico", "como mudar o clima do jogo",
       "como trocar o clima na arena", "onde escolho o clima nevoa da manha",
-      "como ativar chuva e tempestade ou nevoa", "onde muda o clima"
+      "como ativar chuva e tempestade ou nevoa", "onde muda o clima",
+      "quais climas existem na arena", "lista de climas do jogo"
     ]
   },
   {
@@ -438,7 +442,8 @@ const DATASET_TREINO = [
     textos: [
       "meu jogo esta travando e lagando como melhorar fps", "como deixar o pvp livre mais leve no celular fraco",
       "quais opcoes graficas pesam mais e devo desligar", "como tirar lag sem estragar o jogo",
-      "melhor configuracao para celular antigo e pc fraco"
+      "melhor configuracao para celular antigo e pc fraco",
+      "como otimizar para rodar liso sem lag", "jogo travando muito o que desligar"
     ]
   },
   {
@@ -453,7 +458,8 @@ const DATASET_TREINO = [
     textos: [
       "configuracoes de audio e volume", "como ajustar volume geral efeitos e som ambiente",
       "da pra ajustar o volume gradualmente", "como colocar o jogo no mudo",
-      "como testar som tocar nas configuracoes"
+      "como testar som tocar nas configuracoes",
+      "onde desligo som musica e efeitos sonoros", "como mutar musica e audio"
     ]
   },
   {
@@ -623,7 +629,10 @@ const DATASET_TREINO = [
       "reset parcial de temporada tira quantos subniveis",
       "para que serve o botao regua e piramide nas patentes",
       "onde vejo onde estou na patente",
-      "tem regra anti farm nas patentes"
+      "tem regra anti farm nas patentes",
+      "ficar parado da ponto de patente ou zero",
+      "sobra de pontos transborda para o proximo subnivel",
+      "patente individual soma ou tira pontos do ranking"
     ]
   },
   {
@@ -637,7 +646,9 @@ const DATASET_TREINO = [
       "como esconder meu saldo de laminacoins no ranking",
       "o que faz o botao tampar tudo no ranking",
       "como tampar um jogador especifico no ranking",
-      "meus dados privados aparecem para terceiros"
+      "meus dados privados aparecem para terceiros",
+      "como esconder minhas moedas e vitorias dos outros",
+      "tampar todos os emotes no ranking de uma vez"
     ]
   },
   {
@@ -650,7 +661,9 @@ const DATASET_TREINO = [
       "o emote de farpa aparece no online",
       "emotes dao mais dano ou sao cosmeticos",
       "por que nao consigo pular a tela final durante o emote",
-      "como ver o emote do jogador no ranking"
+      "como ver o emote do jogador no ranking",
+      "a farpa do vencedor roda sozinha ao acabar a luta",
+      "botao pular fica bloqueado por causa do emote"
     ]
   },
   {
