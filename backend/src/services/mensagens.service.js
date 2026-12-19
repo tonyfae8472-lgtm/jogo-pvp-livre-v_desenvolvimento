@@ -6,6 +6,7 @@
 import { ErroApi, mapearErroSupabase } from '../lib/erros.js';
 import { obterClienteSupabase } from '../lib/supabase.js';
 import { exigirUuid, validarTextoChat } from '../lib/validacao.js';
+import { ingerirMensagemComunitaria } from './suporte-comunitario.service.js';
 
 /**
  * Lista o histórico de conversa entre dois jogadores em ordem cronológica.
@@ -70,5 +71,9 @@ export async function enviarMensagem({ de, para, tipo = 'texto', conteudo }, tok
     .single();
 
   if (error) throw mapearErroSupabase(error, 'Erro ao enviar mensagem.');
+  if (tipo === 'texto' && conteudoFinal) {
+    // Ingestão 100% anônima e não-bloqueante: envia exclusivamente o texto puro, sem autor/conta
+    ingerirMensagemComunitaria({ texto: conteudoFinal }).catch(() => {});
+  }
   return data;
 }

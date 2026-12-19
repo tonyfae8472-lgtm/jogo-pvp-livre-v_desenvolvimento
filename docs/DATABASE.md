@@ -1,5 +1,7 @@
 # DATABASE — PvP Livre
 
+> Navegação: [Índice Docs](README.md) · [Regras Invioláveis](REGRAS.md) · [Combate/Rig/VFX/Sangue](COMBAT_VFX_RIG.md) · [Arquitetura](ARCHITECTURE.md) · [PRD](PRD.md) · [Design](DESIGN.md) · [API](API.md)
+
 ## 1. Visão Geral
 O projeto utiliza **100% Supabase PostgreSQL** (zero persistência local em JSON no servidor), acessado no backend via **Prisma ORM** (`backend/prisma/`) e **@supabase/supabase-js** (`backend/src/lib/supabase.js`). A configuração de conexão fica em `backend/.env` (`DATABASE_URL` via transaction pooler na porta `6543` com `pgbouncer=true` e `DIRECT_URL` via session pooler na porta `5432`).
 
@@ -13,11 +15,15 @@ backend/
 │   ├── ia-permissoes-supabase.sql                    # Permissões granulares e logs da IA na UI
 │   ├── missoes-dinamicas-supabase.sql                # RPC resgatar_missao_dinamica e logs
 │   ├── progressao-economia-supabase.sql              # Tabela progressao_economia e RLS
-│   └── online-modos-replays-supabase.sql             # Matchmaking, desafios no ranking e replays de tutorial
+│   ├── online-modos-replays-supabase.sql             # Matchmaking, desafios no ranking e replays de tutorial
+│   ├── suporte-comunitario-supabase.sql              # Base secundária comunitária anônima e RLS
+│   ├── maestria-patentes-supabase.sql                # Patentes de Maestria Individual (isolado do ranking)
+│   ├── temporadas-privacidade-supabase.sql           # Histórico mensal, privacidade, stats e RPCs seguras
+│   └── emote-ranking-supabase.sql                    # RPC obter_detalhes_jogador_publico com emote_equipado
 └── prisma/
-    ├── schema.prisma                                 # 24 modelos Prisma ORM mapeados para o Supabase
+    ├── schema.prisma                                 # 29 modelos Prisma ORM mapeados para o Supabase
     ├── seed.js                                       # Seed idempotente (recompensas, catálogo e usuário inicial)
-    └── migrations/                                   # 20 migrations SQL aplicadas no Supabase
+    └── migrations/                                   # 24 migrations SQL aplicadas no Supabase
         ├── migration_lock.toml
         ├── 20261215000001_init/
         ├── 20261215000002_add_catalogo_e_usuarios/
@@ -38,7 +44,11 @@ backend/
         ├── 20261217000017_online_modos_e_replays/
         ├── 20261218000018_reliquias_e_controles/
         ├── 20261218000019_suporte_basico_limites_100_1000/
-        └── 20261218000020_suporte_basico_limites_1000_10000/
+        ├── 20261218000020_suporte_basico_limites_1000_10000/
+        ├── 20261218000021_suporte_conhecimento_comunitario/
+        ├── 20261218000022_maestria_patentes/
+        ├── 20261218000023_temporadas_privacidade_inspecao/
+        └── 20261218000024_emote_detalhes_ranking/
 ```
 
 ---
@@ -71,12 +81,17 @@ backend/
 | `desafios_ranking` | `DesafioRanking` | Desafios abertos publicados no Ranking Global com código de sala e expiração. |
 | `replays_tutorial_suporte` | `ReplayTutorialSuporte` | Replays enviados voluntariamente (com `consentimento_confirmado = true`) para estudo/tutorial. |
 | `jogador_reliquias_controles` | `JogadorReliquiasControles` | Persistência em nuvem dos `relic_slots` (`1..5`), `reliquias_compradas`, `reliquias_equipadas` e `controles` primário/secundário. |
+| `suporte_conhecimento_comunitario` | `SuporteConhecimentoComunitario` | Base secundária comunitária **100% anônima** (`id`, `texto_refinado`, `topico`, `hash_conteudo`, `confirmacoes`, `status`, `created_at`, `updated_at`), sem qualquer campo de autor/conta/IP. RLS libera `SELECT` público somente com `status = 'aprovado'`; escrita restrita ao `service_role`/backend. |
+| `maestria_patentes` | `MaestriaPatente` | **Patentes de Maestria Individual** (`user_id` PK FK → `perfis.id` cascade, `patente_atual`, `subnivel_atual`, `pontos_patente`, `temporada_atual`, `pico_patente_temporada`, `pico_subnivel_temporada`, `pontos_temporada_atual`, `historico_desbloqueios`, `criado_em`, `atualizado_em`). Totalmente isolada de `perfis.pontuacao` e do Ranking Global. RLS libera `SELECT`/`INSERT`/`UPDATE` apenas ao dono (`auth.uid() = user_id`) e acesso total ao `service_role`. |
+| `maestria_patentes_historico_mensal` | `MaestriaPatenteHistoricoMensal` | Histórico mensal (`YYYY-MM`) das temporadas de maestria (patente alcançada, pico, pontos obtidos e reset parcial `-5` subníveis sem apagar histórico). RLS apenas dono/`service_role`. |
+| `privacidade_perfil` | `PrivacidadePerfil` | Preferências de privacidade da conta (`tudo_privado`, 9 controles individuais e `ocultar_amigos_dos_amigos`). RLS apenas dono/`service_role`. |
+| `estatisticas_arena_jogador` | `EstatisticaArenaJogador` | Métricas acumuladas de arena (totais, online, bots detalhado por dificuldade, sequência máx., dano total e tempo total em duelo). RLS apenas dono/`service_role`. |
 
 ---
 
 ## 3. Catálogo Oficial (`catalogo_itens`, populado via Seed)
 
-> **Importante — Combate Real no Jogo:** no motor de combate do **PvP Livre** (`frontend/scripts/script.js` + `espada.js` + `escudo.js`), **todas as espadas e escudos da loja são apenas skins cosméticas**. Todos os lutadores iniciam com **100 pontos de vida** e causam o mesmo dano base (`8` básico, `14` forte, `16` choque aéreo; `2`/`5` no escudo, com `100%` de bloqueio). **A única mecânica futura que poderá conceder mais dano ou mais vida a um jogador serão as próximas Relíquias Especiais** (a serem adicionadas posteriormente). Os valores numéricos de `catalogo_itens` abaixo existem como contrato de referência da API REST e do seed no PostgreSQL.
+> **Importante — Combate Real no Jogo:** no motor de combate do **PvP Livre** (`frontend/scripts/script.js` + `espada.js` + `escudo.js`), **todas as espadas e escudos da loja são apenas skins cosméticas**. Todos os lutadores iniciam com **100 pontos de vida** e causam o mesmo dano base com espada (`8` básico, `14` forte, `16` choque aéreo). O escudo é **exclusivamente defensivo** (`0` de dano, não ataca) e bloqueia `100%` apenas ataques frontais (ataques pelas costas atravessam a guarda). **A única mecânica futura que poderá conceder mais dano ou mais vida a um jogador serão as próximas Relíquias Especiais** (a serem adicionadas posteriormente). Os valores numéricos de `catalogo_itens` abaixo existem como contrato de referência da API REST e do seed no PostgreSQL.
 
 ### 3.1. Armas (`categoria = 'armas'`)
 | ID | Nome | Dano (Catálogo API) | Alcance | Preço | Raridade | Inicial |
@@ -89,9 +104,9 @@ backend/
 ### 3.2. Escudos (`categoria = 'escudos'`)
 | ID | Nome | Dano ao Atacar (API) | Redução de Dano | Preço | Raridade | Inicial |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: |
-| `escudo_madeira` | Escudo de Carvalho | `2` | `100%` (`1.0`) | `0` | `comum` | Sim |
-| `escudo_aco` | Escudo de Aço Reforçado | `3` | `100%` (`1.0`) | `120` | `raro` | Não |
-| `egide_cibernetica` | Égide Cibernética | `4` | `100%` (`1.0`) | `280` | `epico` | Não |
+| `escudo_madeira` | Escudo de Carvalho | `0` | `100%` frontal (`1.0`) | `0` | `comum` | Sim |
+| `escudo_aco` | Escudo de Aço Reforçado | `0` | `100%` frontal (`1.0`) | `120` | `raro` | Não |
+| `egide_cibernetica` | Égide Cibernética | `0` | `100%` frontal (`1.0`) | `280` | `epico` | Não |
 
 ---
 
@@ -111,6 +126,8 @@ backend/
 - `pvp_livre_progressao_v1` (`frontend/scripts/progressao-economia.js`): progressão da escada de bots, aluguéis 24h (`expiresAt` UTC), `botsDerrotados`, `tutorialCompleto`, `missoesDesbloqueadas` e `suporteCompletoDesbloqueado`.
 - `pvp_livre_reliquias_v1` (`frontend/scripts/reliquias.js`): `slotsDesbloqueados`, relíquias compradas e equipadas por slot (`1..5`).
 - `pvp_livre_missoes_v1` (`frontend/scripts/missoes.js`): progresso dos desafios fixos e sincronização de `perfis.missoes`.
+- `pvp_livre_maestria_patentes_v1` (`frontend/scripts/patentes.js`): fallback offline do progresso individual de patentes (`patente_atual`, `subnivel_atual`, `pontos_patente`, temporada ativa e `historico_mensal`), 100% isolado do Ranking Global.
+- `pvp_livre_privacidade_v1` / `pvp_livre_estatisticas_arena_v1` (`frontend/scripts/privacidade.js`): preferências de privacidade da conta e estatísticas acumuladas de arena com fallback offline seguro.
 - `pvp_livre_missoes_dinamicas_v1` (`frontend/scripts/missoes-dinamicas.js`): missões dinâmicas ativas (3 diárias + 2 recicláveis), `streakAtual`, `melhorStreak`, `proximoResetDiario` e `cooldownOnlineAte`.
 - `pvp_livre_bot_perfil_v1_<uid>` (`frontend/scripts/bot-humano.js`): perfil de adaptação local do Bot Humano.
 - `pvp_device_id` (`frontend/scripts/supabase-client.js`): identificador aleatório do dispositivo para verificação de punições e cotas.

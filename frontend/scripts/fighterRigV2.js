@@ -195,11 +195,11 @@
             comboSlashIdx: 0,
             comboAtual: 0,
             ataqueTick: 0,
-            ataqueDuracao: 20,
+            ataqueDuracao: 17,
             ataqueModo: 'ground', // 'ground' | 'air'
             spinAtivo: false,
             spinTick: 0,
-            spinDuracao: 13, // ~220 ms a 60 Hz
+            spinDuracao: 20, // ~333 ms a 60 Hz (faixa 310–350 ms)
             getupAtivo: false,
             getupTick: 0,
             finisherPapel: null, // 'atacante' | 'alvo' | null
@@ -331,7 +331,7 @@
         const fase = e.fase || 0;
         const tempo = info.tempo || 0;
         const progAtk = clamp(st.ataqueTick / Math.max(1, st.ataqueDuracao), 0, 1);
-        const sqLand = st.landingTicks > 0 ? Math.sin((st.landingTicks / 4) * Math.PI) * 5 : 0;
+        const sqLand = st.landingTicks > 0 ? Math.sin((st.landingTicks / 5) * Math.PI) * 5.5 : 0;
 
         switch (st.estado) {
             case ESTADOS.IDLE: {
@@ -400,7 +400,7 @@
             }
 
             case ESTADOS.AIR_SPIN_SLASH: {
-                // Giro 360° no ar em ~220 ms (13 ticks): joelhos totalmente recolhidos contra o peito
+                // Giro 360° no ar em ~333 ms (20 ticks): joelhos totalmente recolhidos contra o peito
                 const pGiro = clamp(st.spinTick / Math.max(1, st.spinDuracao), 0, 1);
                 res.pelvisY = 0;
                 res.torsoDeg = 24;
@@ -428,21 +428,21 @@
                 res.backShinDeg = 15;
                 res.offhandDeg = -48;
 
-                if (progAtk < 0.24) {
-                    // Antecipação curta
-                    const f = progAtk / 0.24;
+                if (progAtk < 0.20) {
+                    // Antecipação curta (~55 ms) puxando a espada
+                    const f = progAtk / 0.20;
                     res.torsoDeg = lerp(10, ascendente ? 24 : 14, f);
                     res.armDeg = lerp(-10, ascendente ? 48 : -58, f);
                     res.swordDeg = lerp(5, ascendente ? 72 : -82, f);
-                } else if (progAtk < 0.62) {
-                    // Golpe ativo com espada totalmente estendida na horizontal (ou ascendente no 2º combo)
-                    const f = easeOutCubic((progAtk - 0.24) / 0.38);
+                } else if (progAtk < 0.54) {
+                    // Golpe rápido (~95 ms) com espada estendida na horizontal
+                    const f = easeOutCubic((progAtk - 0.20) / 0.34);
                     res.torsoDeg = lerp(ascendente ? 24 : 14, 32, f);
                     res.armDeg = lerp(ascendente ? 48 : -58, ascendente ? -16 : 0, f);
                     res.swordDeg = lerp(ascendente ? 72 : -82, ascendente ? -12 : 0, f);
                 } else {
-                    // Recuperação curta para a guarda
-                    const f = (progAtk - 0.62) / 0.38;
+                    // Follow-through / acomodação (~120 ms)
+                    const f = (progAtk - 0.54) / 0.46;
                     res.torsoDeg = lerp(32, 16, f);
                     res.armDeg = lerp(ascendente ? -16 : 0, ascendente ? -34 : 12, f);
                     res.swordDeg = lerp(ascendente ? -12 : 0, ascendente ? -38 : 14, f);
@@ -451,18 +451,18 @@
             }
 
             case ESTADOS.BLOCK: {
-                // Bloqueio firme: tronco recuado -12°, pernas bem plantadas, espada vertical à frente do peito
+                // Guarda de corpo inteiro: tronco firme, escudo vertical cobrindo todo o corpo à frente
                 const recuoParry = st.parryFlashTicks > 0 ? -6 : 0;
-                res.pelvisY = 4 + sqLand;
-                res.torsoDeg = -12 + recuoParry;
-                res.headDeg = 6;
-                res.frontThighDeg = -26;
-                res.frontShinDeg = 32;
-                res.backThighDeg = 26;
+                res.pelvisY = 6 + sqLand;
+                res.torsoDeg = 4 + recuoParry;
+                res.headDeg = -2;
+                res.frontThighDeg = -28;
+                res.frontShinDeg = 34;
+                res.backThighDeg = 28;
                 res.backShinDeg = 20;
-                res.armDeg = -50;
-                res.swordDeg = -85;
-                res.offhandDeg = 18;
+                res.armDeg = 8;
+                res.swordDeg = 0;
+                res.offhandDeg = -22;
                 break;
             }
 
@@ -512,8 +512,8 @@
             }
 
             case ESTADOS.FINISHER_APEX: {
-                // Fase 1 — Ápice (160 ms): arqueado para trás, joelhos dobrados, espada bem acima/atrás da cabeça
-                const w = easeInOutQuad(st.finisherProgresso || clamp(st.tempoEstado / 10, 0, 1));
+                // Fase 1 — Ápice (~233 ms / 14 ticks): arqueado para trás, joelhos dobrados, espada acima/atrás
+                const w = easeInOutQuad(st.finisherProgresso || clamp(st.tempoEstado / 14, 0, 1));
                 res.pelvisY = -2;
                 res.torsoDeg = lerp(-10, -30, w);
                 res.headDeg = -12;
@@ -528,8 +528,8 @@
             }
 
             case ESTADOS.FINISHER_SLASH: {
-                // Fase 2 — Corte Descendente (100 ms): rotação brusca para frente
-                const f = easeOutCubic(st.finisherProgresso || clamp(st.tempoEstado / 6, 0, 1));
+                // Fase 2 — Corte Descendente (~133 ms / 8 ticks): rotação brusca para frente
+                const f = easeOutCubic(st.finisherProgresso || clamp(st.tempoEstado / 8, 0, 1));
                 res.pelvisY = lerp(-2, 8, f);
                 res.torsoDeg = lerp(-30, 35, f);
                 res.headDeg = lerp(-12, 10, f);
@@ -733,6 +733,9 @@
             definirEstado(st, entidade.noChao ? ESTADOS.HITSTUN_GROUND : ESTADOS.HITSTUN_AIR);
         } else if ((entidade.dashTicks || 0) > 0) {
             definirEstado(st, ESTADOS.DASH);
+        } else if (entidade.slotAtivo === 2) {
+            st.spinAtivo = false;
+            definirEstado(st, ESTADOS.BLOCK);
         } else if (st.spinAtivo || (atacandoAgora && !entidade.noChao)) {
             if (!st.spinAtivo) {
                 st.spinAtivo = true;
@@ -741,8 +744,6 @@
             definirEstado(st, ESTADOS.AIR_SPIN_SLASH);
         } else if (atacandoAgora) {
             definirEstado(st, ESTADOS.GROUND_SLASH);
-        } else if (entidade.slotAtivo === 2) {
-            definirEstado(st, ESTADOS.BLOCK);
         } else if (!entidade.noChao) {
             definirEstado(st, ESTADOS.JUMP);
         } else if (vel > 1.4) {
@@ -751,7 +752,7 @@
             definirEstado(st, ESTADOS.IDLE);
         }
 
-        // Controle do giro 360° aéreo em 13 ticks (~220 ms)
+        // Controle do giro 360° aéreo em ~333 ms (20 ticks)
         if (st.spinAtivo) {
             st.spinTick++;
             if (st.spinTick > st.spinDuracao || entidade.noChao) {
@@ -765,14 +766,14 @@
             st.ataqueTick = entidade.ataqueEstado.tick;
             st.ataqueDuracao = entidade.ataqueEstado.duracao;
         } else if (entidade.animAtaque > 0) {
-            const dur = Math.max(1, Number(info.animAtaqueDur || 20));
+            const dur = Math.max(1, Number(info.animAtaqueDur || 17));
             st.ataqueDuracao = dur;
             st.ataqueTick = clamp(dur - entidade.animAtaque, 0, dur);
         } else {
             st.ataqueTick = 0;
         }
 
-        // 2. Interpolação lerp das juntas a 60 Hz
+        // 2. Interpolação lerp das juntas a 60 Hz com ritmo ~0.75x para máxima legibilidade
         const p = st.pose;
         const alvo = resolverPoseAlvo(entidade, st, { tempo, vyReal });
         const rapido = (
@@ -782,8 +783,8 @@
             st.estado === ESTADOS.FINISHER_APEX ||
             st.estado === ESTADOS.FINISHER_SLASH
         );
-        const fCorpo = rapido ? 0.42 : (ESTADOS_GETUP.has(st.estado) ? 0.22 : 0.28);
-        const fBraco = rapido ? 0.56 : 0.32;
+        const fCorpo = rapido ? 0.31 : (ESTADOS_GETUP.has(st.estado) ? 0.17 : 0.21);
+        const fBraco = rapido ? 0.42 : 0.24;
 
         p.pelvisY = lerp(p.pelvisY, alvo.pelvisY, fCorpo);
         p.torsoDeg = lerp(p.torsoDeg, alvo.torsoDeg, fCorpo);
@@ -1305,12 +1306,15 @@
         c.rotate(torsoRad);
         if (!modoFantasma && !pose.espadaDropada) {
             c.save();
-            c.translate(-h * 0.1, -h * 0.14);
-            c.rotate(usaEscudo ? -2.35 : 2.5);
             c.globalAlpha = 0.85;
             if (usaEscudo && typeof opcoes.desenharEspada === 'function') {
-                opcoes.desenharEspada(c, e, S, (h / 130) * 0.9, false);
+                // Espada embainhada sobre o ombro, apontando para cima-trás sem atravessar o chão
+                c.translate(-h * 0.06, -h * 0.14);
+                c.rotate(-0.52);
+                opcoes.desenharEspada(c, e, S, (h / 130) * 0.78, false);
             } else if (!usaEscudo && typeof opcoes.desenharEscudo === 'function') {
+                c.translate(-h * 0.1, -h * 0.14);
+                c.rotate(2.5);
                 c.scale(0.72, 0.72);
                 opcoes.desenharEscudo(c, e, S, (h / 130) * 0.85);
             }
@@ -1373,38 +1377,45 @@
             c.fill();
         }
 
-        // Rastro limpo acoplado ao movimento da lâmina (5-6 quadros)
+        // Rastro limpo acoplado ao movimento da lâmina (5-6 quadros, usado no fallback/preview)
         const swordCanvasRad = ((pose.swordDeg || 0) + 90) * DEG_TO_RAD;
         if (!modoFantasma && !opcoes.poseOverride && opcoes.rastroAtivo !== false && Array.isArray(e.trail) && e.trail.length > 1 && !pose.espadaDropada) {
             const ehP2 = !!e.ehOponente;
             c.save();
             c.globalCompositeOperation = 'lighter';
             for (let i = 1; i < e.trail.length; i++) {
-                const a = i / e.trail.length;
+                const a0 = (i - 1) / Math.max(1, e.trail.length - 1);
+                const a1 = i / Math.max(1, e.trail.length - 1);
                 const p0 = e.trail[i - 1];
                 const p1 = e.trail[i];
+                const b0x = lerp(p0.tx, p0.bx, a0);
+                const b0y = lerp(p0.ty, p0.by, a0);
+                const b1x = lerp(p1.tx, p1.bx, a1);
+                const b1y = lerp(p1.ty, p1.by, a1);
                 c.beginPath();
-                c.moveTo(p0.bx, p0.by);
+                c.moveTo(b0x, b0y);
                 c.lineTo(p0.tx, p0.ty);
                 c.lineTo(p1.tx, p1.ty);
-                c.lineTo(p1.bx, p1.by);
+                c.lineTo(b1x, b1y);
                 c.closePath();
                 c.fillStyle = ehP2
-                    ? ('rgba(255,62,40,' + (a * 0.56).toFixed(3) + ')')
-                    : ('rgba(0,229,255,' + (a * 0.56).toFixed(3) + ')');
+                    ? ('rgba(255,23,68,' + (a1 * 0.56).toFixed(3) + ')')
+                    : ('rgba(0,212,255,' + (a1 * 0.56).toFixed(3) + ')');
                 c.fill();
 
-                const m0x = lerp(p0.bx, p0.tx, 0.55);
-                const m0y = lerp(p0.by, p0.ty, 0.55);
-                const m1x = lerp(p1.bx, p1.tx, 0.55);
-                const m1y = lerp(p1.by, p1.ty, 0.55);
+                const m0x = lerp(b0x, p0.tx, 0.55);
+                const m0y = lerp(b0y, p0.ty, 0.55);
+                const m1x = lerp(b1x, p1.tx, 0.55);
+                const m1y = lerp(b1y, p1.ty, 0.55);
                 c.beginPath();
                 c.moveTo(m0x, m0y);
                 c.lineTo(p0.tx, p0.ty);
                 c.lineTo(p1.tx, p1.ty);
                 c.lineTo(m1x, m1y);
                 c.closePath();
-                c.fillStyle = 'rgba(255,255,255,' + (a * 0.72).toFixed(3) + ')';
+                c.fillStyle = ehP2
+                    ? ('rgba(255,138,128,' + (a1 * 0.76).toFixed(3) + ')')
+                    : ('rgba(224,247,255,' + (a1 * 0.76).toFixed(3) + ')');
                 c.fill();
             }
             c.restore();
@@ -1413,11 +1424,16 @@
         // Espada ou Escudo na mão
         if (!modoFantasma && !pose.espadaDropada) {
             c.save();
-            c.translate(maoX, maoY);
             if (usaEscudo && typeof opcoes.desenharEscudo === 'function') {
-                c.rotate(0.18);
+                // Escudo vertical à frente cobrindo todo o corpo (visor até pernas, nunca levantado acima da cabeça)
+                const escudoX = Math.max(maoX + h * 0.03, h * 0.23);
+                const escudoY = pelvisY - h * 0.03;
+                c.translate(escudoX, escudoY);
+                c.rotate(0.03);
+                c.scale(1.06, 1.48);
                 opcoes.desenharEscudo(c, e, S, h / 130);
             } else if (typeof opcoes.desenharEspada === 'function') {
+                c.translate(maoX, maoY);
                 c.rotate(swordCanvasRad);
                 opcoes.desenharEspada(c, e, S, h / 130, true);
             }
@@ -1471,6 +1487,68 @@
     }
 
     /**
+     * Calcula a base (bx, by) e a ponta (tx, ty) da lâmina em coordenadas do mundo
+     * para alimentar a Faixa Contínua da Espada (Blade Ribbon) em PvpVfxArena.
+     */
+    function obterPontosLaminaMundo(e) {
+        if (!e || !e.rigState) return null;
+        const pose = e.rigState.pose;
+        if (!pose || pose.espadaDropada || e.slotAtivo === 2) return null;
+        const h = e.height || 130;
+        const w = e.width || 85;
+        const dir = e.direcao < 0 ? -1 : 1;
+        const squash = Number(e.squash || 1) || 1;
+        const pelvisY = -h * 0.46 + pose.pelvisY;
+        const torsoRad = pose.torsoDeg * DEG_TO_RAD;
+        const shDist = h * 0.325;
+        const shX = Math.sin(torsoRad) * shDist;
+        const shY = pelvisY - Math.cos(torsoRad) * shDist;
+
+        const oxF = shX + Math.cos(torsoRad) * h * 0.035;
+        const oyF = shY + Math.sin(torsoRad) * h * 0.035;
+        const armDeg = pose.armDeg || 0;
+        const dobra = clamp(36 * (1 - Math.abs(armDeg) / 115), 6, 36);
+        const upperRad = (armDeg + dobra) * DEG_TO_RAD;
+        const lowerRad = (armDeg - dobra * 0.72) * DEG_TO_RAD;
+        const cotFX = oxF + Math.cos(upperRad) * (h * 0.19);
+        const cotFY = oyF + Math.sin(upperRad) * (h * 0.19);
+        const maoX = cotFX + Math.cos(lowerRad) * (h * 0.185);
+        const maoY = cotFY + Math.sin(lowerRad) * (h * 0.185);
+
+        const swordCanvasRad = ((pose.swordDeg || 0) + 90) * DEG_TO_RAD;
+        const L = 112 * (h / 130);
+        let bxLocal = maoX + Math.sin(swordCanvasRad) * L * 0.14;
+        let byLocal = maoY - Math.cos(swordCanvasRad) * L * 0.14;
+        let txLocal = maoX + Math.sin(swordCanvasRad) * L;
+        let tyLocal = maoY - Math.cos(swordCanvasRad) * L;
+
+        if (Math.abs(pose.bodySpinDeg || 0) > 0.2) {
+            const downed = pose.bodySpinDeg <= -45;
+            const pivoY = downed ? -h * 0.16 : pelvisY;
+            const spinRad = pose.bodySpinDeg * DEG_TO_RAD;
+            const cosS = Math.cos(spinRad);
+            const sinS = Math.sin(spinRad);
+            const rot = function (px, py) {
+                const dy = py - pivoY;
+                return { x: px * cosS - dy * sinS, y: pivoY + px * sinS + dy * cosS };
+            };
+            const rb = rot(bxLocal, byLocal);
+            const rt = rot(txLocal, tyLocal);
+            bxLocal = rb.x; byLocal = rb.y;
+            txLocal = rt.x; tyLocal = rt.y;
+        }
+
+        const baseMundoX = e.x + w * 0.5;
+        const baseMundoY = e.y + h;
+        return {
+            bx: baseMundoX + dir * (bxLocal / squash),
+            by: baseMundoY + byLocal * squash,
+            tx: baseMundoX + dir * (txLocal / squash),
+            ty: baseMundoY + tyLocal * squash
+        };
+    }
+
+    /**
      * Desenha efeitos de mundo ligados diretamente ao rig do lutador:
      * 1. Clone fantasma (afterimage da posição/pose de ~80 ms atrás).
      * 2. Anel/arco luminoso 360° limpo no AIR_SPIN_SLASH.
@@ -1481,8 +1559,9 @@
         const st = e.rigState;
         const opcoes = opts || {};
         const ehP2 = !!e.ehOponente;
-        const corExt = ehP2 ? '255, 52, 36' : '0, 229, 255';
-        const corFantasma = ehP2 ? 'rgba(255, 68, 44, 0.34)' : 'rgba(0, 229, 255, 0.34)';
+        const corExt = ehP2 ? '255, 23, 68' : '0, 212, 255';
+        const corSec = ehP2 ? '183, 28, 28' : '0, 102, 255';
+        const corFantasma = ehP2 ? 'rgba(255, 23, 68, 0.34)' : 'rgba(0, 212, 255, 0.34)';
 
         // 1. Clone fantasma (afterimage) na posição de ~80 ms atrás (5 ticks)
         if (st.fantasmaVida > 0.05 && S) {
@@ -1511,49 +1590,63 @@
         if (st.estado === ESTADOS.AIR_SPIN_SLASH) {
             const pGiro = clamp(st.spinTick / Math.max(1, st.spinDuracao), 0.08, 1);
             const angAtual = pGiro * TAU;
-            const raioSpin = 92;
+            const raioSpin = 94;
             c.save();
             c.globalCompositeOperation = 'lighter';
             c.translate(cx, cy);
             if (dir === -1) c.scale(-1, 1);
 
-            c.globalAlpha = 0.85 * (1 - pGiro * 0.25);
-            c.strokeStyle = 'rgba(' + corExt + ', 0.92)';
-            c.lineWidth = 11;
+            c.globalAlpha = 0.52 * (1 - pGiro * 0.25);
+            c.strokeStyle = 'rgba(' + corSec + ', 0.9)';
+            c.lineWidth = 17;
             c.lineCap = 'round';
+            c.beginPath();
+            c.arc(0, 0, raioSpin, angAtual - Math.PI * 1.38, angAtual + 0.15, false);
+            c.stroke();
+
+            c.globalAlpha = 0.88 * (1 - pGiro * 0.22);
+            c.strokeStyle = 'rgba(' + corExt + ', 0.96)';
+            c.lineWidth = 10.5;
             c.beginPath();
             c.arc(0, 0, raioSpin, angAtual - Math.PI * 1.35, angAtual + 0.15, false);
             c.stroke();
 
             c.globalAlpha = 0.96 * (1 - pGiro * 0.2);
             c.strokeStyle = 'rgba(255, 255, 255, 0.98)';
-            c.lineWidth = 4.5;
+            c.lineWidth = 4.2;
             c.beginPath();
-            c.arc(0, 0, raioSpin, angAtual - Math.PI * 1.15, angAtual + 0.15, false);
+            c.arc(0, 0, raioSpin, angAtual - Math.PI * 1.12, angAtual + 0.15, false);
             c.stroke();
             c.restore();
         }
 
         // 3. Arco semicircular grosso branco + ciano/vermelho no Ápice do Finalizador (SEM esfera)
         if (st.estado === ESTADOS.FINISHER_APEX) {
-            const pApex = clamp(st.finisherProgresso || (st.tempoEstado / 10), 0.15, 1);
-            const raioApex = 126 + pApex * 22;
+            const pApex = clamp(st.finisherProgresso || (st.tempoEstado / 14), 0.15, 1);
+            const raioApex = 132 + pApex * 24;
             c.save();
             c.globalCompositeOperation = 'lighter';
             c.translate(cx, cy - 8);
             if (dir === -1) c.scale(-1, 1);
 
-            c.globalAlpha = 0.86 * pApex;
-            c.strokeStyle = 'rgba(' + corExt + ', 0.95)';
-            c.lineWidth = 16 * (0.65 + pApex * 0.35);
+            c.globalAlpha = 0.58 * pApex;
+            c.strokeStyle = 'rgba(' + corSec + ', 0.92)';
+            c.lineWidth = 24 * (0.65 + pApex * 0.35);
             c.lineCap = 'round';
             c.beginPath();
             c.arc(-10, -12, raioApex, Math.PI * 0.72, Math.PI * 1.62, false);
             c.stroke();
 
-            c.globalAlpha = 0.95 * pApex;
+            c.globalAlpha = 0.88 * pApex;
+            c.strokeStyle = 'rgba(' + corExt + ', 0.96)';
+            c.lineWidth = 15 * (0.65 + pApex * 0.35);
+            c.beginPath();
+            c.arc(-10, -12, raioApex, Math.PI * 0.72, Math.PI * 1.62, false);
+            c.stroke();
+
+            c.globalAlpha = 0.96 * pApex;
             c.strokeStyle = 'rgba(255, 255, 255, 0.98)';
-            c.lineWidth = 7.5 * (0.65 + pApex * 0.35);
+            c.lineWidth = 7.2 * (0.65 + pApex * 0.35);
             c.beginPath();
             c.arc(-10, -12, raioApex - 2, Math.PI * 0.76, Math.PI * 1.58, false);
             c.stroke();
@@ -1586,6 +1679,7 @@
         definirEstado,
         atualizar,
         iniciarGetUp,
+        obterPontosLaminaMundo,
         desenharLutador,
         desenharOverlayMundo
     });

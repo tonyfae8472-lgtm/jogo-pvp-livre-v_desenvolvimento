@@ -88,7 +88,26 @@ function itemLoja(cat,id){
     if(cat==='personagem') return LOJA_PERSONAGENS[id]||null;
     if(cat==='espada') return (typeof ESPADAS!=='undefined'&&ESPADAS[id])||null;
     if(cat==='escudo') return (typeof ESCUDOS!=='undefined'&&ESCUDOS[id])||null;
+    if(cat==='emote') return (window.PvpEmotes&&PvpEmotes.emoteExiste(id))?PvpEmotes.emoteInfo(id):null;
     return null;
+}
+function obterEmoteEquipadoLocal(){
+    const bruto=(window.LaminaCoin&&LaminaCoin.equipado('emote'))||'guerreiro';
+    const valid=(window.PvpEmotes&&PvpEmotes.validarEmoteId(bruto))||'guerreiro';
+    return itemLiberado('emote',valid)?valid:'guerreiro';
+}
+function dispararEmoteVitoriaSePronto(){
+    if(!fim||fim.emoteDisparado||!window.PvpEmotes) return;
+    fim.emoteDisparado=true;
+    const vencedorEl=fim.venceu?jogador:oponente;
+    const nomeVenc=fim.venceu?(C.nome||'Jogador'):(($('name-p2')&&$('name-p2').textContent.trim())||'Oponente');
+    PvpEmotes.iniciar(fim.emoteId||'guerreiro',{
+        lado:fim.emoteLado||(fim.venceu?'p1':'p2'),
+        nomeVencedor:nomeVenc
+    });
+    if(vencedorEl&&vencedorEl.rigState){
+        vencedorEl.rigState.finisherFase='victory';
+    }
 }
 function itemLiberado(cat,id){
     const it=itemLoja(cat,id);
@@ -152,7 +171,7 @@ const CFG_PADRAO = {
   video:{ preset:"auto", resolucao:.88, fps:60, mostrarFps:false, clima:"auto",
     bloom:true, grao:true, vinheta:true, sombras:"suave", particulas:1,
     chuva:true, nevoa:true, raiosLuz:true, nuvens:true,
-    rastro:true, tremor:true, numerosDano:true, suavizar:true, sangue:true, gore:true },
+    rastro:true, tremor:true, numerosDano:true, suavizar:true, sangue:true, quantidadeSangue:5, gore:true },
   audio:{ master:.9, sfx:1, ambiente:1, mudo:false },
   rede:{ taxa:30, interpolar:true },
   iaInteracao:{
@@ -170,6 +189,15 @@ let C = JSON.parse(JSON.stringify(CFG_PADRAO));
 if(!skinLiberada(C.skin)) C.skin='guerreiro';
 
 let contaBloqueada = false, idadeObrigatoria = false, hidratandoNuvem = false, syncNuvemTimer = null;
+function obterQuantidadeSanguePct(){
+    const v = C && C.video ? Number(C.video.quantidadeSangue) : 5;
+    return Number.isFinite(v) ? clamp(Math.round(v), 0, 100) : 5;
+}
+function sincronizarIntensidadeSangue(){
+    if(typeof window!=='undefined' && window.PvpBloodSystem && typeof PvpBloodSystem.definirIntensidade==='function'){
+        PvpBloodSystem.definirIntensidade(obterQuantidadeSanguePct());
+    }
+}
 function ehMenor16(){
     return !!(C.menor16 || (C.idade !== null && C.idade < 16) || (window.PvpNuvem && PvpNuvem.restricaoIdade()));
 }
@@ -180,6 +208,7 @@ function aplicarTravaIdade(){
         C.video.sangue = false;
         C.video.gore = false;
     }
+    sincronizarIntensidadeSangue();
 }
 
 function fundir(alvo,fonte){
@@ -1016,13 +1045,20 @@ function sangrar(x,y,n,dir,f){
     if(!sanguePermitido()){
         if(window.PvpVfxArena&&n>=4){
             PvpVfxArena.emitirFaiscasMetalicas(x,y,dir,(f||0)>=0.9);
+            if(typeof PvpVfxArena.emitirOndaChoque==='function'){
+                PvpVfxArena.emitirOndaChoque(x,y,'195, 240, 255',(f||0)>=0.9?1.05:0.75);
+            }
             poeira(x,Math.min(y+30,Y_CHAO+4),Math.min(6,Math.ceil(n/5)),.85);
         }
         return;
     }
+    const qtd=Math.round(n*clamp(escalaPart(),.5,1.5));
+    if(window.PvpBloodSystem){
+        PvpBloodSystem.emitirImpacto(x,y,dir,{quantidade:qtd,forca:f,yChao:Y_CHAO},true);
+        return;
+    }
     if(particulas.length>2400) return;
-    n=Math.round(n*clamp(escalaPart(),.5,1.5));
-    for(let i=0;i<n;i++) particulas.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:dir*rnd(1,11)*f+rnd(-3,3),vy:rnd(-13,-1)*f,
+    for(let i=0;i<qtd;i++) particulas.push({x:x+rnd(-8,8),y:y+rnd(-8,8),vx:dir*rnd(1,11)*f+rnd(-3,3),vy:rnd(-13,-1)*f,
         g:.62,vida:1,dec:.003,tam:rnd(2,6.5),cor:'150,8,14',tipo:'sangue',chao:Y_CHAO+rnd(0,64)});
 }
 let cSangue=null, xSangue=null, nSangue=0, lente=[], jorros=[];
@@ -1046,9 +1082,19 @@ function passoJorros(){
     }
 }
 function gotejar(e,f){
-    if(!sanguePermitido()||particulas.length>2400) return;
+    if(!sanguePermitido()) return;
+    const pct = obterQuantidadeSanguePct();
     const len=Math.min(f.r*3+f.t*.12,70);
-    particulas.push({x:e.x+e.width/2+(f.x-200),y:e.y+e.height-(286-(f.y+len)),vx:0,vy:0,g:.35,vida:1,dec:.003,
+    const gx=e.x+e.width/2+(f.x-200), gy=e.y+e.height-(286-(f.y+len));
+    if(window.PvpBloodSystem && typeof PvpBloodSystem.emitirGota==='function'){
+        PvpBloodSystem.emitirGota(gx, gy, rnd(-0.6,0.6), rnd(0.2,1.4), rnd(2.4,4.2), Y_CHAO, true);
+        if(pct>=40){
+            PvpBloodSystem.emitirGota(gx+rnd(-4,4), gy+rnd(-3,3), rnd(-0.9,0.9), rnd(-0.2,1.2), rnd(1.9,3.4), Y_CHAO, true);
+        }
+        return;
+    }
+    if(particulas.length>2400) return;
+    particulas.push({x:gx,y:gy,vx:0,vy:0,g:.35,vida:1,dec:.003,
         tam:rnd(3,5),cor:'150,8,14',tipo:'sangue',chao:Y_CHAO+rnd(0,40)});
 }
 const SG_Y0=Y_CHAO-20, SG_H=V_HEIGHT-SG_Y0+10;
@@ -1389,13 +1435,13 @@ const SKINS={
    pano:'#4b2a78', panoEsc:'#1e0f33', couro:'#31194a',
    emissivo:'#c77dff', capa:true, capuz:true, penacho:null }
 };
-const SPR_W=400, SPR_H=340, SPR_PES=286, ANIM_ATAQUE_DUR=22;
+const SPR_W=400, SPR_H=340, SPR_PES=286, ANIM_ATAQUE_DUR=17;
 
 function initEntidade(e){
     e.fase=Math.random()*TAU; e.mov=0; e.prevX=e.x; e.velVis=0; e.velYVis=0; e.prevY=e.y; e.flash=0;
     e.animAtaque=0; e.trail=[]; e.squash=1; e.arAnt=0; e.passoLado=0;
     e.alvoX=e.x; e.alvoY=e.y; e.feridas=[];
-    e.derrubado=false; e.derruboAng=0; e.derruboDir=1;
+    e.derrubado=false; e.derruboAng=0; e.derruboDir=1; e.pousouDerrota=false;
     e.kbVx=0; e.lungeVx=0; e.ataqueEstado=null;
     e.cooldownAtaqueForte=0; e.cooldownDash=0; e.dashTicks=0; e.dashDir=1;
     e.bloqueandoPorTecla=false; e.slotAntesBloqueio=1;
@@ -1521,7 +1567,7 @@ function renderPersonagem(e){
     } else if(window.FighterRigV2){
         FighterRigV2.desenharLutador(c,e,S,{
             tempo,
-            rastroAtivo: C.video.rastro!==false,
+            rastroAtivo: C.video.rastro!==false && !(emPartida||fim||modoReplay),
             desenharEspada: desenharEspadaDe,
             desenharEscudo: desenharEscudoDe
         });
@@ -1635,6 +1681,24 @@ function atualizarAnim(e){
         e.y+=e.vy;
         const angAlvo=(e.derruboDir||1)*(Math.PI*0.48);
         e.derruboAng=lerp(e.derruboAng||0,angAlvo,.15);
+        if(!e.noChao && !e.pousouDerrota && sanguePermitido() && window.PvpBloodSystem && typeof PvpBloodSystem.emitirGota==='function'){
+            const pctSangue = obterQuantidadeSanguePct();
+            if(pctSangue>0 || tempo%3===0){
+                const qtdQueda = pctSangue===0 ? 1 : Math.max(1, Math.round(5 * (pctSangue / 100)));
+                const bxQueda=e.x+e.width/2, byQueda=e.y+e.height*0.55;
+                for(let g=0;g<qtdQueda;g++){
+                    PvpBloodSystem.emitirGota(
+                        bxQueda+rnd(-18,18),
+                        byQueda+rnd(-16,14),
+                        (e.vx||0)*rnd(0.25,0.58)+rnd(-3.0,3.0),
+                        (e.vy||0)*0.25+rnd(-3.2,1.8),
+                        rnd(2.6,6.0),
+                        Y_CHAO,
+                        true
+                    );
+                }
+            }
+        }
         if(e.y+e.height>=Y_CHAO){
             e.y=Y_CHAO-e.height;
             if(Math.abs(e.vy)>4){
@@ -1644,13 +1708,22 @@ function atualizarAnim(e){
             } else {
                 e.vy=0;
                 e.vx*=0.76;
+                if(!e.pousouDerrota){
+                    e.pousouDerrota=true;
+                    poeira(e.x+e.width/2,Y_CHAO+4,6,0.9);
+                    if(sanguePermitido() && window.PvpBloodSystem){
+                        PvpBloodSystem.emitirPuffQueda(e.x+e.width/2,Y_CHAO-4,true);
+                    } else if(!sanguePermitido() && window.PvpVfxArena && typeof PvpVfxArena.emitirFaiscasMetalicas==='function'){
+                        PvpVfxArena.emitirFaiscasMetalicas(e.x+e.width/2,Y_CHAO-6,e.derruboDir||1,false);
+                    }
+                }
             }
             e.noChao=true;
         }
     }
 
     if(window.FighterRigV2){
-        const vencedorParado = !!(fim && !e.derrubado && (!fim.finisherAtivo || (fim.finisherTick||0)>=22));
+        const vencedorParado = !!(fim && !e.derrubado && (!fim.finisherAtivo || (fim.finisherTick||0)>=27));
         const comboAtual = (e===jogador && window.PvpVfxArena) ? PvpVfxArena.obterEstadoCombo().contagem : 0;
         FighterRigV2.atualizar(e, {
             tempo,
@@ -1667,24 +1740,39 @@ function atualizarAnim(e){
     if(e.arAnt>.12 && ar<.02){
         e.squash=1.16;
         poeira(e.x+e.width/2,Y_CHAO+4,5,1.05);
-        if(e.rigState) e.rigState.landingTicks=4;
+        if(e.rigState) e.rigState.landingTicks=5;
     }
     e.arAnt=ar;
     e.squash=lerp(e.squash,1,.18);
 
-    if(window.PvpVfxArena && (emPartida || (fim && fim.finisherAtivo)) && !e.derrubado && C.video.rastro!==false){
+    if(window.PvpVfxArena && (emPartida || fim || modoReplay) && C.video.rastro!==false){
         const lado=(e===jogador)?'p1':'p2';
         const st=e.rigState;
         const pesX=e.x+e.width/2, pesY=e.y+e.height;
-        if(st && st.estado===FighterRigV2.ESTADOS.DASH && tempo%2===0 && PvpVfxArena.emitirConeVelocidade){
-            PvpVfxArena.emitirConeVelocidade(pesX, e.y+e.height*0.58, e.direcao, lado);
-        }
-        // Fita diagonal fina e curta saindo dos pés no salto (ciano J1, vermelho P2, some em ~180ms)
-        if(!e.noChao && dy<-4.2 && tempo%2===0 && PvpVfxArena.emitirRastroSaltoContinuo){
-            PvpVfxArena.emitirRastroSaltoContinuo(pesX - dx*2.2, pesY - dy*2.2, pesX, pesY, lado);
-        }
-        if(vel>12 && e.noChao && tempo%3===0){
-            PvpVfxArena.emitirRastroMovimento(pesX,e.y+e.height*0.55,dx,dy,lado,{pulo:false});
+        if(!e.derrubado){
+            if(st && st.estado===FighterRigV2.ESTADOS.DASH && (st.tempoEstado===1 || tempo%2===0)){
+                if(typeof PvpVfxArena.emitirFaixasDash==='function') PvpVfxArena.emitirFaixasDash(pesX, e.y+e.height*0.58, e.direcao, lado);
+                else if(PvpVfxArena.emitirConeVelocidade) PvpVfxArena.emitirConeVelocidade(pesX, e.y+e.height*0.58, e.direcao, lado);
+            }
+            if(typeof PvpVfxArena.atualizarFaixaCorpo==='function'){
+                PvpVfxArena.atualizarFaixaCorpo(lado, pesX, e.y+e.height*0.62, (!e.noChao || Math.abs(dy)>2.2), 28);
+            }
+            const ptsLamina=(window.FighterRigV2 && typeof FighterRigV2.obterPontosLaminaMundo==='function')
+                ? FighterRigV2.obterPontosLaminaMundo(e) : null;
+            const atkVisual=!!(st && (st.spinAtivo || st.estado===FighterRigV2.ESTADOS.GROUND_SLASH || st.estado===FighterRigV2.ESTADOS.AIR_SPIN_SLASH || st.estado===FighterRigV2.ESTADOS.FINISHER_APEX || st.estado===FighterRigV2.ESTADOS.FINISHER_SLASH));
+            if(ptsLamina && typeof PvpVfxArena.atualizarFaixaEspada==='function'){
+                PvpVfxArena.atualizarFaixaEspada(lado, ptsLamina.bx, ptsLamina.by, ptsLamina.tx, ptsLamina.ty, atkVisual, !!(fim && !e.derrubado));
+            }
+            if(vel>12 && e.noChao && tempo%3===0){
+                PvpVfxArena.emitirRastroMovimento(pesX,e.y+e.height*0.55,dx,dy,lado,{pulo:false});
+            }
+        } else {
+            if(typeof PvpVfxArena.atualizarFaixaCorpo==='function'){
+                PvpVfxArena.atualizarFaixaCorpo(lado, pesX, e.y+e.height*0.62, (e.y+e.height)<(Y_CHAO-6), 22);
+            }
+            if(typeof PvpVfxArena.atualizarFaixaEspada==='function'){
+                PvpVfxArena.atualizarFaixaEspada(lado, 0, 0, 0, 0, false, false);
+            }
         }
     }
 
@@ -1752,6 +1840,8 @@ function showScreen(id){
         if(typeof ocultarControlesReplay==='function') ocultarControlesReplay();
         if(window.PvpEfeitos) PvpEfeitos.limpar();
         if(window.PvpVfxArena) PvpVfxArena.limpar();
+        if(window.PvpBloodSystem) PvpBloodSystem.limpar();
+        if(window.PvpEmotes) PvpEmotes.limpar();
         if(window.PvpCamera) PvpCamera.resetar();
         const el=$(id); if(el){ el.classList.remove('hidden'); el.scrollTop=0; }
         hud.classList.add('hidden'); pb.classList.add('hidden');
@@ -1770,6 +1860,7 @@ function showScreen(id){
     const mostrarCarteira=(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby'||id==='screen-client-input');
     if(window.LaminaCoin) LaminaCoin.mostrar(mostrarCarteira);
     if(window.Missoes) Missoes.mostrar(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby');
+    if(window.PvpMaestriaPatentes) PvpMaestriaPatentes.mostrar(id==='screen-main'||id==='screen-loja'||id==='screen-online-lobby');
     if(typeof atualizarBotaoReplays==='function') atualizarBotaoReplays(id);
     if((id==='screen-online-lobby'||id==='screen-client-input')&&typeof atualizarPainelOnlineTickets==='function'){
         atualizarPainelOnlineTickets();
@@ -1787,6 +1878,20 @@ function showScreen(id){
     if((telaAnterior==='game')!==(id==='game')) aplicarLayout();
     else atualizarBotaoTelaCheia();
     if(typeof atualizarContaBarra==='function') atualizarContaBarra();
+    sincronizarBadgeCriador();
+}
+function sincronizarBadgeCriador(){
+    if(!window.PvpCreatorBadge||typeof PvpCreatorBadge.sincronizarEstado!=='function') return;
+    const painelSup=$('painel-suporte-ia');
+    const suporteAberto=!!(painelSup&&!painelSup.classList.contains('hidden'));
+    PvpCreatorBadge.sincronizarEstado({
+        tela: telaAtual,
+        emPartida: !!emPartida,
+        pausado: !!pausado,
+        fim: !!fim,
+        modoReplay: !!modoReplay,
+        suporteAberto
+    }, container);
 }
 let toastT=null;
 function toast(msg){
@@ -1948,7 +2053,7 @@ function executarDash(entidade, dirEntrada){
 /* ==================================================================
    COMBATE COM ESPAÇAMENTO REAL, KNOCKBACK E CADÊNCIA LIMPA
    ================================================================== */
-let metricasPartida={ iniciadaEm:0, ticksAtivos:0, danoCausado:0, danoSofrido:0, usouEscudo:false };
+let metricasPartida={ iniciadaEm:0, ticksAtivos:0, ticksComAcaoJogador:0, danoCausado:0, danoSofrido:0, usouEscudo:false };
 
 function swapSlot(){
     jogador.slotAtivo=jogador.slotAtivo===1?2:1;
@@ -2006,8 +2111,18 @@ function aplicarKnockbackGolpe(alvo, dir, forcaX, impulsoAereoY){
 }
 
 let ultimoGolpe={dir:1,dano:8};
+function escudoBloqueiaAtaque(atacante, alvo){
+    if(!atacante || !alvo || alvo.slotAtivo !== 2) return false;
+    const atacanteCx = atacante.x + atacante.width * 0.5;
+    const alvoCx = alvo.x + alvo.width * 0.5;
+    const dirAlvo = alvo.direcao < 0 ? -1 : 1;
+    // Bloqueio 100% frontal (lado de alvo.direcao); ataques pelas costas furam o escudo
+    return ((atacanteCx - alvoCx) * dirAlvo) >= 0;
+}
+
 function resolverAcertoAtaque(entidade){
     if(!entidade || entidade.derrubado || !entidade.ataqueEstado || entidade.ataqueEstado.acertou) return;
+    if(entidade.slotAtivo !== 1) return; // Escudo serve apenas para defender, nunca atacar
     const atk = entidade.ataqueEstado;
     const alvo = (entidade===jogador) ? oponente : jogador;
     const hitX = entityDirectionX(entidade, atk.alcance);
@@ -2017,11 +2132,14 @@ function resolverAcertoAtaque(entidade){
     if(!vaiAcertar) return;
     atk.acertou = true;
 
+    const bloqueouFrontal = escudoBloqueiaAtaque(entidade, alvo);
+    const golpePelasCostas = alvo.slotAtivo === 2 && !bloqueouFrontal;
+
     if(gameMode==='bot'&&botDifficulty==='humano'&&window.PvpBotHumano&&PvpBotHumano.registrarAtaque){
         PvpBotHumano.registrarAtaque({
             autor: entidade===jogador?'jogador':'bot',
             acertou: true,
-            bloqueado: alvo.slotAtivo===2,
+            bloqueado: bloqueouFrontal,
             slot: entidade.slotAtivo
         });
     }
@@ -2032,7 +2150,7 @@ function resolverAcertoAtaque(entidade){
         : Math.max(alvo.x+alvo.width*.6, entidade.x-70);
     const by = alvo.y + alvo.height*.42;
 
-    if(alvo.slotAtivo===2){
+    if(bloqueouFrontal){
         /* BLOQUEIO FIRME: empurra ambos para trás, faísca estrelada no ponto das lâminas e texto BLOQUEOU! */
         if(emPartida&&!fim&&alvo===jogador){
             metricasPartida.usouEscudo=true;
@@ -2081,11 +2199,7 @@ function resolverAcertoAtaque(entidade){
     let dano = 8;
     let kbForca = 11.5;
     let kbAereoY = 4.5;
-    if(entidade.slotAtivo !== 1){
-        dano = atk.tipo==='forte' ? 5 : 2;
-        kbForca = 9.5;
-        kbAereoY = 2.5;
-    } else if(choqueAereo){
+    if(choqueAereo){
         dano = 16;
         kbForca = 17.5;
         kbAereoY = 7.0;
@@ -2147,10 +2261,11 @@ function resolverAcertoAtaque(entidade){
     if((!entidade.noChao || choqueAereo) && window.PvpVfxArena && PvpVfxArena.emitirChoqueEstelar){
         PvpVfxArena.emitirChoqueEstelar(bx,by,ladoAtacante);
     }
+    const comboHit = (entidade===jogador && window.PvpVfxArena) ? PvpVfxArena.obterEstadoCombo().contagem : 0;
     if(window.PvpEfeitos){
         PvpEfeitos.danoRecebido(bx,by,{critico:golpeForte,dir:entidade.direcao});
         if(gameMode!=='online'){
-            PvpEfeitos.hitstopETremor({congelamentoMs:choqueAereo?75:52,recuperacaoMs:1,escalaMinima:0.01,forte:false,tremor:false});
+            PvpEfeitos.hitstopETremor({congelamentoMs:(choqueAereo||golpeForte||comboHit>=4)?75:45,recuperacaoMs:1,escalaMinima:0.01,forte:false,tremor:false});
         }
     }
     if(C.video.tremor){
@@ -2172,7 +2287,17 @@ function resolverAcertoAtaque(entidade){
     }
     faiscas(bx,by,dano>4?22:12,dano>4?'255,236,190':'190,225,255',dano>4?1:.65);
     textoDano(bx,by-30,dano,dano>4||golpeForte);
-    sangrar(bx,by,dano>4?22:10,entidade.direcao,dano>4?1:.6);
+    if(golpePelasCostas){
+        flutuantes.push({x:bx,y:by-56,v:0,txt:'COSTAS!',forte:true,cor:'#ff9f43',t:0});
+    }
+    sangrar(bx,by,dano>4?36:18,entidade.direcao,dano>4?1.25:.85);
+    if((golpeForte || choqueAereo || comboHit>=2 || !entidade.noChao)){
+        if(sanguePermitido() && window.PvpBloodSystem){
+            PvpBloodSystem.emitirRespingoCombo(bx,by,entidade.direcao,Math.max(2,comboHit),true);
+        } else if(!sanguePermitido() && window.PvpVfxArena && typeof PvpVfxArena.emitirOndaChoque==='function'){
+            PvpVfxArena.emitirOndaChoque(bx,by,'220, 240, 255',0.9);
+        }
+    }
     ferir(alvo,dano);
     poeira(alvo.x+alvo.width/2,Y_CHAO+4,4,.8);
     if(entidade===jogador) vibrar(dano>4?40:18);
@@ -2203,14 +2328,15 @@ function atualizarAtaquesAtivos(entidade){
 function executarAtaque(entidade, opcoes){
     if(!entidade || entidade.derrubado) return;
     if((jogador.rigState && jogador.rigState.getupAtivo) || (oponente.rigState && oponente.rigState.getupAtivo)) return;
+    if(entidade.slotAtivo === 2) return; // Escudo serve apenas para defender, nunca atacar
     const tipoAtaque = (opcoes && opcoes.tipo==='forte') ? 'forte' : 'basico';
     if(tipoAtaque==='forte' && (entidade.cooldownAtaqueForte||0)>0) return;
     if(entidade.cooldownAtaque<=0){
         const sobrecarga = !!(entidade.relicState && entidade.relicState.ativos.nucleo_sobrecarga>0);
         const desacelerado = !!(entidade.relicState && entidade.relicState.desaceleradoTicks>0);
         const noAr = !entidade.noChao;
-        const dur = noAr ? 16 : (tipoAtaque==='forte' ? 28 : 22);
-        let cd = noAr ? (sobrecarga?14:20) : (tipoAtaque==='forte' ? (sobrecarga?18:28) : (sobrecarga?14:22));
+        const dur = noAr ? 20 : (tipoAtaque==='forte' ? 24 : 17);
+        let cd = noAr ? (sobrecarga?16:22) : (tipoAtaque==='forte' ? (sobrecarga?20:30) : (sobrecarga?15:23));
         if(desacelerado) cd = Math.round(cd*1.45);
 
         entidade.atacando=true;
@@ -2229,7 +2355,7 @@ function executarAtaque(entidade, opcoes){
                 entidade.rigState.ataqueModo='air';
                 entidade.rigState.spinAtivo=true;
                 entidade.rigState.spinTick=0;
-                entidade.rigState.spinDuracao=13; // ~220ms para giro 360°
+                entidade.rigState.spinDuracao=20; // ~333ms para giro 360° mais legível
             } else {
                 entidade.rigState.comboSlashIdx = (entidade.rigState.comboSlashIdx + 1) % 3;
                 entidade.rigState.ataqueModo='ground';
@@ -2244,8 +2370,8 @@ function executarAtaque(entidade, opcoes){
         entidade.ataqueEstado = {
             ativo: true,
             tick: 0,
-            inicioAtivo: noAr ? 3 : (tipoAtaque==='forte' ? 8 : 5),
-            fimAtivo: noAr ? 11 : (tipoAtaque==='forte' ? 15 : 11),
+            inicioAtivo: noAr ? 4 : (tipoAtaque==='forte' ? 7 : 4),
+            fimAtivo: noAr ? 14 : (tipoAtaque==='forte' ? 14 : 10),
             duracao: dur,
             tipo: tipoAtaque,
             alcance,
@@ -2708,7 +2834,7 @@ function setupSocketEvents(opcoes){
         if(!isHost){
             handshakeInterval=setInterval(()=>{
                 if(socket&&socket.readyState===WebSocket.OPEN)
-                    socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:obterQtdTickets()>=1}));
+                    socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,rivalEmote:obterEmoteEquipadoLocal(),selo:seloEnvio(),temTicket:obterQtdTickets()>=1}));
             },500);
         }
     };
@@ -2724,7 +2850,7 @@ function setupSocketEvents(opcoes){
                 if(!isHost&&!handshakeInterval){
                     handshakeInterval=setInterval(()=>{
                         if(socket&&socket.readyState===WebSocket.OPEN){
-                            socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:obterQtdTickets()>=1}));
+                            socket.send(JSON.stringify({tipo:"ready",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,rivalEmote:obterEmoteEquipadoLocal(),selo:seloEnvio(),temTicket:obterQtdTickets()>=1}));
                         }
                     },450);
                 }
@@ -2754,7 +2880,7 @@ function setupSocketEvents(opcoes){
                 aplicarItensRival(p);
                 ultimoContextoOnline={ modo:'online', sala_id:salaID, denunciado_nick:rival.nome, timestamp_partida:Date.now(), resultado:null };
                 if(window.PvpDenuncia&&typeof PvpDenuncia.registrarContextoPartida==='function') PvpDenuncia.registrarContextoPartida(ultimoContextoOnline);
-                socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,selo:seloEnvio(),temTicket:true}));
+                socket.send(JSON.stringify({tipo:"confirm_host",rivalName:C.nome,rivalSkin:C.skin,rivalEspada:jogador.espada,rivalEscudo:jogador.escudo,rivalEmote:obterEmoteEquipadoLocal(),selo:seloEnvio(),temTicket:true}));
                 startGame();
             }
             if(p.tipo==="confirm_host"&&!isHost){
@@ -2807,6 +2933,17 @@ function setupSocketEvents(opcoes){
                 atualizarUiRevancheOnline();
                 return;
             }
+            if(p.tipo==="fim_emote"){
+                if(!fim||fim.venceu||!window.PvpEmotes) return;
+                const val=PvpEmotes.validarPacoteRemoto(p, Date.now());
+                if(val.ok){
+                    fim.emoteId=val.emoteId;
+                    oponente.emote=val.emoteId;
+                    fim.emoteDisparado=false;
+                    dispararEmoteVitoriaSePronto();
+                }
+                return;
+            }
             if(p.tipo==="sem_ticket"){
                 encerrarConexao(); showScreen('screen-online-lobby'); atualizarPainelOnlineTickets();
                 toast('Partida cancelada: ambos os jogadores precisam ter pelo menos 1 Ticket.');
@@ -2814,15 +2951,17 @@ function setupSocketEvents(opcoes){
             }
             if(p.tipo==="sync"){
                 if(p.atacando&&!oponente.atacando){
-                    somAtaque(); oponente.trail=[]; oponente.cooldownAtaque=20; oponente.animAtaque=ANIM_ATAQUE_DUR; oponente.atacando=true;
-                    oponente.ataqueEstado={ ativo:true, tick:0, inicioAtivo:4, fimAtivo:11, duracao:20, tipo:'basico', alcance:155, acertou:true };
+                    const opNoAr = !oponente.noChao;
+                    const durOp = opNoAr ? 20 : ANIM_ATAQUE_DUR;
+                    somAtaque(); oponente.trail=[]; oponente.cooldownAtaque=20; oponente.animAtaque=durOp; oponente.atacando=true;
+                    oponente.ataqueEstado={ ativo:true, tick:0, inicioAtivo:4, fimAtivo:opNoAr?14:10, duracao:durOp, tipo:'basico', alcance:155, acertou:true };
                     if(oponente.rigState){
                         oponente.rigState.comboSlashIdx=(oponente.rigState.comboSlashIdx+1)%3;
-                        if(!oponente.noChao){
+                        if(opNoAr){
                             oponente.rigState.ataqueModo='air';
                             oponente.rigState.spinAtivo=true;
                             oponente.rigState.spinTick=0;
-                            oponente.rigState.spinDuracao=13;
+                            oponente.rigState.spinDuracao=20;
                         } else {
                             oponente.rigState.ataqueModo='ground';
                         }
@@ -2843,10 +2982,10 @@ function setupSocketEvents(opcoes){
                         if(golpeLetal){
                             impactoFinalDisparado=true;
                             if(typeof PvpEfeitos.golpeFinalCinematografico==='function'){
-                                PvpEfeitos.golpeFinalCinematografico(hx,hy,{congelamentoMs:90,recuperacaoMs:320,quantidade:18,tremor:false});
+                                PvpEfeitos.golpeFinalCinematografico(hx,hy,{congelamentoMs:130,recuperacaoMs:340,quantidade:18,tremor:false});
                             } else {
                                 PvpEfeitos.impactoFinal(hx,hy,{quantidade:18});
-                                PvpEfeitos.hitstopETremor({forte:true,congelamentoMs:90,tremor:false});
+                                PvpEfeitos.hitstopETremor({forte:true,congelamentoMs:130,tremor:false});
                             }
                         } else {
                             PvpEfeitos.danoRecebido(hx,hy,{critico:d>4&&!oponente.noChao,dir:oponente.direcao});
@@ -2854,7 +2993,13 @@ function setupSocketEvents(opcoes){
                     }
                     if(golpeLetal){
                         flash=Math.max(flash,0.72);
-                        if(window.PvpVfxArena && PvpVfxArena.emitirDetritos) PvpVfxArena.emitirDetritos(hx,hy,oponente.direcao,16);
+                        if(window.PvpVfxArena && PvpVfxArena.emitirDetritos) PvpVfxArena.emitirDetritos(hx,hy,oponente.direcao,14);
+                        if(sanguePermitido() && window.PvpBloodSystem){
+                            PvpBloodSystem.emitirErupcaoFinal(hx,hy,oponente.direcao,true);
+                        } else if(!sanguePermitido() && window.PvpVfxArena){
+                            if(typeof PvpVfxArena.emitirOndaChoque==='function') PvpVfxArena.emitirOndaChoque(hx,hy,'225, 245, 255',1.55);
+                            PvpVfxArena.emitirFaiscasMetalicas(hx,hy,oponente.direcao,true);
+                        }
                         if(window.PvpCamera){
                             PvpCamera.iniciarGolpeFinal({
                                 impactoX:hx,
@@ -2878,7 +3023,7 @@ function setupSocketEvents(opcoes){
                     faiscas(hx,hy,20,'255,236,190',.9);
                     if(golpeLetal) textoDano(hx,hy-36,999,true,{final:true});
                     else textoDano(hx,hy-30,d,d>4);
-                    sangrar(hx,hy,d>4?24:10,oponente.direcao,d>4?1:.6);
+                    sangrar(hx,hy,d>4?36:18,oponente.direcao,d>4?1.25:.85);
                     ferir(jogador,d); ultimoGolpe={dir:oponente.direcao,dano:d};
                 }
                 oponente.alvoX=p.x; oponente.alvoY=p.y;
@@ -2982,6 +3127,8 @@ function startGame(opcoes){
     impactoFinalDisparado=false; ultimoDashFx=0; ultimoReplaySalvoId=null;
     if(window.PvpEfeitos) PvpEfeitos.limpar();
     if(window.PvpVfxArena) PvpVfxArena.limpar();
+    if(window.PvpBloodSystem) PvpBloodSystem.limpar();
+    sincronizarIntensidadeSangue();
     if(window.PvpCamera) PvpCamera.resetar();
 
     jogador.hp=100; oponente.hp=100;
@@ -2995,6 +3142,7 @@ function startGame(opcoes){
     jogador.prevY=jogador.y; oponente.prevY=oponente.y;
     jogador.trail=[]; oponente.trail=[]; jogador.flash=0; oponente.flash=0;
     jogador.derrubado=false; oponente.derrubado=false; jogador.derruboAng=0; oponente.derruboAng=0;
+    jogador.pousouDerrota=false; oponente.pousouDerrota=false;
     jogador.slotAtivo=1; jogador.atacando=false; jogador.cooldownAtaque=0; jogador.animAtaque=0;
     jogador.kbVx=0; jogador.lungeVx=0; jogador.ataqueEstado=null;
     jogador.cooldownAtaqueForte=0; jogador.cooldownDash=0; jogador.dashTicks=0; jogador.bloqueandoPorTecla=false; jogador.slotAntesBloqueio=1;
@@ -3018,7 +3166,8 @@ function startGame(opcoes){
     if(typeof verificarExpiracaoEquipamentos==='function') verificarExpiracaoEquipamentos(false);
     equiparJogador();
     jogador.morto=false; oponente.morto=false; rag=null; manchas=[]; limparSangue(); lente=[]; jorros=[]; jogador.feridas=[]; oponente.feridas=[]; ultimoGolpe={dir:1,dano:8};
-    metricasPartida={ iniciadaEm:Date.now(), ticksAtivos:0, danoCausado:0, danoSofrido:0, usouEscudo:false };
+    if(window.PvpEmotes) PvpEmotes.limpar();
+    metricasPartida={ iniciadaEm:Date.now(), ticksAtivos:0, ticksComAcaoJogador:0, danoCausado:0, danoSofrido:0, usouEscudo:false };
 
     if(CL.chuva>0&&C.video.chuva) ambienteIniciar(CL.chuva);
     if(gameMode==="bot"&&botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.iniciarPartida==='function'){
@@ -3064,6 +3213,12 @@ function encerrarPartida(venceu, opcoes){
     const alvo = opts.alvo || (venceu ? oponente : jogador);
     const dirFin = opts.dir || (atacante.x <= alvo.x ? 1 : -1);
     const usarFinisher = !!(window.FighterRigV2 && (opts.usarFinisher || gameMode!=='online'));
+    const bloqueioEfetivoMs = window.PvpEmotes ? PvpEmotes.obterJanelaAntiSkipMs(C) : FIM_BLOQUEIO_MS;
+    const emoteVencedor = venceu
+        ? obterEmoteEquipadoLocal()
+        : (gameMode==='online'
+            ? ((window.PvpEmotes&&PvpEmotes.validarEmoteId(oponente.emote))||'guerreiro')
+            : (window.PvpEmotes?PvpEmotes.resolverEmoteBot(oponente):'guerreiro'));
     ultimoDerrotadoLado = venceu ? 'p2' : 'p1';
     fim={
         venceu,
@@ -3071,13 +3226,21 @@ function encerrarPartida(venceu, opcoes){
         moedas:0,
         iniciadoEm:agora,
         expiraEm:agora+FIM_DURACAO_MS,
+        bloqueioMs: bloqueioEfetivoMs,
         podePular:false,
         finisherAtivo: usarFinisher,
         finisherTick: 0,
         finisherAtacante: atacante,
         finisherAlvo: alvo,
-        finisherDir: dirFin
+        finisherDir: dirFin,
+        emoteId: emoteVencedor,
+        emoteLado: venceu ? 'p1' : 'p2',
+        emoteDisparado: false
     };
+    sincronizarBadgeCriador();
+    if(gameMode==='online'&&venceu&&socket&&socket.readyState===WebSocket.OPEN&&window.PvpEmotes){
+        try{ socket.send(JSON.stringify(PvpEmotes.criarPacoteOnline(emoteVencedor, metricasPartida.ticksAtivos))); }catch(_e){}
+    }
     if(gameMode==="bot"&&botDifficulty==="humano"&&window.PvpBotHumano&&typeof PvpBotHumano.finalizarPartida==='function'){
         PvpBotHumano.finalizarPartida({
             venceu,
@@ -3115,6 +3278,32 @@ function encerrarPartida(venceu, opcoes){
             escudo: jogador.escudo
         };
         Missoes.registrarPartida(resumoPartida);
+    }
+    if(window.PvpMaestriaPatentes&&typeof PvpMaestriaPatentes.registrarPartida==='function'){
+        const diffPatMap={'fácil':'facil','médio':'medio','difícil':'dificil','impossível':'impossivel','humano':'dificil'};
+        const resPat=PvpMaestriaPatentes.registrarPartida({
+            modo: gameMode==='online'?'online':'bot',
+            dificuldade: gameMode==='online'?null:(diffPatMap[botDifficulty]||'facil'),
+            venceu: !!venceu,
+            duracaoSeg: duracaoSegCalc,
+            danoCausado: Math.max(0, Math.round(metricasPartida.danoCausado||0)),
+            ticksComAcaoJogador: Math.max(0, Math.round(metricasPartida.ticksComAcaoJogador||0)),
+            ticksAtivos: Math.max(0, Math.round(metricasPartida.ticksAtivos||0))
+        });
+        if(resPat&&resPat.subiuNivel&&resPat.novosDesbloqueios.length>0){
+            const ultimoDesb=resPat.novosDesbloqueios[resPat.novosDesbloqueios.length-1];
+            toast('🛡️ Patente avançada: '+ultimoDesb.nome+' ('+ultimoDesb.codigo+')!');
+        }
+    }
+    if(window.PvpPrivacidade&&typeof PvpPrivacidade.registrarPartidaArena==='function'){
+        const diffStatMap={'fácil':'facil','médio':'medio','difícil':'dificil','impossível':'impossivel','humano':'dificil'};
+        PvpPrivacidade.registrarPartidaArena({
+            modo: gameMode==='online'?'online':'bot',
+            dificuldade: gameMode==='online'?null:(diffStatMap[botDifficulty]||'facil'),
+            venceu: !!venceu,
+            danoCausado: Math.max(0, Math.round(metricasPartida.danoCausado||0)),
+            duracaoSeg: duracaoSegCalc
+        });
     }
     if(venceu&&gameMode==='bot'&&window.PvpProgressao&&typeof PvpProgressao.registrarVitoriaBot==='function'){
         const tutRes=PvpProgressao.registrarVitoriaBot(botDifficulty);
@@ -3204,7 +3393,7 @@ function encerrarPartida(venceu, opcoes){
         fim.podePular=true;
         atualizarBotaoPularFim();
         mostrarPainelPosPartida();
-    },FIM_BLOQUEIO_MS);
+    },bloqueioEfetivoMs);
     fimIntervalContagem=setInterval(()=>{
         if(!fim){ limparTimersFim(); return; }
         if(fim.podePular) atualizarBotaoPularFim();
@@ -3222,12 +3411,12 @@ function atualizarFinisherLetal(){
     if(!atk || !alvo) return;
     const ladoAtk = atk===jogador ? 'p1' : 'p2';
 
-    // Fase 1 — Ápice (160ms = 10 ticks): arqueado para trás, joelhos dobrados, espada acima/atrás + arco semicircular branco/ciano
-    if(t<=10){
+    // Fase 1 — Ápice (~233ms = 14 ticks): arqueado para trás, joelhos dobrados, espada acima/atrás + arco semicircular brilhante
+    if(t<=14){
         if(atk.rigState){
             atk.rigState.finisherPapel='atacante';
             atk.rigState.finisherFase='apex';
-            atk.rigState.finisherProgresso=clamp(t/10,0,1);
+            atk.rigState.finisherProgresso=clamp(t/14,0,1);
         }
         if(alvo.rigState){
             alvo.rigState.finisherPapel='alvo';
@@ -3235,24 +3424,24 @@ function atualizarFinisherLetal(){
         }
         const metaX=clamp(alvo.x-dir*92, MARGEM_DERROTA_X, V_WIDTH-MARGEM_DERROTA_X-atk.width);
         const metaY=clamp(alvo.y-115, TETO_ARENA_Y+24, Y_CHAO-atk.height-85);
-        atk.x=lerp(atk.x, metaX, 0.28);
-        atk.y=lerp(atk.y, metaY, 0.28);
+        atk.x=lerp(atk.x, metaX, 0.24);
+        atk.y=lerp(atk.y, metaY, 0.24);
         atk.vx=0; atk.vy=0; atk.noChao=false;
         atk.direcao=(alvo.x>=atk.x)?1:-1;
         return;
     }
 
-    // Fase 2 — Corte Descendente (100ms = 6 ticks): rotação brusca para frente + arco gigante em foice de cima para baixo
-    if(t<=16){
+    // Fase 2 — Corte Descendente (~133ms = 8 ticks): rotação brusca para frente + arco gigante em foice de cima para baixo
+    if(t<=22){
         if(atk.rigState){
             atk.rigState.finisherFase='slash';
-            atk.rigState.finisherProgresso=clamp((t-10)/6,0,1);
+            atk.rigState.finisherProgresso=clamp((t-14)/8,0,1);
         }
         const metaX=clamp(alvo.x-dir*46, MARGEM_DERROTA_X, V_WIDTH-MARGEM_DERROTA_X-atk.width);
         const metaY=Math.max(TETO_ARENA_Y+20, alvo.y-10);
-        atk.x=lerp(atk.x, metaX, 0.42);
-        atk.y=lerp(atk.y, metaY, 0.42);
-        if(t===13 && window.PvpVfxArena && C.video.rastro!==false){
+        atk.x=lerp(atk.x, metaX, 0.36);
+        atk.y=lerp(atk.y, metaY, 0.36);
+        if(t===18 && window.PvpVfxArena && C.video.rastro!==false){
             if(typeof PvpVfxArena.emitirArcoFoice==='function'){
                 PvpVfxArena.emitirArcoFoice(alvo.x+alvo.width*0.5, alvo.y+alvo.height*0.42, dir, ladoAtk);
             } else {
@@ -3262,8 +3451,8 @@ function atualizarFinisherLetal(){
         return;
     }
 
-    // Impacto -999 (hitstop 90ms + tremor + detritos + arremesso visível dentro da arena — SEM esfera azul)
-    if(t===17){
+    // Impacto -999 (hitstop 130ms + tremor + 360° explosão + sangue/faíscas + detritos + arremesso visível)
+    if(t===23){
         const ix=alvo.x+alvo.width*0.5, iy=alvo.y+alvo.height*0.45;
         let dirLonge = (alvo.x>=atk.x)?1:-1;
         if(dirLonge===1 && (V_WIDTH-MARGEM_DERROTA_X-alvo.width)-alvo.x < 220) dirLonge=-1;
@@ -3278,22 +3467,28 @@ function atualizarFinisherLetal(){
             alvo.rigState.finisherFase='knockback';
             alvo.rigState.tempoEstado=0;
         }
-        if(C.video.tremor) shake=Math.max(shake,24);
-        flash=Math.max(flash,0.68);
+        if(C.video.tremor) shake=Math.max(shake,30);
+        flash=Math.max(flash,0.72);
         faiscas(ix,iy,34,'255,232,165',1.35);
         if(window.PvpVfxArena){
             PvpVfxArena.dispararExplosaoFinal(ix,iy,dirLonge,ladoAtk);
-            if(PvpVfxArena.emitirDetritos) PvpVfxArena.emitirDetritos(ix,iy,dirLonge,18);
+            if(PvpVfxArena.emitirDetritos) PvpVfxArena.emitirDetritos(ix,iy,dirLonge,14);
+        }
+        if(sanguePermitido() && window.PvpBloodSystem){
+            PvpBloodSystem.emitirErupcaoFinal(ix,iy,dirLonge,true);
+        } else if(!sanguePermitido() && window.PvpVfxArena){
+            if(typeof PvpVfxArena.emitirOndaChoque==='function') PvpVfxArena.emitirOndaChoque(ix,iy,'225, 245, 255',1.55);
+            PvpVfxArena.emitirFaiscasMetalicas(ix,iy,dirLonge,true);
         }
         textoDano(ix,iy-42,999,true,{final:true});
         matar(alvo,dirLonge,ultimoGolpe.dano,{preservarCorpo:true, vx:dirLonge*16.5, vy:-12.5});
         if(window.PvpEfeitos && !impactoFinalDisparado){
             impactoFinalDisparado=true;
             if(typeof PvpEfeitos.golpeFinalCinematografico==='function'){
-                PvpEfeitos.golpeFinalCinematografico(ix,iy,{congelamentoMs:90,recuperacaoMs:320,escalaMinima:0.03,quantidade:18,tremor:false});
+                PvpEfeitos.golpeFinalCinematografico(ix,iy,{congelamentoMs:130,recuperacaoMs:340,escalaMinima:0.03,quantidade:18,tremor:false});
             } else {
                 PvpEfeitos.impactoFinal(ix,iy,{quantidade:18});
-                PvpEfeitos.hitstopETremor({forte:true,congelamentoMs:90,tremor:false});
+                PvpEfeitos.hitstopETremor({forte:true,congelamentoMs:130,tremor:false});
             }
         }
         if(window.PvpCamera){
@@ -3327,9 +3522,13 @@ function atualizarFinisherLetal(){
                 atk.rigState.finisherFase='victory';
                 atk.rigState.tempoEstado=0;
             }
+            dispararEmoteVitoriaSePronto();
         }
     } else if(atk.rigState && atk.rigState.finisherFase!=='victory'){
         atk.rigState.finisherFase='victory';
+        dispararEmoteVitoriaSePronto();
+    } else if(fim && !fim.emoteDisparado && (fim.finisherTick||0)>=36){
+        dispararEmoteVitoriaSePronto();
     }
     if(alvo.noChao && Math.abs(alvo.vx||0)<1.1 && alvo.rigState){
         alvo.rigState.finisherFase='downed';
@@ -3338,14 +3537,17 @@ function atualizarFinisherLetal(){
 
 function desenharFim(c){
     if(!fim) return;
-    if(fim.finisherAtivo && (fim.finisherTick||0)<17) return;
-    const tBanner = fim.finisherAtivo ? Math.max(0,(fim.finisherTick||0)-17) : fim.t;
+    if(fim.finisherAtivo && (fim.finisherTick||0)<23) return;
+    const tBanner = fim.finisherAtivo ? Math.max(0,(fim.finisherTick||0)-23) : fim.t;
     const p=clamp(tBanner/26,0,1);
     const cy = V_HEIGHT*0.24;
     c.save();
     c.fillStyle=`rgba(4,6,10,${(.42*p).toFixed(3)})`; c.fillRect(0,0,V_WIDTH,V_HEIGHT);
     if(fim.venceu && window.PvpVfxArena && typeof PvpVfxArena.desenharVitoriaBurst==='function'){
         PvpVfxArena.desenharVitoriaBurst(c,V_WIDTH/2,cy,tBanner,true);
+    }
+    if(window.PvpEmotes && fim.emoteDisparado){
+        PvpEmotes.desenharOverlay(c, V_WIDTH, V_HEIGHT, fim.finisherAtacante);
     }
     c.textAlign='center'; c.lineJoin='round';
     const esc=1+(1-p)*(1-p)*.95;
@@ -3378,8 +3580,11 @@ function voltarDoFim(){
         try{ socket.send(JSON.stringify({tipo:'revanche_sair'})); }catch(_e){}
     }
     limparTimersFim(); fecharPainelPosPartida(); encerrarConexao(); fim=null; particulas=[]; flutuantes=[];
+    if(window.PvpEmotes) PvpEmotes.limpar();
     if(window.PvpEfeitos) PvpEfeitos.limpar();
     if(window.PvpVfxArena) PvpVfxArena.limpar();
+    if(window.PvpBloodSystem) PvpBloodSystem.limpar();
+    sincronizarIntensidadeSangue();
     if(window.PvpCamera) PvpCamera.resetar();
     showScreen('screen-main');
     if(pendenteModalTutorialCompleto){
@@ -3590,18 +3795,37 @@ function passoJogo(){
     if(shake>0){ shake*=.86; if(shake<.4) shake=0; }
     if(flash>0){ flash-=.11; if(flash<0) flash=0; }
     if(raioVida>0) raioVida--;
-    if(emPartida&&tempo%16===0) [jogador,oponente].forEach(e=>{ if(e.hp>0&&e.hp<=30) sangrar(e.x+e.width/2,e.y+e.height*.55,1,0,.25); });
+    if(emPartida&&tempo%8===0) [jogador,oponente].forEach(e=>{
+        if(e.hp>0&&e.hp<=55&&sanguePermitido()){
+            const pct = obterQuantidadeSanguePct();
+            if(pct===0 && tempo%24!==0) return;
+            if(window.PvpBloodSystem && typeof PvpBloodSystem.emitirGota==='function'){
+                PvpBloodSystem.emitirGota(e.x+e.width/2+rnd(-14,14), e.y+e.height*.52, rnd(-1.4,1.4), rnd(-1.2,1.2), rnd(2.2,4.0), Y_CHAO, true);
+                if(pct>=50){
+                    PvpBloodSystem.emitirGota(e.x+e.width/2+rnd(-14,14), e.y+e.height*.58, rnd(-1.2,1.2), rnd(-0.6,1.4), rnd(1.8,3.4), Y_CHAO, true);
+                }
+            } else {
+                sangrar(e.x+e.width/2,e.y+e.height*.55,1,0,.25);
+            }
+        }
+    });
     if(emPartida&&tempo%9===0) [jogador,oponente].forEach(e=>{ if(e.hp>0&&e.feridas) for(const f of e.feridas) if(f.t<500&&Math.random()<.1) gotejar(e,f); });
     if(CL.raios && C.video.chuva && Math.random()<.0035) dispararRaio();
 
     moverNuvens(); moverChuva(); moverPocas(); moverAmbientes(); atualizarParticulas(); passoRagdoll(); passoJorros();
+    if(window.PvpBloodSystem) PvpBloodSystem.atualizar(Y_CHAO, sanguePermitido());
     if(window.PvpVfxArena) PvpVfxArena.atualizar(1);
 
     if(modoReplay){
         if(typeof atualizarReplayPlaybackTick==='function') atualizarReplayPlaybackTick();
         atualizarAnim(jogador); atualizarAnim(oponente);
     } else if(emPartida && !pausado){
-        if(!fim) metricasPartida.ticksAtivos++;
+        if(!fim){
+            metricasPartida.ticksAtivos++;
+            if(inputs.left||inputs.right||inputs.jump||jogador.atacando||jogador.bloqueandoPorTecla||jogador.slotAtivo===2||(jogador.cooldownAtaque>0)){
+                metricasPartida.ticksComAcaoJogador++;
+            }
+        }
         fisica();
         if(!fim&&window.PvpReplays&&PvpReplays.estaGravando()){
             PvpReplays.capturarTick(metricasPartida.ticksAtivos,jogador,oponente);
@@ -3615,7 +3839,12 @@ function passoJogo(){
         if(introT<90) introT++;
         if(jogador.hp<=0||oponente.hp<=0) encerrarPartida(oponente.hp<=0);
     } else if(fim){
+        fim.t=(fim.t||0)+1;
         atualizarFinisherLetal();
+        if(!fim.finisherAtivo && !fim.emoteDisparado && fim.t>=18){
+            dispararEmoteVitoriaSePronto();
+        }
+        if(window.PvpEmotes) PvpEmotes.atualizar(1);
         atualizarAnim(jogador); atualizarAnim(oponente);
     }
     if(window.PvpCamera){
@@ -3671,10 +3900,12 @@ function render(){
 
     if(emPartida||fim||modoReplay){
         desenharManchas(c);
+        if(window.PvpBloodSystem) PvpBloodSystem.desenharManchas(c, sanguePermitido());
         if(window.PvpReliquias){
             PvpReliquias.desenharAuraArena(c, jogador, jogador.relicState, tempo);
             PvpReliquias.desenharAuraArena(c, oponente, oponente.relicState, tempo);
         }
+        if(window.PvpVfxArena && typeof PvpVfxArena.desenharFundoMundo==='function') PvpVfxArena.desenharFundoMundo(c);
         renderPersonagem(jogador); renderPersonagem(oponente);
         const ordem = jogador.y<=oponente.y ? [jogador,oponente] : [oponente,jogador];
         ordem.forEach(e=>blitPersonagem(c,e));
@@ -3682,6 +3913,7 @@ function render(){
     }
 
     desenharParticulas(c);
+    if(window.PvpBloodSystem) PvpBloodSystem.desenharParticulas(c, sanguePermitido());
     if(window.PvpVfxArena) PvpVfxArena.desenharMundo(c);
     if(CL.chuva>0) desenharChuva(c);
     desenharRaio(c);
@@ -4163,13 +4395,15 @@ function retomar(){ if(!emPartida){ showScreen('screen-main'); return; } pausado
 $('btn-pausa').addEventListener('click',alternarPausa);
 if($('btn-pular-fim')) $('btn-pular-fim').addEventListener('click',e=>{
     e.stopPropagation();
-    if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<FIM_BLOQUEIO_MS) return;
+    const minBloq=(fim&&fim.bloqueioMs)||FIM_BLOQUEIO_MS;
+    if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<minBloq) return;
     somClique();
     voltarDoFim();
 });
 if($('btn-fim-denunciar')) $('btn-fim-denunciar').addEventListener('click',e=>{
     e.stopPropagation();
-    if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<FIM_BLOQUEIO_MS) return;
+    const minBloq=(fim&&fim.bloqueioMs)||FIM_BLOQUEIO_MS;
+    if(!fim||!fim.podePular||(Date.now()-fim.iniciadoEm)<minBloq) return;
     if(!window.PvpDenuncia) return;
     somClique();
     limparTimersFim();
@@ -4220,7 +4454,7 @@ let voltandoParaPausa=false;
 /* ==================================================================
    PAINEL DE CONFIGURAÇÕES
    ================================================================== */
-const ABAS=[['video','Gráficos'],['controles','Controles'],['audio','Áudio'],['jogo','Jogo']];
+const ABAS=[['video','Gráficos'],['controles','Controles'],['audio','Áudio'],['privacidade','Privacidade'],['jogo','Jogo']];
 const sincronizadores=[];
 
 const OPC=[
@@ -4268,6 +4502,16 @@ const OPC=[
  {a:'video',t:'liga',r:'Números de dano',g:()=>C.video.numerosDano,s:v=>{C.video.numerosDano=v;}},
  {a:'video',t:'liga',r:'Sangue e ragdoll',trava16:true,g:()=>C.video.sangue!==false,
    s:v=>{ if(ehMenor16()){ aplicarTravaIdade(); toast('Bloqueado para menores de 16 anos.'); return; } C.video.sangue=v; }},
+ {a:'video',t:'range',r:'Quantidade de sangue',trava16:true,min:0,max:100,p:5,
+   desativado:()=>!sanguePermitido(),
+   f:v=>v===0?'0% (Mín.)':(v+'%'),
+   g:()=>obterQuantidadeSanguePct(),
+   s:v=>{
+     if(!sanguePermitido()){ aplicarTravaIdade(); toast(ehMenor16()?'Bloqueado para menores de 16 anos.':'Ative "Sangue e ragdoll" para ajustar a quantidade de sangue.'); return; }
+     C.video.quantidadeSangue=clamp(Math.round(v),0,100);
+     sincronizarIntensidadeSangue();
+   }},
+ {a:'video',t:'txt',r:'5% é o recomendado para aparelhos mais fracos (0% exibe o mínimo possível; 100% ativa o máximo de sangue).'},
  {a:'video',t:'liga',r:'Gore (membros decepados)',trava16:true,g:()=>C.video.gore!==false,
    s:v=>{ if(ehMenor16()){ aplicarTravaIdade(); toast('Bloqueado para menores de 16 anos.'); return; } C.video.gore=v; }},
  {a:'video',t:'liga',r:'Suavizar imagem',g:()=>C.video.suavizar,
@@ -4336,7 +4580,14 @@ const OPC=[
    }},
  {a:'jogo',t:'acao',r:'Mudar o nick',b:'ALTERAR',s:()=>{
      $('username-input').value=(C.nome||'').replace(/✔️/g,'').trim(); showScreen('screen-name'); }},
- {a:'jogo',t:'acao',r:'Loja (personagem, espada e escudo)',b:'ABRIR',s:()=>abrirLoja()},
+ {a:'jogo',t:'acao',r:'Loja (personagem, espada, escudo e emotes)',b:'ABRIR',s:()=>abrirLoja()},
+ {a:'jogo',t:'sel',r:'Emote de vitória (farpa)',g:()=>obterEmoteEquipadoLocal(),
+   o:[['guerreiro','Guerreiro — "FÁCIL DEMAIS!"'],['mago','Mago — "PREVISÍVEL..."'],['cyber','Robô / Cyber — "GG EZ // 01"']],
+   s:v=>{
+       if(!itemLiberado('emote',v)){ toast('Compre este emote na Loja → EMOTES primeiro.'); return; }
+       equiparLoja('emote',v);
+       toast('Emote de vitória atualizado!');
+   }},
  {a:'jogo',op:1,t:'liga',r:'Selo de operador ✔️ no nome',g:()=>C.seloAtivo,s:v=>{C.seloAtivo=v;atualizarNomes();}},
  {a:'jogo',t:'sel',r:'Dificuldade do robô',g:()=>C.dificuldade,
    o:[['fácil','Fácil'],['médio','Médio'],['difícil','Difícil'],['impossível','Impossível'],['humano','Humano']],
@@ -4573,10 +4824,29 @@ function construirConfig(){
             const i=document.createElement('input'); i.type='range';
             i.min=o.min; i.max=o.max; i.step=o.p||1;
             const sp=document.createElement('span'); sp.className='val';
-            i.addEventListener('input',()=>{ const v=parseFloat(i.value); o.s(v); sp.textContent=o.f?o.f(v):String(v); });
-            i.addEventListener('change',()=>{ salvar(); sincronizarUI(); });
+            const estaInativo=()=>!!(o.trava16&&ehMenor16()) || !!(typeof o.desativado==='function'&&o.desativado());
+            i.addEventListener('input',()=>{
+                if(estaInativo()){ i.value=o.g(); sincronizarUI(); return; }
+                const v=parseFloat(i.value);
+                o.s(v);
+                sp.textContent=o.f?o.f(v):String(v);
+            });
+            i.addEventListener('change',()=>{
+                if(estaInativo()){ i.value=o.g(); sincronizarUI(); return; }
+                salvar(); sincronizarUI();
+            });
             c.appendChild(i); c.appendChild(sp);
-            sincronizadores.push(()=>{ i.value=o.g(); sp.textContent=o.f?o.f(o.g()):String(o.g()); });
+            sincronizadores.push(()=>{
+                const bloqueado16=!!(o.trava16&&ehMenor16());
+                const inativo=bloqueado16 || !!(typeof o.desativado==='function'&&o.desativado());
+                i.disabled=inativo;
+                if(c.parentNode) c.parentNode.classList.toggle('linha-desativada',inativo);
+                const val=o.g();
+                i.value=val;
+                if(bloqueado16) sp.textContent='🔒 <16';
+                else if(inativo) sp.textContent='DESATIVADO';
+                else sp.textContent=o.f?o.f(val):String(val);
+            });
         } else if(o.t==='tecla'){
             c.parentNode.classList.add('linha-tecla-dupla');
             c.classList.add('ctl-teclas-dupla');
@@ -4623,8 +4893,100 @@ function construirConfig(){
         else painelJogo.appendChild(box);
         sincronizadores.push(renderizarGerenciadorPermissoesIa);
     }
+    const painelPriv=$('painel-privacidade');
+    if(painelPriv&&!$('cfg-privacidade-box')){
+        const boxPriv=document.createElement('div');
+        boxPriv.id='cfg-privacidade-box';
+        boxPriv.className='privacidade-box';
+        painelPriv.appendChild(boxPriv);
+        sincronizadores.push(renderizarConfigPrivacidade);
+    }
     atualizarOperador();
     sincronizarUI();
+}
+
+function renderizarConfigPrivacidade(){
+    const box=$('cfg-privacidade-box');
+    if(!box||!window.PvpPrivacidade) return;
+    const cfg=PvpPrivacidade.obterConfig();
+    box.innerHTML='';
+
+    const secTop=document.createElement('div');
+    secTop.className='sec';
+    secTop.textContent='Privacidade da Conta';
+    box.appendChild(secTop);
+
+    const cardTudo=document.createElement('div');
+    cardTudo.className='priv-destaque-card';
+    const infoTudo=document.createElement('div');
+    infoTudo.className='priv-info';
+    infoTudo.innerHTML='<strong>Tudo privado</strong><span>Oculta todos os seus dados de terceiros, mantendo apenas o mínimo necessário na linha do Ranking Global.</span>';
+    const btnTudo=document.createElement('button');
+    btnTudo.type='button';
+    btnTudo.id='btn-priv-tudo-privado';
+    btnTudo.className='on-off '+(cfg.tudo_privado?'sim':'nao');
+    btnTudo.textContent=cfg.tudo_privado?'ATIVADO':'DESATIVADO';
+    btnTudo.addEventListener('click',()=>{
+        PvpPrivacidade.definirTudoPrivado(!PvpPrivacidade.obterConfig().tudo_privado);
+        renderizarConfigPrivacidade();
+    });
+    cardTudo.appendChild(infoTudo);
+    cardTudo.appendChild(btnTudo);
+    box.appendChild(cardTudo);
+
+    const secInd=document.createElement('div');
+    secInd.className='sec';
+    secInd.textContent='Controles individuais (Público / Oculto)';
+    box.appendChild(secInd);
+
+    if(cfg.tudo_privado){
+        const av=document.createElement('p');
+        av.className='priv-status-aviso';
+        av.textContent='⚠️ "Tudo privado" está ativo: todos os itens abaixo permanecem ocultos para outros jogadores até você desativar o interruptor rápido.';
+        box.appendChild(av);
+    }
+
+    PvpPrivacidade.OPCOES_PRIVACIDADE.forEach(op=>{
+        const linha=linhaCfg(box, op.rotulo);
+        if(cfg.tudo_privado && linha.parentNode) linha.parentNode.classList.add('priv-linha-sobreposta');
+        const b=document.createElement('button');
+        b.type='button';
+        b.dataset.privChave=op.chave;
+        const visivel=!!cfg[op.chave];
+        b.className='on-off '+(visivel&&!cfg.tudo_privado?'sim':'nao');
+        b.textContent=cfg.tudo_privado?'OCULTO (TUDO)':(visivel?'PÚBLICO':'OCULTO');
+        b.disabled=!!cfg.tudo_privado;
+        b.title=op.desc;
+        b.addEventListener('click',()=>{
+            if(PvpPrivacidade.obterConfig().tudo_privado) return;
+            PvpPrivacidade.definirCampo(op.chave, !PvpPrivacidade.obterConfig()[op.chave]);
+            renderizarConfigPrivacidade();
+        });
+        linha.appendChild(b);
+    });
+
+    const secAnti=document.createElement('div');
+    secAnti.className='sec';
+    secAnti.textContent='Proteção anti-exposição';
+    box.appendChild(secAnti);
+
+    const cardAnti=document.createElement('div');
+    cardAnti.className='priv-destaque-card anti-exposicao';
+    const infoAnti=document.createElement('div');
+    infoAnti.className='priv-info';
+    infoAnti.innerHTML='<strong>Ocultar para amigos dos amigos</strong><span>Impede que sua conta apareça na lista de amigos visível para terceiros através de um amigo em comum sem privacidade. Aplicado também na RPC do Supabase.</span>';
+    const btnAnti=document.createElement('button');
+    btnAnti.type='button';
+    btnAnti.id='btn-priv-ocultar-amigos-dos-amigos';
+    btnAnti.className='on-off '+(cfg.ocultar_amigos_dos_amigos?'sim':'nao');
+    btnAnti.textContent=cfg.ocultar_amigos_dos_amigos?'ATIVADO':'DESATIVADO';
+    btnAnti.addEventListener('click',()=>{
+        PvpPrivacidade.definirCampo('ocultar_amigos_dos_amigos', !PvpPrivacidade.obterConfig().ocultar_amigos_dos_amigos);
+        renderizarConfigPrivacidade();
+    });
+    cardAnti.appendChild(infoAnti);
+    cardAnti.appendChild(btnAnti);
+    box.appendChild(cardAnti);
 }
 
 function atualizarAjuda(){
@@ -4773,9 +5135,10 @@ function equipadoLoja(cat){
 }
 function equiparJogador(){
     jogador.skin=C.skin||'guerreiro';
-    const esp=equipadoLoja('espada'), esc=equipadoLoja('escudo');
+    const esp=equipadoLoja('espada'), esc=equipadoLoja('escudo'), emo=equipadoLoja('emote');
     jogador.espada=itemLiberado('espada',esp)?esp:'guerreiro';
     jogador.escudo=itemLiberado('escudo',esc)?esc:'guerreiro';
+    jogador.emote=itemLiberado('emote',emo)?emo:'guerreiro';
 }
 function equiparLoja(cat,id){
     if(cat==='personagem'){
@@ -4797,6 +5160,7 @@ function desequiparItensOperador(){
 function aplicarItensRival(p){
     oponente.espada=(typeof espadaExiste==='function'&&espadaExiste(p.rivalEspada))?p.rivalEspada:oponente.skin;
     oponente.escudo=(typeof escudoExiste==='function'&&escudoExiste(p.rivalEscudo))?p.rivalEscudo:oponente.skin;
+    oponente.emote=(window.PvpEmotes&&PvpEmotes.validarEmoteId(p.rivalEmote))||(window.PvpEmotes?PvpEmotes.resolverEmoteBot(oponente):'guerreiro');
 }
 
 let pendenteModalTutorialCompleto=false;
@@ -5191,6 +5555,7 @@ function desenharMiniaturasLoja(cat){
         c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height);
         c.save(); c.translate(cv.width/2,cv.height/2);
         if(cat==='espada'){ c.translate(0,18); c.rotate(.62); desenharEspadaDe(c,falso,SKINS.guerreiro,1.2,true); }
+        else if(cat==='emote'&&window.PvpEmotes){ c.translate(-cv.width/2,-cv.height/2); PvpEmotes.desenharMiniatura(c,id,cv.width,cv.height); }
         else desenharEscudoDe(c,falso,SKINS.guerreiro,2.2);
         c.restore();
     });
@@ -5202,7 +5567,7 @@ function trocarAbaLoja(id){
         b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false');
     });
     document.querySelectorAll('.loja-painel').forEach(p=>p.classList.toggle('hidden',p.id!=='loja-painel-'+id));
-    if(id==='espada'||id==='escudo') desenharMiniaturasLoja(id);
+    if(id==='espada'||id==='escudo'||id==='emote') desenharMiniaturasLoja(id);
     atualizarLoja();
 }
 function abrirLoja(){
@@ -5375,8 +5740,8 @@ function montarSnapshotNuvem(){
         nome: (C.nome||'Jogador').slice(0,24),
         moedas: loja.saldo,
         missoes_concluidas: misConcluidas,
-        itens: { skins: loja.personagens, armas: loja.espadas, escudos: loja.escudos, tickets: loja.tickets||0 },
-        equipados: { personagem: C.skin||'guerreiro', arma: loja.espada, escudo: loja.escudo },
+        itens: { skins: loja.personagens, armas: loja.espadas, escudos: loja.escudos, emotes: loja.emotes||['guerreiro'], tickets: loja.tickets||0 },
+        equipados: { personagem: C.skin||'guerreiro', arma: loja.espada, escudo: loja.escudo, emote: loja.emote||'guerreiro' },
         missoes: mis,
         configuracoes: Object.assign({}, JSON.parse(JSON.stringify(C)), { operador:false, seloToken:'' })
     };
@@ -5403,6 +5768,52 @@ async function sincronizarReliquiasControlesNuvem(){
         reliquiasCompradas: reliquias.compradas,
         reliquiasEquipadas: reliquias.equipadas,
         controles: C.teclas
+    });
+}
+
+async function sincronizarMaestriaPatentesNuvem(){
+    if(hidratandoNuvem)return null;
+    if(!window.PvpNuvem||!PvpNuvem.perfil||!window.PvpMaestriaPatentes)return null;
+    return PvpNuvem.salvarMaestriaPatentes(PvpMaestriaPatentes.exportar());
+}
+
+async function sincronizarPrivacidadeNuvem(){
+    if(hidratandoNuvem)return null;
+    if(!window.PvpNuvem||!PvpNuvem.perfil||!window.PvpPrivacidade)return null;
+    return PvpNuvem.salvarPrivacidadePerfil(PvpPrivacidade.exportarPrivacidade());
+}
+
+async function sincronizarEstatisticasArenaNuvem(){
+    if(hidratandoNuvem)return null;
+    if(!window.PvpNuvem||!PvpNuvem.perfil||!window.PvpPrivacidade)return null;
+    return PvpNuvem.salvarEstatisticasArena(PvpPrivacidade.exportarEstatisticas());
+}
+
+if(window.PvpPrivacidade){
+    let syncPrivTimer=null;
+    let syncStatsTimer=null;
+    if(typeof PvpPrivacidade.aoAlterarPrivacidade==='function'){
+        PvpPrivacidade.aoAlterarPrivacidade(()=>{
+            if(hidratandoNuvem)return;
+            clearTimeout(syncPrivTimer);
+            syncPrivTimer=setTimeout(sincronizarPrivacidadeNuvem,350);
+        });
+    }
+    if(typeof PvpPrivacidade.aoAlterarEstatisticas==='function'){
+        PvpPrivacidade.aoAlterarEstatisticas(()=>{
+            if(hidratandoNuvem)return;
+            clearTimeout(syncStatsTimer);
+            syncStatsTimer=setTimeout(sincronizarEstatisticasArenaNuvem,450);
+        });
+    }
+}
+
+if(window.PvpMaestriaPatentes&&typeof PvpMaestriaPatentes.aoAlterar==='function'){
+    let syncPatentesTimer=null;
+    PvpMaestriaPatentes.aoAlterar(()=>{
+        if(hidratandoNuvem)return;
+        clearTimeout(syncPatentesTimer);
+        syncPatentesTimer=setTimeout(sincronizarMaestriaPatentesNuvem,350);
     });
 }
 
@@ -5446,6 +5857,7 @@ async function hidratarDaNuvem(perfil){
                 const eq=perfil.equipados||{};
                 const espadasVal=Array.isArray(it.armas)?it.armas.filter(id=>typeof espadaExiste!=='function'||espadaExiste(id)):['guerreiro'];
                 const escudosVal=Array.isArray(it.escudos)?it.escudos.filter(id=>typeof escudoExiste!=='function'||escudoExiste(id)):['guerreiro'];
+                const emotesVal=Array.isArray(it.emotes)?it.emotes.filter(id=>!window.PvpEmotes||PvpEmotes.emoteExiste(id)):['guerreiro'];
                 const skinsVal=Array.isArray(it.skins)?it.skins.filter(id=>!!LOJA_PERSONAGENS[id]):['guerreiro'];
                 const ticketsVal=Number.isFinite(Number(it.tickets))?Math.max(0,Math.floor(Number(it.tickets))):0;
                 LaminaCoin.hidratar({
@@ -5454,8 +5866,10 @@ async function hidratarDaNuvem(perfil){
                     personagens: skinsVal,
                     espadas: espadasVal,
                     escudos: escudosVal,
+                    emotes: emotesVal,
                     espada: (typeof espadaExiste==='function'&&espadaExiste(eq.arma))?eq.arma:'guerreiro',
-                    escudo: (typeof escudoExiste==='function'&&escudoExiste(eq.escudo))?eq.escudo:'guerreiro'
+                    escudo: (typeof escudoExiste==='function'&&escudoExiste(eq.escudo))?eq.escudo:'guerreiro',
+                    emote: (window.PvpEmotes&&PvpEmotes.validarEmoteId(eq.emote))||'guerreiro'
                 });
             }
             if(window.Missoes&&perfil.missoes&&Object.keys(perfil.missoes).length>0){
@@ -5530,6 +5944,55 @@ async function hidratarDaNuvem(perfil){
                 }
             }else if(rpRel&&rpRel.ok&&!rpRel.dados){
                 await sincronizarReliquiasControlesNuvem();
+            }
+        }catch(_e){}
+    }
+
+    if(window.PvpNuvem&&typeof PvpNuvem.carregarMaestriaPatentes==='function'){
+        try{
+            const rpPat=await PvpNuvem.carregarMaestriaPatentes();
+            if(rpPat&&rpPat.ok&&window.PvpMaestriaPatentes){
+                if(rpPat.dados){
+                    hidratandoNuvem=true;
+                    try{
+                        PvpMaestriaPatentes.hidratar(rpPat.dados);
+                    }finally{
+                        hidratandoNuvem=false;
+                    }
+                    const apos=PvpMaestriaPatentes.exportar();
+                    if(apos.patente_atual!==rpPat.dados.patente_atual||apos.subnivel_atual!==rpPat.dados.subnivel_atual||apos.pontos_patente!==rpPat.dados.pontos_patente){
+                        await sincronizarMaestriaPatentesNuvem();
+                    }
+                }else{
+                    await sincronizarMaestriaPatentesNuvem();
+                }
+            }
+        }catch(_e){}
+    }
+
+    if(window.PvpNuvem&&window.PvpPrivacidade){
+        try{
+            if(typeof PvpNuvem.carregarPrivacidadePerfil==='function'){
+                const rpPriv=await PvpNuvem.carregarPrivacidadePerfil();
+                if(rpPriv&&rpPriv.ok){
+                    if(rpPriv.dados){
+                        hidratandoNuvem=true;
+                        try{ PvpPrivacidade.hidratarPrivacidade(rpPriv.dados); }finally{ hidratandoNuvem=false; }
+                    }else{
+                        await sincronizarPrivacidadeNuvem();
+                    }
+                }
+            }
+            if(typeof PvpNuvem.carregarEstatisticasArena==='function'){
+                const rpStats=await PvpNuvem.carregarEstatisticasArena();
+                if(rpStats&&rpStats.ok){
+                    if(rpStats.dados){
+                        hidratandoNuvem=true;
+                        try{ PvpPrivacidade.hidratarEstatisticas(rpStats.dados); }finally{ hidratandoNuvem=false; }
+                    }else{
+                        await sincronizarEstatisticasArenaNuvem();
+                    }
+                }
             }
         }catch(_e){}
     }
@@ -6450,16 +6913,32 @@ async function abrirRanking(){
     }
 
     const { top3, lista: jogadores, recompensas }=r.dados;
+    const tamparEstado=window.PvpPrivacidade?PvpPrivacidade.obterTamparRanking():{tampar_tudo:false,jogadores_tampados:[]};
+    const btnTamparTudo=$('btn-ranking-tampar-tudo');
+    if(btnTamparTudo){
+        btnTamparTudo.classList.toggle('ativo',!!tamparEstado.tampar_tudo);
+        btnTamparTudo.setAttribute('aria-pressed',tamparEstado.tampar_tudo?'true':'false');
+        btnTamparTudo.textContent=tamparEstado.tampar_tudo?'👁️ MOSTRAR TODOS':'🙈 TAMPAR TUDO';
+    }
+    const statusTampar=$('ranking-tampar-status');
+    if(statusTampar){
+        statusTampar.textContent=tamparEstado.tampar_tudo
+            ? 'Todos os emotes e dados expositivos estão tampados.'
+            : (tamparEstado.jogadores_tampados.length
+                ? ('Jogadores ocultados manualmente: '+tamparEstado.jogadores_tampados.length)
+                : 'Privacidade local no Ranking:');
+    }
     if(podium){
         const medalhas={ 1:'🥇 1º', 2:'🥈 2º', 3:'🥉 3º' };
         top3.forEach(j=>{
+            const tampado=j.id!==meuId && window.PvpPrivacidade && PvpPrivacidade.jogadorEstaTampado(j.id);
             const card=document.createElement('div');
-            card.className='podio-card pos-'+j.posicao;
+            card.className='podio-card pos-'+j.posicao+(tampado?' tampado':'');
             const pos=document.createElement('div'); pos.className='podio-pos'; pos.textContent=medalhas[j.posicao]||('#'+j.posicao);
             const av=criarAvatarEl(j.avatar_url, j.nome);
             const nm=document.createElement('div'); nm.className='podio-nome'; nm.textContent=j.nome;
             const id=document.createElement('div'); id.className='podio-id'; id.textContent='@'+j.identificador;
-            const pt=document.createElement('div'); pt.className='podio-pts'; pt.textContent=j.pontuacao+' pts';
+            const pt=document.createElement('div'); pt.className='podio-pts'; pt.textContent=tampado?'🔒 Tampado':(j.pontuacao+' pts');
             card.appendChild(pos); card.appendChild(av); card.appendChild(nm); card.appendChild(id); card.appendChild(pt);
             if(recompensas&&recompensas[j.posicao]){
                 const pr=document.createElement('div'); pr.className='podio-premio'; pr.textContent='Prêmio: '+recompensas[j.posicao]+' moedas';
@@ -6468,6 +6947,15 @@ async function abrirRanking(){
             const desafioPodio=rankingDesafiosCache.get(j.id);
             if(desafioPodio&&j.id!==meuId){
                 card.appendChild(criarBotaoAceitarDesafio(desafioPodio,'podio-desafio-btn'));
+            }
+            if(meuId){
+                card.classList.add('inspecionavel');
+                card.title='Clique para ver detalhes sobre '+j.nome;
+                card.addEventListener('click',ev=>{
+                    if(ev.target&&ev.target.closest&&ev.target.closest('.btn-aceitar-desafio')) return;
+                    somClique();
+                    abrirDetalhesJogador(j.id);
+                });
             }
             podium.appendChild(card);
         });
@@ -6479,8 +6967,9 @@ async function abrirRanking(){
             return;
         }
         jogadores.forEach(j=>{
+            const tampado=j.id!==meuId && window.PvpPrivacidade && PvpPrivacidade.jogadorEstaTampado(j.id);
             const row=document.createElement('div');
-            row.className='ranking-linha'+(j.id===meuId?' eu':'');
+            row.className='ranking-linha'+(j.id===meuId?' eu':'')+(meuId?' inspecionavel':'')+(tampado?' tampado':'');
             const esq=document.createElement('div'); esq.className='ranking-esq';
             const pos=document.createElement('span'); pos.className='ranking-pos'; pos.textContent='#'+j.posicao;
             const av=criarAvatarEl(j.avatar_url, j.nome);
@@ -6493,8 +6982,25 @@ async function abrirRanking(){
             const dir=document.createElement('div'); dir.className='ranking-dir';
             const pts=document.createElement('div'); pts.className='ranking-pts'; pts.textContent=j.pontuacao+' pts';
             const meta=document.createElement('div'); meta.className='ranking-meta';
-            meta.textContent=(j.moedas||0)+'🪙 · '+(j.vitorias_multiplayer||0)+'⚔️';
+            if(tampado){
+                meta.textContent='🙈 Tampado';
+            } else {
+                const txtMoedas=j.moedas==null?'🔒':(j.moedas+'🪙');
+                const txtOnline=j.vitorias_multiplayer==null?'🔒':(j.vitorias_multiplayer+'⚔️');
+                meta.textContent=txtMoedas+' · '+txtOnline;
+            }
             dir.appendChild(pts); dir.appendChild(meta);
+            if(meuId){
+                const dica=document.createElement('span');
+                dica.className='ranking-ver-dica';
+                dica.textContent='Ver detalhes';
+                dir.appendChild(dica);
+                row.addEventListener('click',ev=>{
+                    if(ev.target&&ev.target.closest&&ev.target.closest('.btn-aceitar-desafio')) return;
+                    somClique();
+                    abrirDetalhesJogador(j.id);
+                });
+            }
             const desafioLinha=rankingDesafiosCache.get(j.id);
             if(desafioLinha&&j.id!==meuId){
                 dir.appendChild(criarBotaoAceitarDesafio(desafioLinha));
@@ -6506,7 +7012,276 @@ async function abrirRanking(){
     }
 }
 
+function fecharDetalhesJogador(){
+    const modal=$('modal-detalhes-jogador');
+    if(modal) modal.classList.add('hidden');
+}
+
+function criarBlocoPrivado(titulo, cheio){
+    const div=document.createElement('div');
+    div.className='detalhes-bloco'+(cheio?' cheio':'');
+    const h3=document.createElement('h3'); h3.textContent=titulo;
+    const sp=document.createElement('span'); sp.className='detalhes-privado'; sp.textContent='🔒 Privado';
+    div.appendChild(h3); div.appendChild(sp);
+    return div;
+}
+
+async function abrirDetalhesJogador(alvoId){
+    if(!window.PvpNuvem||!PvpNuvem.usuario){
+        toast('Entre na sua conta em nuvem para ver detalhes de outros jogadores.');
+        return;
+    }
+    const modal=$('modal-detalhes-jogador');
+    const corpo=$('detalhes-jogador-corpo');
+    if(!modal||!corpo) return;
+    modal.classList.remove('hidden');
+    corpo.innerHTML='';
+    msgBox('detalhes-jogador-msg','Carregando perfil público...',false);
+    if($('detalhes-jogador-nick')) $('detalhes-jogador-nick').textContent='...';
+    if($('detalhes-jogador-id')) $('detalhes-jogador-id').textContent='@...';
+    if($('detalhes-jogador-relacao')) $('detalhes-jogador-relacao').classList.add('hidden');
+
+    const r=await PvpNuvem.obterDetalhesJogadorPublico(alvoId);
+    if(!r||!r.ok||!r.dados){
+        msgBox('detalhes-jogador-msg',(r&&r.erro)||'Não foi possível carregar os detalhes.',true);
+        return;
+    }
+    msgBox('detalhes-jogador-msg','');
+    const info=r.dados.jogador||{};
+    const b=r.dados.blocos||{};
+
+    if($('detalhes-jogador-nick')) $('detalhes-jogador-nick').textContent=info.nome||'Jogador';
+    if($('detalhes-jogador-id')) $('detalhes-jogador-id').textContent='@'+(info.identificador||'—');
+    const av=$('detalhes-jogador-avatar');
+    if(av){
+        av.innerHTML='';
+        if(info.avatar_url){
+            const img=document.createElement('img'); img.src=info.avatar_url; img.alt=info.nome||'Avatar';
+            av.appendChild(img);
+        } else {
+            av.textContent=(info.nome||'?').trim().charAt(0).toUpperCase();
+        }
+    }
+    const rel=$('detalhes-jogador-relacao');
+    if(rel){
+        if(info.eh_proprio){ rel.textContent='Você'; rel.classList.remove('hidden'); }
+        else if(info.eh_amigo){ rel.textContent='Amigo'; rel.classList.remove('hidden'); }
+        else { rel.classList.add('hidden'); }
+    }
+
+    const btnTamparEsp=$('btn-detalhes-tampar-jogador');
+    const tampadoLocal=!info.eh_proprio && window.PvpPrivacidade && PvpPrivacidade.jogadorEstaTampado(info.id);
+    const tampadoTudo=!info.eh_proprio && window.PvpPrivacidade && PvpPrivacidade.obterTamparRanking().tampar_tudo;
+    if(btnTamparEsp){
+        if(info.eh_proprio || !window.PvpPrivacidade){
+            btnTamparEsp.classList.add('hidden');
+            btnTamparEsp.onclick=null;
+        } else {
+            const espAtivo=PvpPrivacidade.jogadorTampadoEspecifico(info.id);
+            btnTamparEsp.classList.remove('hidden');
+            btnTamparEsp.classList.toggle('ativo', espAtivo);
+            btnTamparEsp.setAttribute('aria-pressed', espAtivo?'true':'false');
+            btnTamparEsp.textContent=espAtivo?'👁️ Mostrar este jogador':'🙈 Ocultar deste jogador';
+            btnTamparEsp.onclick=()=>{
+                somClique();
+                PvpPrivacidade.alternarTamparJogadorRanking(info.id);
+                abrirDetalhesJogador(info.id);
+                abrirRanking();
+            };
+        }
+    }
+
+    if(tampadoLocal){
+        const divT=document.createElement('div');
+        divT.className='detalhes-bloco cheio';
+        divT.innerHTML='<h3>Emote &amp; Dados Expositivos</h3>'+
+            '<span class="detalhes-privado">🙈 Ocultado por você'+(tampadoTudo?' (modo "Tampar tudo" ativo)':' (ocultação específica ativa)')+'</span>'+
+            '<p>O emote de provocação e os dados expositivos deste jogador estão ocultos localmente neste dispositivo.</p>';
+        corpo.appendChild(divT);
+        return;
+    }
+
+    // Emote de vitória equipado (farpa)
+    if(!b.emote_equipado||b.emote_equipado.privado||!b.emote_equipado.visivel){
+        corpo.appendChild(criarBlocoPrivado('Emote de Vitória (Farpa)', true));
+    } else if(window.PvpEmotes){
+        const de=(b.emote_equipado.dados&&b.emote_equipado.dados.emote_id)||'guerreiro';
+        const emInfo=PvpEmotes.emoteInfo(de);
+        const divE=document.createElement('div');
+        divE.className='detalhes-bloco cheio';
+        divE.innerHTML='<h3>Emote de Vitória (Farpa)</h3>';
+        const wrapE=document.createElement('div');
+        wrapE.className='detalhes-emote-card';
+        const cvE=document.createElement('canvas');
+        cvE.width=128; cvE.height=128; cvE.className='detalhes-emote-canvas';
+        PvpEmotes.desenharMiniatura(cvE.getContext('2d'), emInfo.id, 128, 128);
+        const txtE=document.createElement('div');
+        txtE.innerHTML='<p><strong>'+emInfo.nome+'</strong></p><span class="detalhes-emote-frase">"'+emInfo.frase+'"</span>';
+        wrapE.appendChild(cvE);
+        wrapE.appendChild(txtE);
+        divE.appendChild(wrapE);
+        corpo.appendChild(divE);
+    }
+
+    const buscarDegrau=(pat,sub)=>{
+        if(!window.PvpMaestriaPatentes||!Array.isArray(PvpMaestriaPatentes.ESCADA_PATENTES)) return null;
+        return PvpMaestriaPatentes.ESCADA_PATENTES.find(d=>d.patente===pat&&d.subnivel===sub)||PvpMaestriaPatentes.ESCADA_PATENTES[0];
+    };
+
+    // Patente atual
+    if(!b.patente_atual||b.patente_atual.privado||!b.patente_atual.visivel){
+        corpo.appendChild(criarBlocoPrivado('Patente de Maestria'));
+    } else {
+        const dp=b.patente_atual.dados||{};
+        const dObj=buscarDegrau(dp.patente_atual, Number(dp.subnivel_atual)||1);
+        const div=document.createElement('div'); div.className='detalhes-bloco';
+        div.innerHTML='<h3>Patente de Maestria</h3>';
+        const row=document.createElement('div'); row.className='detalhes-patente-row';
+        if(dObj&&window.PvpMaestriaPatentes){
+            const wrap=document.createElement('div');
+            wrap.innerHTML=PvpMaestriaPatentes.renderizarEscudoSvg(dObj, 54);
+            row.appendChild(wrap);
+        }
+        const txt=document.createElement('div');
+        txt.innerHTML='<p><strong>'+(dObj?dObj.nome:(dp.patente_atual||'Recruta'))+'</strong></p><p>Temporada '+(dp.temporada_atual||'—')+' · '+(dp.pontos_patente||0)+' pts</p>';
+        row.appendChild(txt);
+        div.appendChild(row);
+        corpo.appendChild(div);
+    }
+
+    // Ranking Global
+    if(!b.ranking_global||b.ranking_global.privado||!b.ranking_global.visivel){
+        corpo.appendChild(criarBlocoPrivado('Ranking Global'));
+    } else {
+        const dr=b.ranking_global.dados||{};
+        const div=document.createElement('div'); div.className='detalhes-bloco';
+        div.innerHTML='<h3>Ranking Global</h3><p>Posição: <strong>#'+(dr.posicao||'—')+'</strong></p><p>Pontuação justa: <strong>'+(dr.pontuacao||0)+' pts</strong></p>';
+        corpo.appendChild(div);
+    }
+
+    // LâminaCoins
+    if(!b.laminacoins||b.laminacoins.privado||!b.laminacoins.visivel){
+        corpo.appendChild(criarBlocoPrivado('LâminaCoins'));
+    } else {
+        const dm=b.laminacoins.dados||{};
+        const div=document.createElement('div'); div.className='detalhes-bloco';
+        div.innerHTML='<h3>LâminaCoins</h3><p><strong>'+(dm.moedas||0)+' 🪙</strong></p>';
+        corpo.appendChild(div);
+    }
+
+    // Partidas totais
+    if(!b.partidas_totais||b.partidas_totais.privado||!b.partidas_totais.visivel){
+        corpo.appendChild(criarBlocoPrivado('Partidas Totais'));
+    } else {
+        const dp=b.partidas_totais.dados||{};
+        const div=document.createElement('div'); div.className='detalhes-bloco';
+        div.innerHTML='<h3>Partidas Totais</h3><p>Total: <strong>'+(dp.partidas_totais||0)+'</strong></p><p>Vitórias: <strong>'+(dp.vitorias_totais||0)+'</strong> · Derrotas: <strong>'+(dp.derrotas_totais||0)+'</strong></p>';
+        corpo.appendChild(div);
+    }
+
+    // Partidas online
+    if(!b.partidas_online||b.partidas_online.privado||!b.partidas_online.visivel){
+        corpo.appendChild(criarBlocoPrivado('Partidas Online'));
+    } else {
+        const do_=b.partidas_online.dados||{};
+        const div=document.createElement('div'); div.className='detalhes-bloco';
+        div.innerHTML='<h3>Partidas Online</h3><p>Vitórias: <strong>'+(do_.vitorias_online||0)+'</strong> · Derrotas: <strong>'+(do_.derrotas_online||0)+'</strong></p>';
+        corpo.appendChild(div);
+    }
+
+    // Métricas extras de arena
+    if(!b.metricas_extras||b.metricas_extras.privado||!b.metricas_extras.visivel){
+        corpo.appendChild(criarBlocoPrivado('Métricas Extras de Arena'));
+    } else {
+        const de=b.metricas_extras.dados||{};
+        const tempoTxt=window.PvpPrivacidade?PvpPrivacidade.formatarTempoDuelo(de.tempo_total_duelo_seg||0):(Math.round(de.tempo_total_duelo_seg||0)+'s');
+        const div=document.createElement('div'); div.className='detalhes-bloco';
+        div.innerHTML='<h3>Métricas Extras de Arena</h3><p>Taxa de vitória: <strong>'+(de.taxa_vitoria_pct||0)+'%</strong> · Máx. sequência: <strong>'+(de.sequencia_max_vitorias||0)+'</strong></p><p>Dano total: <strong>'+(de.dano_total_causado||0)+'</strong> · Tempo em duelo: <strong>'+tempoTxt+'</strong></p>';
+        corpo.appendChild(div);
+    }
+
+    // Bots detalhado
+    if(!b.bots_detalhado||b.bots_detalhado.privado||!b.bots_detalhado.visivel){
+        corpo.appendChild(criarBlocoPrivado('Desempenho contra Bots', true));
+    } else {
+        const db=b.bots_detalhado.dados||{};
+        const div=document.createElement('div'); div.className='detalhes-bloco cheio';
+        div.innerHTML='<h3>Desempenho contra Bots</h3><div class="detalhes-bots-grid">'+
+            '<div class="detalhes-bot-pill">Fácil: <strong>'+((db.facil&&db.facil.vitorias)||0)+'V / '+((db.facil&&db.facil.derrotas)||0)+'D</strong></div>'+
+            '<div class="detalhes-bot-pill">Médio: <strong>'+((db.medio&&db.medio.vitorias)||0)+'V / '+((db.medio&&db.medio.derrotas)||0)+'D</strong></div>'+
+            '<div class="detalhes-bot-pill">Difícil: <strong>'+((db.dificil&&db.dificil.vitorias)||0)+'V / '+((db.dificil&&db.dificil.derrotas)||0)+'D</strong></div>'+
+            '<div class="detalhes-bot-pill">Impossível: <strong>'+((db.impossivel&&db.impossivel.vitorias)||0)+'V / '+((db.impossivel&&db.impossivel.derrotas)||0)+'D</strong></div>'+
+        '</div>';
+        corpo.appendChild(div);
+    }
+
+    // Histórico mensal de patentes
+    if(!b.historico_patentes||b.historico_patentes.privado||!b.historico_patentes.visivel){
+        corpo.appendChild(criarBlocoPrivado('Histórico Mensal de Patentes', true));
+    } else {
+        const hist=Array.isArray(b.historico_patentes.dados)?b.historico_patentes.dados:[];
+        const div=document.createElement('div'); div.className='detalhes-bloco cheio';
+        div.innerHTML='<h3>Histórico Mensal de Patentes</h3>';
+        if(!hist.length){
+            const p=document.createElement('p'); p.textContent='Nenhuma temporada encerrada ainda.';
+            div.appendChild(p);
+        } else {
+            const strip=document.createElement('div'); strip.className='detalhes-hist-strip';
+            hist.forEach(item=>{
+                const dObj=buscarDegrau(item.patente_alcancada, Number(item.subnivel_alcancado)||1);
+                const card=document.createElement('div'); card.className='detalhes-hist-item';
+                card.innerHTML=(dObj&&window.PvpMaestriaPatentes?PvpMaestriaPatentes.renderizarEscudoSvg(dObj,38):'')+
+                    '<strong>'+item.temporada_id+'</strong>'+
+                    '<span>'+item.codigo_alcancado+' · Pico '+item.pico_codigo+'</span>';
+                strip.appendChild(card);
+            });
+            div.appendChild(strip);
+        }
+        corpo.appendChild(div);
+    }
+
+    // Amigos (com camada adicional anti-exposição no frontend)
+    if(!b.amigos||b.amigos.privado||!b.amigos.visivel){
+        corpo.appendChild(criarBlocoPrivado('Amigos', true));
+    } else {
+        const da=b.amigos.dados||{};
+        const meuId=PvpNuvem.usuario?PvpNuvem.usuario.id:null;
+        const visiveis=window.PvpPrivacidade
+            ? PvpPrivacidade.filtrarAmigosVisiveis(da.amigos_visiveis||[], meuId)
+            : (Array.isArray(da.amigos_visiveis)?da.amigos_visiveis:[]);
+        const div=document.createElement('div'); div.className='detalhes-bloco cheio';
+        div.innerHTML='<h3>Amigos ('+(da.total_amigos||0)+')</h3>';
+        if(!visiveis.length){
+            const p=document.createElement('p');
+            p.textContent=(da.total_amigos||0)>0?'Nenhum amigo visível (privacidade anti-exposição ativa).':'Nenhum amigo adicionado ainda.';
+            div.appendChild(p);
+        } else {
+            const wrap=document.createElement('div'); wrap.className='detalhes-amigos-lista';
+            visiveis.forEach(a=>{
+                const chip=document.createElement('span'); chip.className='detalhes-amigo-chip';
+                chip.textContent=a.nome+' (@'+a.identificador+')';
+                wrap.appendChild(chip);
+            });
+            div.appendChild(wrap);
+        }
+        corpo.appendChild(div);
+    }
+}
+
+if($('btn-fechar-detalhes-jogador')) $('btn-fechar-detalhes-jogador').addEventListener('click', fecharDetalhesJogador);
+if($('modal-detalhes-jogador')) $('modal-detalhes-jogador').addEventListener('click', ev=>{
+    if(ev.target===$('modal-detalhes-jogador')) fecharDetalhesJogador();
+});
+
 if($('btn-ranking-atualizar')) $('btn-ranking-atualizar').addEventListener('click', abrirRanking);
+if($('btn-ranking-tampar-tudo')) $('btn-ranking-tampar-tudo').addEventListener('click', ()=>{
+    if(!window.PvpPrivacidade) return;
+    somClique();
+    const atual=PvpPrivacidade.obterTamparRanking().tampar_tudo;
+    PvpPrivacidade.definirTamparTudoRanking(!atual);
+    toast(!atual?'Todos os emotes e dados expositivos foram tampados.':'Exibição do Ranking restaurada.');
+    abrirRanking();
+});
 if($('btn-ranking-desafiar')){
     $('btn-ranking-desafiar').addEventListener('click', async ()=>{
         if(!window.PvpNuvem||!PvpNuvem.usuario||!PvpNuvem.perfil){
@@ -6994,6 +7769,7 @@ function abrirSuporteIA(){
         iframe.setAttribute('src','../chat/suporte.html');
     }
     painel.classList.remove('hidden');
+    sincronizarBadgeCriador();
     notificarModoSuporteIframe();
 }
 
@@ -7022,6 +7798,7 @@ function fecharSuporteIA(){
     }
     const painel=$('painel-suporte-ia');
     if(painel) painel.classList.add('hidden');
+    sincronizarBadgeCriador();
 }
 
 if($('btn-suporte-ia')) $('btn-suporte-ia').addEventListener('click',()=>{ somClique(); abrirSuporteIA(); });
@@ -7267,7 +8044,7 @@ function abrirConsentimentoReplay(replayId, onEnviado){
     modal.classList.remove('hidden');
 }
 function resetarEntidadeReplay(ent, px, py){
-    ent.morto=false; ent.derrubado=false; ent.derruboAng=0; ent.derruboDir=1;
+    ent.morto=false; ent.derrubado=false; ent.derruboAng=0; ent.derruboDir=1; ent.pousouDerrota=false;
     ent.vx=0; ent.vy=0; ent.kbVx=0; ent.lungeVx=0; ent.ataqueEstado=null;
     ent.feridas=[]; ent.flash=0; ent.trail=[];
     ent.animAtaque=0; ent.cooldownAtaque=0; ent.atacando=false; ent.squash=1;
@@ -7307,10 +8084,27 @@ function aplicarQuadroReplay(idxFloat){
                 faiscas(ev.x,ev.y,14,'150,225,255',.75);
                 anel(ev.x,ev.y,'150,225,255');
                 if(window.PvpCamera&&C.video.tremor) PvpCamera.tremer({intensidade:6,decaimento:0.8,dirX:ev.dir,ativo:true});
+            } else if(ev.tipo==='final'){
+                const ladoReplay=ev.autor==='oponente'?'p2':'p1';
+                const dirReplay=ev.dir||1;
+                faiscas(ev.x,ev.y,34,'255,232,165',1.35);
+                if(window.PvpVfxArena){
+                    PvpVfxArena.dispararExplosaoFinal(ev.x,ev.y,dirReplay,ladoReplay);
+                    if(PvpVfxArena.emitirDetritos) PvpVfxArena.emitirDetritos(ev.x,ev.y,dirReplay,14);
+                }
+                if(sanguePermitido() && window.PvpBloodSystem){
+                    PvpBloodSystem.emitirErupcaoFinal(ev.x,ev.y,dirReplay,true);
+                } else if(!sanguePermitido() && window.PvpVfxArena){
+                    if(typeof PvpVfxArena.emitirOndaChoque==='function') PvpVfxArena.emitirOndaChoque(ev.x,ev.y,'225, 245, 255',1.55);
+                    PvpVfxArena.emitirFaiscasMetalicas(ev.x,ev.y,dirReplay,true);
+                }
+                textoDano(ev.x,ev.y-42,999,true,{final:true});
+                if(window.PvpCamera&&C.video.tremor) PvpCamera.tremer({intensidade:28,decaimento:0.85,dirX:dirReplay,ativo:true});
             } else {
-                faiscas(ev.x,ev.y,ev.tipo==='final'?34:18,'255,236,190',ev.tipo==='final'?1.2:0.9);
+                faiscas(ev.x,ev.y,18,'255,236,190',0.9);
                 anel(ev.x,ev.y,'255,240,210');
-                if(window.PvpCamera&&C.video.tremor) PvpCamera.tremer({intensidade:ev.tipo==='final'?28:14,decaimento:0.85,dirX:ev.dir,ativo:true});
+                sangrar(ev.x,ev.y,(ev.dano||8)>4?34:18,ev.dir||1,(ev.dano||8)>4?1.25:0.85);
+                if(window.PvpCamera&&C.video.tremor) PvpCamera.tremer({intensidade:14,decaimento:0.85,dirX:ev.dir,ativo:true});
             }
         }
     }
@@ -7389,6 +8183,8 @@ function encerrarPlaybackReplay(){
     resetarEntidadeReplay(oponente);
     if(window.PvpEfeitos) PvpEfeitos.limpar();
     if(window.PvpVfxArena) PvpVfxArena.limpar();
+    if(window.PvpBloodSystem) PvpBloodSystem.limpar();
+    sincronizarIntensidadeSangue();
     if(window.PvpCamera) PvpCamera.resetar();
     equiparJogador(); atualizarNomes();
     showScreen('screen-main');

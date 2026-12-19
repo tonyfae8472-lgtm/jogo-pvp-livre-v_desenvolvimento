@@ -186,6 +186,10 @@
         </div>
 
         <div id="ranking-podio" class="ranking-podio"></div>
+        <div class="ranking-priv-barra">
+            <span id="ranking-tampar-status">Privacidade local no Ranking:</span>
+            <button type="button" id="btn-ranking-tampar-tudo" class="btn-tampar-tudo" aria-pressed="false">🙈 TAMPAR TUDO</button>
+        </div>
         <p id="ranking-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
         <div id="ranking-lista" class="ranking-lista"></div>
 
@@ -284,5 +288,29 @@
                     <button type="submit" id="btn-denuncia-enviar" class="btn-destaque btn-perigo">Enviar denúncia</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div id="modal-detalhes-jogador" class="modal-detalhes-jogador hidden" role="dialog" aria-modal="true" aria-labelledby="detalhes-jogador-titulo">
+        <div class="nuvem-card detalhes-jogador-caixa">
+            <div class="detalhes-jogador-topo">
+                <div class="detalhes-jogador-ident">
+                    <div id="detalhes-jogador-avatar" class="item-avatar detalhes-avatar">?</div>
+                    <div>
+                        <h2 id="detalhes-jogador-titulo">Ver detalhes sobre este jogador</h2>
+                        <div class="detalhes-jogador-sub">
+                            <span id="detalhes-jogador-nick" class="detalhes-nick">—</span>
+                            <span id="detalhes-jogador-id" class="perfil-id">@—</span>
+                            <span id="detalhes-jogador-relacao" class="detalhes-relacao hidden"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="detalhes-topo-acoes">
+                    <button type="button" id="btn-detalhes-tampar-jogador" class="btn-tampar-especifico hidden" aria-pressed="false">🙈 Ocultar deste jogador</button>
+                    <button type="button" id="btn-fechar-detalhes-jogador" class="btn-fechar-chat" aria-label="Fechar detalhes do jogador">✕</button>
+                </div>
+            </div>
+            <p id="detalhes-jogador-msg" class="nuvem-msg hidden" role="status" aria-live="polite"></p>
+            <div id="detalhes-jogador-corpo" class="detalhes-jogador-corpo"></div>
         </div>
     </div>

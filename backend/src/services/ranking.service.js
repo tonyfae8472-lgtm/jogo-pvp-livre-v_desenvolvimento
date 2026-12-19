@@ -15,19 +15,43 @@ export async function obterRanking(limite = 50, token = null) {
   const lim = Math.min(100, Math.max(1, parseInt(String(limite), 10) || 50));
   const sb = obterClienteSupabase(token);
 
-  const { data, error } = await sb
-    .from('perfis')
-    .select('id, identificador, nome, avatar_url, pontuacao, moedas, vitorias_multiplayer, missoes_concluidas')
-    .order('pontuacao', { ascending: false })
-    .order('criado_em', { ascending: true })
-    .limit(lim);
+  const [{ data, error }, { data: privRows }] = await Promise.all([
+    sb
+      .from('perfis')
+      .select('id, identificador, nome, avatar_url, pontuacao, moedas, vitorias_multiplayer, missoes_concluidas')
+      .order('pontuacao', { ascending: false })
+      .order('criado_em', { ascending: true })
+      .limit(lim),
+    sb
+      .from('privacidade_perfil')
+      .select('user_id, tudo_privado, mostrar_laminacoins, mostrar_partidas_online')
+  ]);
 
   if (error) throw mapearErroSupabase(error, 'Erro ao carregar ranking.');
 
-  const lista = (data || []).map((perfil, indice) => ({
-    ...perfil,
-    posicao: indice + 1
-  }));
+  const mapaPriv = new Map();
+  for (const pr of (privRows || [])) {
+    mapaPriv.set(pr.user_id, pr);
+  }
+
+  const lista = (data || []).map((perfil, indice) => {
+    const pr = mapaPriv.get(perfil.id);
+    const tudoPriv = !!(pr && pr.tudo_privado);
+    const podeMoedas = !tudoPriv && (!pr || pr.mostrar_laminacoins !== false);
+    const podeOnline = !tudoPriv && (!pr || pr.mostrar_partidas_online !== false);
+    return {
+      id: perfil.id,
+      identificador: perfil.identificador,
+      nome: perfil.nome,
+      avatar_url: perfil.avatar_url,
+      pontuacao: perfil.pontuacao,
+      moedas: podeMoedas ? perfil.moedas : null,
+      vitorias_multiplayer: podeOnline ? perfil.vitorias_multiplayer : null,
+      missoes_concluidas: tudoPriv ? null : perfil.missoes_concluidas,
+      privado: tudoPriv,
+      posicao: indice + 1
+    };
+  });
 
   const recompensas = await obterRecompensasRanking(token);
 

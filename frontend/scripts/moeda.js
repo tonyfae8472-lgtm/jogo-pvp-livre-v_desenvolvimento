@@ -7,7 +7,7 @@
     const CHAVE_LOJA = 'pvp_livre_loja_v1';
     const MAX_POR_VITORIA = 10;
     const PRECO_TICKET = 10;
-    const CATEGORIAS = { personagem:'personagens', espada:'espadas', escudo:'escudos' };
+    const CATEGORIAS = { personagem:'personagens', espada:'espadas', escudo:'escudos', emote:'emotes' };
     const RECOMPENSA_BASE = { 'fácil':4, 'médio':6, 'difícil':8, 'impossível':10, 'humano':8, online:8 };
 
     function dadosPadrao(){
@@ -17,8 +17,10 @@
             personagens: ['guerreiro'],
             espadas: ['guerreiro'],
             escudos: ['guerreiro'],
+            emotes: ['guerreiro'],
             espada: 'guerreiro',
-            escudo: 'guerreiro'
+            escudo: 'guerreiro',
+            emote: 'guerreiro'
         };
     }
 
@@ -40,11 +42,12 @@
             if(s && typeof s === 'object'){
                 d.saldo = normalizarInteiroNaoNegativo(s.saldo, 999999);
                 d.tickets = normalizarInteiroNaoNegativo(s.tickets, 999999);
-                ['personagens','espadas','escudos'].forEach(k => {
+                ['personagens','espadas','escudos','emotes'].forEach(k => {
                     listaValida(s[k]).forEach(id => { if(!d[k].includes(id)) d[k].push(id); });
                 });
                 if(typeof s.espada === 'string') d.espada = s.espada;
                 if(typeof s.escudo === 'string') d.escudo = s.escudo;
+                if(typeof s.emote === 'string') d.emote = s.emote;
             }
         }catch(err){}
         return d;
@@ -76,8 +79,10 @@
             personagens: dados.personagens.slice(),
             espadas: dados.espadas.slice(),
             escudos: dados.escudos.slice(),
+            emotes: dados.emotes.slice(),
             espada: dados.espada,
-            escudo: dados.escudo
+            escudo: dados.escudo,
+            emote: dados.emote
         };
     }
 
@@ -86,12 +91,13 @@
         const d = dadosPadrao();
         d.saldo = normalizarInteiroNaoNegativo(novos.saldo, 999999);
         d.tickets = normalizarInteiroNaoNegativo(novos.tickets, 999999);
-        ['personagens','espadas','escudos'].forEach(k => {
+        ['personagens','espadas','escudos','emotes'].forEach(k => {
             listaValida(novos[k]).forEach(id => { if(!d[k].includes(id)) d[k].push(id); });
             if(!d[k].includes('guerreiro')) d[k].unshift('guerreiro');
         });
         if(typeof novos.espada === 'string' && novos.espada) d.espada = novos.espada;
         if(typeof novos.escudo === 'string' && novos.escudo) d.escudo = novos.escudo;
+        if(typeof novos.emote === 'string' && novos.emote) d.emote = novos.emote;
         dados = d;
         hidratando = true;
         try{ salvarLoja(); }finally{ hidratando = false; }
@@ -211,11 +217,12 @@
     function equipado(categoria){
         if(categoria === 'espada') return dados.espada;
         if(categoria === 'escudo') return dados.escudo;
+        if(categoria === 'emote') return dados.emote;
         return null;
     }
 
     function equipar(categoria, id){
-        if(categoria !== 'espada' && categoria !== 'escudo') return;
+        if(categoria !== 'espada' && categoria !== 'escudo' && categoria !== 'emote') return;
         dados[categoria] = id;
         salvarLoja();
     }

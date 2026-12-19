@@ -145,6 +145,38 @@
         padding: 10px 14px;
     }
 
+    .creator-badge-splash {
+        position: fixed;
+        left: calc(14px + env(safe-area-inset-left, 0px));
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 205, 105, 0.3);
+        background: linear-gradient(180deg, rgba(14, 19, 30, 0.84), rgba(7, 10, 16, 0.9));
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        color: #f4e2b8;
+        font-family: inherit;
+        font-size: 0.74rem;
+        line-height: 1.1;
+        letter-spacing: 0.03em;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .creator-badge-splash:hover,
+    .creator-badge-splash:focus-visible {
+        transform: translateY(-1px);
+        border-color: rgba(255, 207, 116, 0.78);
+        outline: none;
+    }
+    .creator-badge-splash .sigil { color: #ffcf74; }
+    .creator-badge-splash .prefix { color: rgba(205, 214, 228, 0.72); }
+    .creator-badge-splash .handle { font-weight: 700; color: #f4e2b8; }
+
     @keyframes flutuar {
         0%, 100% { transform: translateY(0); }
         50% { transform: translateY(-6px); }
@@ -189,6 +221,21 @@
         </p>
     </main>
 
+    <a
+        href="https://tonyfae8472-lgtm.github.io/-tony_game8472/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="creator-badge-splash"
+        id="creator-badge-splash"
+        data-creator-badge="tony"
+        title="Criado por @tony_game8472 — abrir página do criador"
+        aria-label="Criado por @tony_game8472, abrir página do criador"
+    >
+        <span class="sigil" aria-hidden="true">✦</span>
+        <span class="prefix">por</span>
+        <span class="handle">@tony_game8472</span>
+    </a>
+
     <script>
         (function () {
             const DESTINO = 'pages/jogo.html';
@@ -221,6 +268,13 @@
                 e.preventDefault();
                 entrarNoJogo();
             });
+
+            const badgeSplash = document.getElementById('creator-badge-splash');
+            if (badgeSplash) {
+                badgeSplash.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+            }
 
             // Registra o Service Worker para habilitar o modo Web App instalável (PWA)
             if ('serviceWorker' in navigator && location.protocol !== 'file:') {

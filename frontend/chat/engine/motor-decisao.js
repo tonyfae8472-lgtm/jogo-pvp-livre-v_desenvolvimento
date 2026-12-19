@@ -1,8 +1,92 @@
 "use strict";
 
 // =========================================================================
-// 9. MOTOR DE DECISÃO E ORQUESTRADOR MULTI-PERGUNTA
+// 9. MOTOR DE DECISÃO E ORQUESTRADOR MULTI-PERGUNTA (HIERARQUIA EM 3 NÍVEIS)
+// Nível 1: Base Primária (Oficial local + Supabase)
+// Nível 2: Base Secundária (Comunitária anônima aprovada + aviso obrigatório)
+// Nível 3: Sem resposta (fallback limpo sem inventar informações)
 // =========================================================================
+const AVISO_CONHECIMENTO_COMUNITARIO =
+  "Esta informação foi feita pela comunidade e não tem nada oficial nem verificado por pessoas ou operadores.";
+
+const STOPWORDS_COMUNITARIO = new Set([
+  "a", "o", "e", "ao", "aos", "as", "os", "um", "uma", "uns", "umas",
+  "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+  "por", "para", "pra", "pro", "com", "sem", "sobre", "que", "se", "ja",
+  "mas", "mais", "muito", "tambem", "tbm", "so", "ou", "nem", "nao", "sim",
+  "eu", "tu", "ele", "ela", "nos", "eles", "elas", "me", "te", "meu", "minha",
+  "seu", "sua", "isso", "isto", "esse", "essa", "este", "esta", "aqui", "ali",
+  "como", "qual", "quais", "onde", "quando", "quem", "porque", "fala", "falar",
+  "sobre", "funciona", "funcionar", "fazer", "faz", "dica", "dicas", "algo",
+  "alguma", "algum", "jogo", "pvp", "livre", "voce", "vc", "pode", "me", "tem",
+  "sabe", "explica", "explicar", "existe", "serve", "usa", "usar"
+]);
+
+function buscarNaBaseComunitaria(norm, palavras, opcoes = {}) {
+  const fonteLista = Array.isArray(opcoes && opcoes.baseComunitaria)
+    ? opcoes.baseComunitaria
+    : (typeof window !== "undefined" &&
+       window.PvpBaseConhecimentoSupabase &&
+       typeof window.PvpBaseConhecimentoSupabase.obterConhecimentoComunitario === "function"
+        ? window.PvpBaseConhecimentoSupabase.obterConhecimentoComunitario()
+        : []);
+
+  if (!Array.isArray(fonteLista) || !fonteLista.length) return null;
+
+  const tokensPergunta = Array.from(
+    new Set(
+      (Array.isArray(palavras) ? palavras : String(norm || "").split(" "))
+        .map((t) => String(t || "").trim().toLowerCase())
+        .filter((t) => t.length >= 3 && !STOPWORDS_COMUNITARIO.has(t))
+    )
+  );
+  if (!tokensPergunta.length) return null;
+
+  let melhorItem = null;
+  let melhorScore = 0;
+
+  for (let i = 0; i < fonteLista.length; i++) {
+    const item = fonteLista[i];
+    if (!item || typeof item !== "object") continue;
+    // Bloqueio estrito: nunca usa registros pendentes ou rejeitados
+    if (item.status !== "aprovado") continue;
+    const textoRefinado = String(item.texto_refinado ?? item.textoRefinado ?? "").trim();
+    if (!textoRefinado) continue;
+
+    const normItem = normalizar(`${textoRefinado} ${item.topico || ""}`);
+    const tokensItem = new Set(normItem.split(" ").filter((t) => t.length >= 3 && !STOPWORDS_COMUNITARIO.has(t)));
+    if (!tokensItem.size) continue;
+
+    let acertos = 0;
+    let acertouEspecifico = false;
+    for (const tk of tokensPergunta) {
+      if (tokensItem.has(tk)) {
+        acertos++;
+        if (tk.length >= 6) acertouEspecifico = true;
+      }
+    }
+    if (!acertos) continue;
+
+    const cobertura = acertos / tokensPergunta.length;
+    const confiante = acertos >= 2 || (acertos === 1 && acertouEspecifico && cobertura >= 0.45);
+    if (!confiante) continue;
+
+    const bonusConfirmacoes = Math.min(0.15, Math.max(0, (Number(item.confirmacoes) || 1) - 1) * 0.03);
+    const score = cobertura + acertos * 0.12 + bonusConfirmacoes;
+    if (score > melhorScore) {
+      melhorScore = score;
+      melhorItem = {
+        id: item.id || null,
+        textoRefinado,
+        topico: item.topico || null,
+        confirmacoes: Math.max(1, Number(item.confirmacoes) || 1)
+      };
+    }
+  }
+
+  return melhorItem;
+}
+
 const TOPICOS_BASICOS_SUPORTE = new Set([
   "combate_controles",
   "controles_mobile",
@@ -168,6 +252,24 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
 
   const limiar = palavras.length <= 2 ? 0.31 : 0.25;
   if (!pred.intent || pred.confianca < limiar) {
+    // NÍVEL 2 — Base Secundária (Comunitária anônima aprovada)
+    const achadoComunitario = buscarNaBaseComunitaria(norm, palavras, opcoes);
+    if (achadoComunitario) {
+      const topicoCom = String(achadoComunitario.topico || "").toLowerCase();
+      if (modoBasico && topicoCom && !["combate", "reliquias", "bots"].includes(topicoCom)) {
+        return respostaRestritaModoBasico();
+      }
+      return {
+        intentId: "conhecimento_comunitario",
+        nivelFonte: 2,
+        comunitario: true,
+        tag: "Comunidade (Não Oficial)",
+        tipoTag: "context",
+        texto: `${achadoComunitario.textoRefinado}\n\n${AVISO_CONHECIMENTO_COMUNITARIO}`
+      };
+    }
+
+    // NÍVEL 3 — Sem Resposta (fallback limpo, sem inventar informações)
     if (modoBasico) return respostaRestritaModoBasico();
     const termo = extrairTermoDesconhecido(perguntaParte);
     const textoFallback = termo
@@ -178,6 +280,7 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
       : "";
     return {
       intentId: "fora_mapeamento",
+      nivelFonte: 3,
       tag: "Não mapeado",
       tipoTag: "undefined-topic",
       texto: textoFallback + dica
@@ -216,11 +319,12 @@ function responderUnicaPergunta(perguntaParte, modoMultiplo = false, opcoes = {}
       : escolherDeLista(intent + "_det", entrada.detalhados);
 
     const tipoBadge = (intent === "calculadora_info" || intent === "loja_precos") ? "calc" : (usouContexto ? "context" : "");
-    return { intentId: intent, tag: usouContexto ? `${entrada.titulo} • Contexto` : entrada.titulo, tipoTag: tipoBadge, texto: textoFinal };
+    return { intentId: intent, nivelFonte: 1, tag: usouContexto ? `${entrada.titulo} • Contexto` : entrada.titulo, tipoTag: tipoBadge, texto: textoFinal };
   }
 
   return {
     intentId: "fora_mapeamento",
+    nivelFonte: 3,
     tag: "Não mapeado",
     tipoTag: "undefined-topic",
     texto: escolherVariacao("fallback_natural_geral")
@@ -274,7 +378,14 @@ function responderMensagem(perguntaOriginal, opcoes = {}) {
   if (partes.length <= 1) {
     const res = responderUnicaPergunta(partes[0], false, opcoes);
     const textoComToque = aplicarToqueDinamicoFinal(res.texto, res.intentId, opcoes);
-    return finalizarRespostaComModeracao({ intentId: res.intentId, tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [], isWarning: false, texto: textoComToque });
+    return finalizarRespostaComModeracao({
+      intentId: res.intentId,
+      ...(res.nivelFonte ? { nivelFonte: res.nivelFonte } : {}),
+      ...(res.comunitario ? { comunitario: true } : {}),
+      tags: res.tag ? [{ texto: res.tag, tipo: res.tipoTag }] : [],
+      isWarning: false,
+      texto: textoComToque
+    });
   }
 
   const resultados = [], vistos = new Set();

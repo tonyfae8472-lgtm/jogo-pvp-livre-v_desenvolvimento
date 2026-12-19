@@ -1014,3 +1014,205 @@
     margin-top: 4px;
     width: 100%;
 }
+
+/* ---------- Inspeção de jogador ("Ver detalhes") no Ranking ---------- */
+.podio-card.inspecionavel,
+.ranking-linha.inspecionavel {
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.podio-card.inspecionavel:hover,
+.ranking-linha.inspecionavel:hover {
+    border-color: rgba(110, 215, 255, 0.72);
+    background: rgba(24, 48, 72, 0.48);
+    transform: translateY(-1px);
+}
+
+.ranking-ver-dica {
+    font-size: calc(var(--ui) * 0.66);
+    color: #8ee0ff;
+    font-weight: 700;
+}
+
+.modal-detalhes-jogador {
+    position: absolute;
+    inset: 0;
+    z-index: 210;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: calc(var(--ui) * 0.9);
+    background: rgba(3, 6, 12, 0.86);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+}
+
+.modal-detalhes-jogador.hidden {
+    display: none !important;
+}
+
+.detalhes-jogador-caixa {
+    width: min(760px, 97%);
+    max-height: 90%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.detalhes-jogador-topo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.detalhes-jogador-ident {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+}
+
+.detalhes-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+}
+
+.detalhes-jogador-ident h2 {
+    margin: 0;
+    font-size: calc(var(--ui) * 1.12);
+    color: #ffe2a4;
+}
+
+.detalhes-jogador-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.detalhes-nick {
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.detalhes-relacao {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #0b2416;
+    background: #6ee89e;
+}
+
+.detalhes-jogador-corpo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.detalhes-bloco {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: rgba(14, 21, 34, 0.88);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.detalhes-bloco.cheio {
+    grid-column: 1 / -1;
+}
+
+.detalhes-bloco h3 {
+    margin: 0;
+    font-size: calc(var(--ui) * 0.78);
+    color: #ffe29f;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.detalhes-bloco p {
+    margin: 0;
+    font-size: calc(var(--ui) * 0.8);
+    color: #dce6f5;
+}
+
+.detalhes-privado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    color: #b4c0d4;
+    font-weight: 700;
+    font-size: calc(var(--ui) * 0.78);
+}
+
+.detalhes-patente-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.detalhes-bots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    font-size: calc(var(--ui) * 0.76);
+    color: #d6e2f2;
+}
+
+.detalhes-bot-pill {
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.detalhes-hist-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.detalhes-hist-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(226, 178, 96, 0.28);
+    font-size: 11px;
+    color: #e6d9b8;
+}
+
+.detalhes-amigos-lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.detalhes-amigo-chip {
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(110, 215, 255, 0.14);
+    border: 1px solid rgba(110, 215, 255, 0.34);
+    color: #d8f2ff;
+}
+
+@media (max-width: 640px) {
+    .detalhes-jogador-corpo {
+        grid-template-columns: 1fr;
+    }
+}

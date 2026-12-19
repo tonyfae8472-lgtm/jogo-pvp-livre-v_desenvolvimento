@@ -208,7 +208,7 @@ function extrairTermoDesconhecido(textoOriginal) {
 
 // Adiciona toque dinâmico no final (pergunta do nome ou aviso de madrugada) sem poluir toda resposta
 function aplicarToqueDinamicoFinal(texto, intentId, opcoes = {}) {
-  if (["registro_nome", "saudacao", "resumo_conversa", "suporte_basico_restrito"].includes(intentId)) return texto;
+  if (["registro_nome", "saudacao", "resumo_conversa", "suporte_basico_restrito", "conhecimento_comunitario"].includes(intentId)) return texto;
   turnosDesdeUltimoToque++;
   const rel = obterInfoRelogio();
 

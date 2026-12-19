@@ -40,6 +40,7 @@ async function carregarMotorChatCompleto() {
     'chat/engine/rede-neural.js',
     'chat/engine/memoria-contexto.js',
     'chat/engine/motor-decisao.js',
+    'chat/services/base-conhecimento-supabase.js',
     'chat/services/acoes-interface.js'
   ];
 
@@ -203,4 +204,82 @@ test('prevê cenários extras: memória ordinal, nome, tokens, revanche, câmera
 
   // Pergunta com modoBasico sobre guia de iniciantes e golpes finais continua acessível
   assert.equal(perguntar('como funciona o golpe final?', { modoBasico: true }).intentId, 'golpes_finais_vfx');
+});
+
+test('hierarquia em 3 níveis: base primária oficial prevalece, comunitária aprovada exige aviso final exato e fallback é limpo', async () => {
+  const { ctx } = await carregarMotorChatCompleto();
+  const avisoEsperado = 'Esta informação foi feita pela comunidade e não tem nada oficial nem verificado por pessoas ou operadores.';
+
+  // Carrega itens mistos (pendente e rejeitado DEVEM ser bloqueados pelo filtro defensivo)
+  vm.runInContext(`
+    window.PvpBaseConhecimentoSupabase.definirConhecimentoComunitarioLocal([
+      {
+        id: 'c-oficial-dup',
+        texto_refinado: 'Informacao falsa comunitaria sobre bot humano pago em dinheiro.',
+        topico: 'bots',
+        confirmacoes: 99,
+        status: 'aprovado'
+      },
+      {
+        id: 'c-pendente',
+        texto_refinado: 'Tecnica secreta de balista magnetica invisivel na arena.',
+        topico: 'combate',
+        confirmacoes: 10,
+        status: 'pendente'
+      },
+      {
+        id: 'c-rejeitado',
+        texto_refinado: 'Tecnica proibida de catapulta subterranea na muralha.',
+        topico: 'combate',
+        confirmacoes: 50,
+        status: 'rejeitado'
+      },
+      {
+        id: 'c-aprovado',
+        texto_refinado: 'Dica da galera: fazer finta de agachamento no canto da muralha ajuda a enganar inimigos defensivos.',
+        topico: 'combate',
+        confirmacoes: 4,
+        status: 'aprovado'
+      }
+    ]);
+  `, ctx);
+
+  // Confirma que pendente e rejeitado foram barrados no cache
+  const cache = vm.runInContext('window.PvpBaseConhecimentoSupabase.obterConhecimentoComunitario()', ctx);
+  assert.equal(cache.length, 2);
+  assert.ok(cache.every((item) => item.status === 'aprovado'));
+
+  // 1. Nível 1 (Base Primária) tem prioridade absoluta sobre o Nível 2
+  const rPrimario = vm.runInContext(`responderMensagem('o bot humano é pago?')`, ctx);
+  assert.equal(rPrimario.intentId, 'bot_humano');
+  assert.equal(rPrimario.nivelFonte, 1);
+  assert.equal(rPrimario.texto.includes(avisoEsperado), false, 'Nível 1 oficial não deve carregar aviso comunitário');
+  assert.equal(rPrimario.texto.includes('Informacao falsa comunitaria'), false);
+
+  // 2. Nível 2 (Base Secundária Comunitária aprovada) entra somente quando o Nível 1 não responde
+  const rSecundario = vm.runInContext(`responderMensagem('me fala da finta de agachamento no canto da muralha')`, ctx);
+  assert.equal(rSecundario.intentId, 'conhecimento_comunitario');
+  assert.equal(rSecundario.nivelFonte, 2);
+  assert.equal(rSecundario.comunitario, true);
+  assert.match(rSecundario.texto, /finta de agachamento/i);
+  assert.ok(rSecundario.texto.endsWith(avisoEsperado), `Aviso obrigatório deve estar exatamente ao final. Recebido: ${rSecundario.texto}`);
+
+  // 3. Registros pendentes/rejeitados jamais respondem (cai no Nível 3 — fallback limpo)
+  const rPendente = vm.runInContext(`responderMensagem('me explica a balista magnetica')`, ctx);
+  assert.equal(rPendente.intentId, 'fora_mapeamento');
+  assert.equal(rPendente.nivelFonte, 3);
+  assert.equal(rPendente.texto.includes('balista'), false);
+  assert.equal(rPendente.texto.includes(avisoEsperado), false);
+
+  const rRejeitado = vm.runInContext(`responderMensagem('me explica a catapulta subterranea')`, ctx);
+  assert.equal(rRejeitado.intentId, 'fora_mapeamento');
+  assert.equal(rRejeitado.nivelFonte, 3);
+  assert.equal(rRejeitado.texto.includes('catapulta'), false);
+  assert.equal(rRejeitado.texto.includes(avisoEsperado), false);
+
+  // 4. Nível 3 — assunto completamente fora de ambos os níveis retorna fallback padrão sem inventar
+  const rFallback = vm.runInContext(`responderMensagem('qual a temperatura media de jupiter em kelvin')`, ctx);
+  assert.equal(rFallback.intentId, 'fora_mapeamento');
+  assert.equal(rFallback.nivelFonte, 3);
+  assert.equal(rFallback.texto.includes(avisoEsperado), false);
 });

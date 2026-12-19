@@ -3,6 +3,8 @@
  * @description Padronização de erros da API, mapeamento do Supabase e middleware Express.
  */
 
+import { env } from './env.js';
+
 /**
  * Erro de domínio/aplicação com código HTTP explícito.
  */
@@ -87,11 +89,14 @@ export function tratarErros(err, _req, res, _next) {
   }
 
   const status = err instanceof ErroApi ? err.status : (Number(err?.status) || 500);
+  const ocultarDetalheInterno = status >= 500 && env.nodeEnv === 'production';
   const resposta = {
-    erro: (err && err.message) ? err.message : 'Erro interno no servidor.'
+    erro: ocultarDetalheInterno
+      ? 'Erro interno no servidor.'
+      : ((err && err.message) ? err.message : 'Erro interno no servidor.')
   };
-  if (err instanceof ErroApi && err.codigo) resposta.codigo = err.codigo;
-  if (err instanceof ErroApi && err.detalhes !== undefined) resposta.detalhes = err.detalhes;
+  if (!ocultarDetalheInterno && err instanceof ErroApi && err.codigo) resposta.codigo = err.codigo;
+  if (!ocultarDetalheInterno && err instanceof ErroApi && err.detalhes !== undefined) resposta.detalhes = err.detalhes;
 
   res.status(status).json(resposta);
 }

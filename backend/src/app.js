@@ -76,7 +76,7 @@ export function criarApp() {
     });
   }
 
-  app.use('/', express.static(PASTA_FRONTEND, { setHeaders: configurarHeadersEstaticos }));
+  app.use('/', express.static(PASTA_FRONTEND, { dotfiles: 'deny', setHeaders: configurarHeadersEstaticos }));
 
   app.use(tratarErros);
   return app;

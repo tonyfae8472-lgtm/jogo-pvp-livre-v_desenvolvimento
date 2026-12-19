@@ -8,6 +8,7 @@ const servidor = criarServidor();
 let baseUrl = '';
 const chavesCriadas = [];
 const perfisCriados = [];
+const hashesComunitariosCriados = [];
 const sufixo = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
 
 function registrarChave(firebaseUid) {
@@ -47,6 +48,12 @@ async function limparCotasTeste() {
       where: { id: { in: perfisCriados } }
     });
     perfisCriados.length = 0;
+  }
+  if (hashesComunitariosCriados.length) {
+    await prisma.suporteConhecimentoComunitario.deleteMany({
+      where: { hashConteudo: { in: hashesComunitariosCriados } }
+    });
+    hashesComunitariosCriados.length = 0;
   }
 }
 
@@ -266,4 +273,162 @@ test('RLS bloqueia leitura direta de suporte_ia_cotas e suporte_ia_logs via anon
 
   const { data: logs, error: errLogs } = await supabase.from('suporte_ia_logs').select('id').limit(5);
   assert.ok(errLogs || (Array.isArray(logs) && logs.length === 0));
+});
+
+test('conhecimento comunitário executa funil de 3 etapas, remove PII/nomes e garante anonimato absoluto no banco', async () => {
+  const marcador = `zqx${Date.now().toString(36).slice(-5)}`;
+  const msgComPii =
+    `Mano @joaosilva, fala com o CarlosEduardo sobre o combo ${marcador} usando parry e espada perto da muralha! ` +
+    `Meu email é teste.privado@gmail.com, cpf 123.456.789-01, zap 11 98765-4321, sala AB12 e https://exemplo.com/dica`;
+
+  const resp = await fetch(`${baseUrl}/api/suporte/comunitario/ingerir`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-id': '00000000-0000-4000-8000-000000000099',
+      'x-firebase-uid': 'fb_proibido_nao_salvar'
+    },
+    body: JSON.stringify({
+      texto: msgComPii,
+      nomesConhecidos: ['CarlosEduardo'],
+      // Campos proibidos que devem ser sumariamente ignorados
+      userId: '00000000-0000-4000-8000-000000000099',
+      uid: 'fb_proibido_nao_salvar',
+      ip: '192.168.0.1',
+      email: 'autor@secreto.com'
+    })
+  });
+  assert.equal(resp.status, 201);
+  const body = await resp.json();
+  assert.equal(body.aceito, true);
+  assert.equal(body.gravado, true);
+  assert.equal(body.duplicado, false);
+  assert.equal(body.registro.status, 'pendente');
+  assert.equal(body.registro.confirmacoes, 1);
+  hashesComunitariosCriados.push(body.registro.hashConteudo);
+
+  const refinado = body.registro.textoRefinado;
+  assert.equal(refinado.includes('@joaosilva'), false);
+  assert.equal(refinado.includes('CarlosEduardo'), false);
+  assert.equal(refinado.includes('teste.privado@gmail.com'), false);
+  assert.equal(refinado.includes('123.456.789-01'), false);
+  assert.equal(refinado.includes('98765-4321'), false);
+  assert.equal(refinado.includes('AB12'), false);
+  assert.equal(refinado.includes('https://exemplo.com'), false);
+  assert.equal(refinado.includes('fb_proibido_nao_salvar'), false);
+  assert.equal(refinado.includes('autor@secreto.com'), false);
+  assert.match(refinado, /\[jogador\]/);
+  assert.match(refinado, /parry/i);
+
+  // Deduplicação: reenvio equivalente incrementa confirmações em vez de criar novo registro
+  const respDup = await fetch(`${baseUrl}/api/suporte/comunitario/ingerir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      texto: `MANO @outro, fala com o CarlosEduardo sobre o combo ${marcador} usando parry e espada perto da muralha! ` +
+        `Meu email é x@y.com, cpf 000.111.222-33, zap 21 91234-5678, sala ZZ99 e https://outro.com/x`,
+      nomesConhecidos: ['CarlosEduardo']
+    })
+  });
+  assert.equal(respDup.status, 200);
+  const bodyDup = await respDup.json();
+  assert.equal(bodyDup.duplicado, true);
+  assert.equal(bodyDup.registro.confirmacoes, 2);
+
+  // Schema sem nenhuma coluna de vínculo com autor/conta/IP
+  const registroDb = await prisma.suporteConhecimentoComunitario.findUnique({
+    where: { hashConteudo: body.registro.hashConteudo }
+  });
+  assert.ok(registroDb);
+  const chavesPermitidas = ['id', 'textoRefinado', 'topico', 'hashConteudo', 'confirmacoes', 'status', 'createdAt', 'updatedAt'];
+  assert.deepEqual(Object.keys(registroDb).sort(), chavesPermitidas.sort());
+
+  // Filtro de respeito (etapa 2) bloqueia ofensa mesmo em leetspeak
+  const respOfensa = await fetch(`${baseUrl}/api/suporte/comunitario/ingerir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto: 'Esse jogo de espada tem um b0t muito f0d4 e l1xo mano' })
+  });
+  assert.equal(respOfensa.status, 202);
+  const bodyOfensa = await respOfensa.json();
+  assert.equal(bodyOfensa.aceito, false);
+  assert.equal(bodyOfensa.etapaRejeicao, 'respeito');
+
+  // Filtro de relevância (etapa 3) bloqueia assunto fora do universo do PVP Livre
+  const respIrrel = await fetch(`${baseUrl}/api/suporte/comunitario/ingerir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texto: 'Hoje o almoco com arroz feijao e batata frita ficou muito bom demais' })
+  });
+  assert.equal(respIrrel.status, 202);
+  const bodyIrrel = await respIrrel.json();
+  assert.equal(bodyIrrel.aceito, false);
+  assert.equal(bodyIrrel.etapaRejeicao, 'relevancia');
+});
+
+test('RLS e API comunitária bloqueiam leitura de pendente/rejeitado e escrita direta via anon key', async () => {
+  const marcador = `rls${Date.now().toString(36).slice(-5)}`;
+  const rIng = await fetch(`${baseUrl}/api/suporte/comunitario/ingerir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      texto: `Dica ${marcador} para segurar o escudo e dar parry no choque aereo na arena`
+    })
+  });
+  assert.equal(rIng.status, 201);
+  const criado = (await rIng.json()).registro;
+  hashesComunitariosCriados.push(criado.hashConteudo);
+
+  // Enquanto pendente: NÃO aparece na API pública nem via anon key no Supabase
+  const rPendApi = await fetch(`${baseUrl}/api/suporte/comunitario?busca=${marcador}`);
+  assert.equal(rPendApi.status, 200);
+  const dPendApi = await rPendApi.json();
+  assert.equal(dPendApi.itens.length, 0);
+
+  const { data: pendAnon } = await supabase
+    .from('suporte_conhecimento_comunitario')
+    .select('id,status')
+    .eq('hash_conteudo', criado.hashConteudo);
+  assert.equal(Array.isArray(pendAnon) ? pendAnon.length : 0, 0);
+
+  // Rejeitado: também NÃO aparece
+  await prisma.suporteConhecimentoComunitario.update({
+    where: { id: criado.id },
+    data: { status: 'rejeitado' }
+  });
+  const rRejApi = await fetch(`${baseUrl}/api/suporte/comunitario?busca=${marcador}`);
+  const dRejApi = await rRejApi.json();
+  assert.equal(dRejApi.itens.length, 0);
+
+  // Aprovado: passa a ser visível tanto na API (com aviso obrigatório) quanto via anon key
+  await prisma.suporteConhecimentoComunitario.update({
+    where: { id: criado.id },
+    data: { status: 'aprovado' }
+  });
+  const rAprApi = await fetch(`${baseUrl}/api/suporte/comunitario?busca=${marcador}`);
+  const dAprApi = await rAprApi.json();
+  assert.equal(dAprApi.itens.length, 1);
+  assert.equal(dAprApi.itens[0].status, 'aprovado');
+  assert.equal(
+    dAprApi.avisoObrigatorio,
+    'Esta informação foi feita pela comunidade e não tem nada oficial nem verificado por pessoas ou operadores.'
+  );
+
+  const { data: aprAnon, error: errAprAnon } = await supabase
+    .from('suporte_conhecimento_comunitario')
+    .select('id,texto_refinado,status')
+    .eq('id', criado.id);
+  assert.equal(errAprAnon, null);
+  assert.equal(aprAnon.length, 1);
+  assert.equal(aprAnon[0].status, 'aprovado');
+
+  // Escrita direta via anon key deve ser bloqueada pelo RLS
+  const { error: errInsertAnon } = await supabase
+    .from('suporte_conhecimento_comunitario')
+    .insert({
+      texto_refinado: 'Tentativa nao autorizada de inserir espada na tabela',
+      hash_conteudo: `anon_bloq_${sufixo}`,
+      status: 'aprovado'
+    });
+  assert.ok(errInsertAnon, 'Escrita direta por anon key deveria ser bloqueada pelo RLS');
 });

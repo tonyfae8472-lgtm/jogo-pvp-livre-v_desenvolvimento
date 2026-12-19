@@ -1,0 +1,85 @@
+    <div id="painel-patentes" class="painel-patentes hidden" role="dialog" aria-modal="true" aria-labelledby="patentes-titulo">
+        <div class="patentes-caixa">
+            <div class="patentes-topo">
+                <div class="patentes-topo-esq">
+                    <h2 id="patentes-titulo">PATENTES DE MAESTRIA</h2>
+                    <p class="patentes-sub">Progressão individual em 5 patentes (15 degraus) — 100% independente do Ranking Global.</p>
+                </div>
+                <button id="btn-fechar-patentes" class="btn-fechar-missoes" type="button" aria-label="Fechar patentes">✕</button>
+            </div>
+
+            <div class="patentes-abas-principais" role="tablist" aria-label="Seções de Patentes">
+                <button id="btn-patentes-aba-escada" class="patentes-aba-principal ativo" type="button" role="tab" aria-selected="true">🛡️ Escada de Maestria</button>
+                <button id="btn-patentes-aba-historico" class="patentes-aba-principal" type="button" role="tab" aria-selected="false">📅 Histórico de Temporadas</button>
+            </div>
+
+            <div id="patentes-secao-escada" class="patentes-secao">
+                <div class="patentes-barra-controles" role="toolbar" aria-label="Controles de visualização de patentes">
+                    <div class="patentes-modos" role="group" aria-label="Modo de visualização">
+                        <button id="btn-patentes-modo-piramide" class="patentes-tab ativo" type="button" aria-pressed="true">🔺 Pirâmide</button>
+                        <button id="btn-patentes-modo-regua" class="patentes-tab" type="button" aria-pressed="false">📏 Régua</button>
+                    </div>
+                    <button id="btn-patentes-onde-estou" class="patentes-btn-onde" type="button" aria-expanded="false" aria-controls="patentes-submenu-onde-estou">
+                        📍 Onde estou
+                    </button>
+                </div>
+
+                <div id="patentes-submenu-onde-estou" class="patentes-onde-submenu hidden" role="region" aria-label="Posição atual do jogador nas patentes">
+                    <div class="patentes-onde-grid">
+                        <div id="patentes-onde-escudo" class="patentes-onde-escudo" aria-hidden="true"></div>
+                        <div class="patentes-onde-info">
+                            <div class="patentes-onde-cabecalho">
+                                <span id="patentes-onde-codigo" class="patentes-codigo-pill">R1</span>
+                                <strong id="patentes-onde-titulo">Recruta I</strong>
+                            </div>
+                            <p id="patentes-onde-proximo" class="patentes-onde-texto">Próximo degrau: Recruta II</p>
+                            <div class="patentes-onde-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                <div id="patentes-onde-barra-fill" class="patentes-onde-barra-fill"></div>
+                            </div>
+                            <p id="patentes-onde-faltam" class="patentes-onde-texto-destaque">0 / 100 pts — faltam 100 pontos</p>
+                            <p id="patentes-onde-historico" class="patentes-onde-historico">Degraus desbloqueados: 1 / 15</p>
+                        </div>
+                        <div class="patentes-onde-acoes">
+                            <button id="btn-patentes-ir-atual" class="patentes-btn-ir-atual" type="button">Centralizar no meu degrau</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="patentes-palco" id="patentes-palco" data-patente="recruta">
+                    <button id="btn-patente-anterior" class="patentes-nav-btn" type="button" aria-label="Inspecionar patente anterior">
+                        <span aria-hidden="true">◀</span>
+                        <span>ANTERIOR</span>
+                    </button>
+
+                    <div id="patentes-escudo-palco" class="patentes-escudo-palco" aria-live="polite">
+                        <div id="patentes-palco-svg" class="patentes-palco-svg"></div>
+                        <div class="patentes-palco-meta">
+                            <div class="patentes-palco-badges">
+                                <span id="patentes-palco-codigo" class="patentes-codigo-pill">R1</span>
+                                <span id="patentes-palco-status" class="patentes-status-pill atual">SEU DEGRAU ATUAL</span>
+                            </div>
+                            <h3 id="patentes-palco-nome">Recruta I</h3>
+                            <p id="patentes-palco-ordem" class="patentes-palco-ordem">Degrau 1 de 15 • Patente Recruta</p>
+                            <p id="patentes-palco-regra" class="patentes-palco-regra">Meta: 100 pontos para avançar a Recruta II</p>
+                            <p id="patentes-palco-ornamento" class="patentes-palco-ornamento">Escudo de ferro batido com borda simples e 1 pino.</p>
+                        </div>
+                    </div>
+
+                    <button id="btn-patente-proximo" class="patentes-nav-btn" type="button" aria-label="Inspecionar próxima patente">
+                        <span>PRÓXIMO</span>
+                        <span aria-hidden="true">▶</span>
+                    </button>
+                </div>
+
+                <div id="patentes-escada-visao" class="patentes-escada-visao" aria-label="Escada de patentes de maestria"></div>
+            </div>
+
+            <div id="patentes-secao-historico" class="patentes-secao hidden" role="tabpanel" aria-labelledby="btn-patentes-aba-historico">
+                <div id="patentes-temporada-atual-card" class="patentes-temporada-atual"></div>
+                <p class="patentes-hist-aviso">
+                    Ao virar cada mês (ciclo <strong>YYYY-MM</strong>), seu progresso sofre um <strong>reset parcial de 5 subníveis</strong> na escada de 15 (sem zerar para o início e sem apagar seu histórico de escudos). Nada aqui altera o Ranking Global.
+                </p>
+                <div id="patentes-historico-lista" class="patentes-historico-lista"></div>
+            </div>
+        </div>
+    </div>

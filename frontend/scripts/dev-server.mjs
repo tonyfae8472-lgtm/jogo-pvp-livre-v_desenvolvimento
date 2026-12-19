@@ -6,7 +6,7 @@
 import dotenv from 'dotenv';
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -64,8 +64,17 @@ export function criarServidorFrontend() {
 
     const relativo = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
     const caminhoSeguro = resolve(RAIZ_FRONTEND, normalize(relativo));
+    const dentroDaRaiz = caminhoSeguro === RAIZ_FRONTEND || caminhoSeguro.startsWith(RAIZ_FRONTEND + sep);
+    const relNormalizado = dentroDaRaiz ? relative(RAIZ_FRONTEND, caminhoSeguro).replace(/\\/g, '/') : '';
+    const segmentos = relNormalizado ? relNormalizado.split('/') : [];
+    const ehArquivoBloqueado =
+      segmentos.some(seg => seg.startsWith('.')) ||
+      segmentos[0] === 'node_modules' ||
+      segmentos[0] === 'tests' ||
+      relNormalizado === 'package.json' ||
+      relNormalizado === 'package-lock.json';
 
-    if (!caminhoSeguro.startsWith(RAIZ_FRONTEND)) {
+    if (!dentroDaRaiz || ehArquivoBloqueado) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Acesso negado.');
       return;

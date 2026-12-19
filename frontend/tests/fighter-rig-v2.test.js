@@ -164,10 +164,10 @@ test('FighterRigV2 atinge keyframes exatos, giro 360°, capa travada <=70%, fant
   assert.ok(Math.abs(ent.rigState.pose.frontThighDeg - (-70)) < 3);
   assert.ok(Math.abs(ent.rigState.pose.frontShinDeg - 95) < 3);
 
-  // 4. AIR_SPIN_SLASH (360° em ~220ms = 13 ticks + clone fantasma 80ms atrás)
-  ent.atacando = true; ent.animAtaque = 16;
-  ent.rigState.spinAtivo = true; ent.rigState.spinTick = 0; ent.rigState.spinDuracao = 13;
-  for (let i = 0; i < 13; i++) {
+  // 4. AIR_SPIN_SLASH (360° em ~333ms = 20 ticks + clone fantasma 80ms atrás)
+  ent.atacando = true; ent.animAtaque = 20;
+  ent.rigState.spinAtivo = true; ent.rigState.spinTick = 0; ent.rigState.spinDuracao = 20;
+  for (let i = 0; i < 20; i++) {
     ent.x += 8;
     rig.atualizar(ent, { tempo: 60 + i, vel: 8, dx: 8, dy: 2, comboAtual: 4 });
   }
@@ -175,7 +175,7 @@ test('FighterRigV2 atinge keyframes exatos, giro 360°, capa travada <=70%, fant
   assert.ok(ent.rigState.pose.bodySpinDeg >= 320, `Giro 360 esperado, obtido ${ent.rigState.pose.bodySpinDeg}`);
   assert.ok(ent.rigState.pose.frontThighDeg <= -85);
   assert.ok(ent.rigState.fantasmaVida > 0.5);
-  rig.desenharOverlayMundo(mockCtx, ent, skin, { tempo: 73 });
+  rig.desenharOverlayMundo(mockCtx, ent, skin, { tempo: 80 });
 
   // 5. GROUND_SLASH (base baixa pelvisY: +12px)
   ent.rigState.spinAtivo = false; ent.noChao = true; ent.vy = 0;
@@ -185,13 +185,13 @@ test('FighterRigV2 atinge keyframes exatos, giro 360°, capa travada <=70%, fant
   assert.ok(ent.rigState.pose.pelvisY > 9);
   assert.ok(Math.abs(ent.rigState.pose.torsoDeg - 32) < 4 || ent.rigState.pose.torsoDeg > 20);
 
-  // 6. BLOCK
+  // 6. BLOCK (guarda de corpo inteiro vertical à frente, sem levantar o escudo acima da cabeça)
   ent.ataqueEstado = null; ent.atacando = false; ent.animAtaque = 0; ent.slotAtivo = 2;
-  for (let i = 0; i < 18; i++) rig.atualizar(ent, { tempo: 100 + i, vel: 0, dx: 0, dy: 0 });
+  for (let i = 0; i < 20; i++) rig.atualizar(ent, { tempo: 100 + i, vel: 0, dx: 0, dy: 0 });
   assert.equal(ent.rigState.estado, 'BLOCK');
-  assert.ok(Math.abs(ent.rigState.pose.torsoDeg - (-12)) < 2);
-  assert.ok(Math.abs(ent.rigState.pose.armDeg - (-50)) < 2);
-  assert.ok(Math.abs(ent.rigState.pose.swordDeg - (-85)) < 2);
+  assert.ok(Math.abs(ent.rigState.pose.torsoDeg - 4) < 2);
+  assert.ok(Math.abs(ent.rigState.pose.armDeg - 8) < 2);
+  assert.ok(Math.abs(ent.rigState.pose.swordDeg - 0) < 2);
 
   // 7. FINISHER_APEX -> FINISHER_SLASH
   ent.slotAtivo = 1;
@@ -250,19 +250,34 @@ test('FighterRigV2 atinge keyframes exatos, giro 360°, capa travada <=70%, fant
   vfx.desenharVitoriaBurst(mockCtx, 960, 260, 25, true);
 });
 
-test('script.js aplica pushbox (>=52px), danos clássicos (8, 14, 16, 2/5), teto anti-voo, margem de derrota e pontuação de vida no HUD', async () => {
+test('script.js aplica pushbox (>=52px), danos de espada (8, 14, 16), escudo apenas defensivo frontal/costas, teto anti-voo, margem de derrota e pontuação de vida no HUD', async () => {
   const motor = await readFile(join(raizFrontend, 'scripts/script.js'), 'utf8');
   assert.match(motor, /BODY_PUSH_MIN_DIST\s*=\s*56/);
   assert.match(motor, /TETO_ARENA_Y\s*=\s*72/);
   assert.match(motor, /MARGEM_DERROTA_X\s*=\s*LARG_BARREIRA\s*\+\s*90/);
   assert.match(motor, /function\s+aplicarSeparacaoCorpos/);
   assert.match(motor, /function\s+aplicarKnockbackGolpe/);
+  assert.match(motor, /function\s+escudoBloqueiaAtaque/);
   assert.match(motor, /let dano\s*=\s*8;/);
   assert.match(motor, /dano\s*=\s*14;/);
   assert.match(motor, /dano\s*=\s*16;/);
-  assert.match(motor, /dano\s*=\s*atk\.tipo==='forte'\s*\?\s*5\s*:\s*2;/);
+  assert.equal(/dano\s*=\s*atk\.tipo==='forte'\s*\?\s*5\s*:\s*2;/.test(motor), false, 'Escudo não deve mais causar dano 2/5');
+  assert.match(motor, /if\(entidade\.slotAtivo\s*!==\s*1\)\s*return;/);
+  assert.match(motor, /if\(entidade\.slotAtivo\s*===\s*2\)\s*return;/);
   assert.match(motor, /hp-txt-p1/);
   assert.match(motor, /hp-txt-p2/);
+
+  // Valida lógica pura de escudoBloqueiaAtaque (frontal bloqueia, costas fura)
+  const mEscudo = motor.match(/function escudoBloqueiaAtaque\([\s\S]*?\n\}/);
+  assert.ok(mEscudo);
+  const escudoBloqueiaAtaque = vm.runInNewContext(`(${mEscudo[0]})`);
+  const alvoDir = { x: 500, width: 85, direcao: 1, slotAtivo: 2 };
+  const alvoEsq = { x: 500, width: 85, direcao: -1, slotAtivo: 2 };
+  assert.equal(escudoBloqueiaAtaque({ x: 650, width: 85 }, alvoDir), true, 'Frente direita deve bloquear');
+  assert.equal(escudoBloqueiaAtaque({ x: 350, width: 85 }, alvoDir), false, 'Costas direita deve furar');
+  assert.equal(escudoBloqueiaAtaque({ x: 350, width: 85 }, alvoEsq), true, 'Frente esquerda deve bloquear');
+  assert.equal(escudoBloqueiaAtaque({ x: 650, width: 85 }, alvoEsq), false, 'Costas esquerda deve furar');
+  assert.equal(escudoBloqueiaAtaque({ x: 650, width: 85 }, { ...alvoDir, slotAtivo: 1 }), false, 'Sem escudo não bloqueia');
 
   const hudHtml = await readFile(join(raizFrontend, 'pages/hud.html'), 'utf8');
   assert.ok(hudHtml.includes('id="hp-txt-p1"'), 'ID ausente no HUD: hp-txt-p1');

@@ -44,6 +44,10 @@ model Perfil {
   progressaoEconomia         ProgressaoEconomia?
   desafioRanking             DesafioRanking?
   jogadorReliquiasControles  JogadorReliquiasControles?
+  maestriaPatente            MaestriaPatente?
+  maestriaHistoricoMensal    MaestriaPatenteHistoricoMensal[]
+  privacidadePerfil          PrivacidadePerfil?
+  estatisticasArena          EstatisticaArenaJogador?
 
   @@index([pontuacao(sort: Desc), criadoEm(sort: Asc)], map: "perfis_ranking_idx")
   @@map("perfis")
@@ -393,4 +397,110 @@ model JogadorReliquiasControles {
   perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("jogador_reliquias_controles")
+}
+
+model SuporteConhecimentoComunitario {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  textoRefinado String   @map("texto_refinado")
+  topico        String?
+  hashConteudo  String   @unique @map("hash_conteudo")
+  confirmacoes  Int      @default(1)
+  status        String   @default("pendente")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, confirmacoes(sort: Desc)], map: "suporte_conhecimento_comunitario_status_conf_idx")
+  @@index([topico, status], map: "suporte_conhecimento_comunitario_topico_status_idx")
+  @@map("suporte_conhecimento_comunitario")
+}
+
+model MaestriaPatente {
+  userId                String   @id @map("user_id") @db.Uuid
+  patenteAtual          String   @default("recruta") @map("patente_atual")
+  subnivelAtual         Int      @default(1) @map("subnivel_atual")
+  pontosPatente         Int      @default(0) @map("pontos_patente")
+  temporadaAtual        String   @default("2026-12") @map("temporada_atual")
+  picoPatenteTemporada  String   @default("recruta") @map("pico_patente_temporada")
+  picoSubnivelTemporada Int      @default(1) @map("pico_subnivel_temporada")
+  pontosTemporadaAtual  Int      @default(0) @map("pontos_temporada_atual")
+  historicoDesbloqueios Json     @default("[]") @map("historico_desbloqueios")
+  criadoEm              DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm          DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("maestria_patentes")
+}
+
+model MaestriaPatenteHistoricoMensal {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                 String   @map("user_id") @db.Uuid
+  temporadaId            String   @map("temporada_id")
+  patenteAlcancada       String   @map("patente_alcancada")
+  subnivelAlcancado      Int      @map("subnivel_alcancado")
+  codigoAlcancado        String   @map("codigo_alcancado")
+  picoPatente            String   @map("pico_patente")
+  picoSubnivel           Int      @map("pico_subnivel")
+  picoCodigo             String   @map("pico_codigo")
+  pontosObtidosTemporada Int      @default(0) @map("pontos_obtidos_temporada")
+  resetAplicadoSubniveis Int      @default(5) @map("reset_aplicado_subniveis")
+  patentePosReset        String   @map("patente_pos_reset")
+  subnivelPosReset       Int      @map("subnivel_pos_reset")
+  codigoPosReset         String   @map("codigo_pos_reset")
+  encerradoEm            DateTime @default(now()) @map("encerrado_em") @db.Timestamptz(6)
+  criadoEm               DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, temporadaId], map: "maestria_hist_mensal_user_temp_uniq")
+  @@index([userId, temporadaId(sort: Desc)], map: "maestria_hist_mensal_user_temp_idx")
+  @@map("maestria_patentes_historico_mensal")
+}
+
+model PrivacidadePerfil {
+  userId                   String   @id @map("user_id") @db.Uuid
+  tudoPrivado              Boolean  @default(false) @map("tudo_privado")
+  mostrarPatenteAtual      Boolean  @default(true) @map("mostrar_patente_atual")
+  mostrarHistoricoPatentes Boolean  @default(true) @map("mostrar_historico_patentes")
+  mostrarRankingGlobal     Boolean  @default(true) @map("mostrar_ranking_global")
+  mostrarLaminacoins       Boolean  @default(true) @map("mostrar_laminacoins")
+  mostrarPartidasTotais    Boolean  @default(true) @map("mostrar_partidas_totais")
+  mostrarPartidasOnline    Boolean  @default(true) @map("mostrar_partidas_online")
+  mostrarBotsDetalhado     Boolean  @default(true) @map("mostrar_bots_detalhado")
+  mostrarTotalAmigos       Boolean  @default(true) @map("mostrar_total_amigos")
+  mostrarMetricasExtras    Boolean  @default(true) @map("mostrar_metricas_extras")
+  ocultarAmigosDosAmigos   Boolean  @default(false) @map("ocultar_amigos_dos_amigos")
+  criadoEm                 DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm             DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("privacidade_perfil")
+}
+
+model EstatisticaArenaJogador {
+  userId                 String   @id @map("user_id") @db.Uuid
+  partidasTotais         Int      @default(0) @map("partidas_totais")
+  vitoriasTotais         Int      @default(0) @map("vitorias_totais")
+  derrotasTotais         Int      @default(0) @map("derrotas_totais")
+  vitoriasOnline         Int      @default(0) @map("vitorias_online")
+  derrotasOnline         Int      @default(0) @map("derrotas_online")
+  botFacilVitorias       Int      @default(0) @map("bot_facil_vitorias")
+  botFacilDerrotas       Int      @default(0) @map("bot_facil_derrotas")
+  botMedioVitorias       Int      @default(0) @map("bot_medio_vitorias")
+  botMedioDerrotas       Int      @default(0) @map("bot_medio_derrotas")
+  botDificilVitorias     Int      @default(0) @map("bot_dificil_vitorias")
+  botDificilDerrotas     Int      @default(0) @map("bot_dificil_derrotas")
+  botImpossivelVitorias  Int      @default(0) @map("bot_impossivel_vitorias")
+  botImpossivelDerrotas  Int      @default(0) @map("bot_impossivel_derrotas")
+  sequenciaAtualVitorias Int      @default(0) @map("sequencia_atual_vitorias")
+  sequenciaMaxVitorias   Int      @default(0) @map("sequencia_max_vitorias")
+  danoTotalCausado       Int      @default(0) @map("dano_total_causado")
+  tempoTotalDueloSeg     Decimal  @default(0) @map("tempo_total_duelo_seg") @db.Decimal(12, 2)
+  criadoEm               DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm           DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+
+  perfil Perfil @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("estatisticas_arena_jogador")
 }

@@ -19,18 +19,23 @@ const ARQUIVOS_JS = [
   'scripts/progressao-economia.js',
   'scripts/missoes-dinamicas.js',
   'scripts/missoes.js',
+  'scripts/patentes.js',
+  'scripts/privacidade.js',
   'scripts/espada.js',
   'scripts/escudo.js',
+  'scripts/emotes.js',
   'scripts/reliquias.js',
   'scripts/controles.js',
   'scripts/efeitos.js',
   'scripts/vfx-arena.js',
+  'scripts/bloodSystem.js',
   'scripts/fighterRigV2.js',
   'scripts/camera-dinamica.js',
   'scripts/replays-locais.js',
   'scripts/bot-humano.js',
   'scripts/denuncia.js',
   'scripts/ia-acoes-ui.js',
+  'scripts/creator-badge.js',
   'scripts/script.js'
 ];
 

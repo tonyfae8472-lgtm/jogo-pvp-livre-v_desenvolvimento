@@ -1,10 +1,24 @@
 # Variáveis de ambiente e segredos
 .env
+.env.*
 .env.local
 .env.*.local
 **/.env
+**/.env.*
 **/.env.local
 **/.env.*.local
+!.env.example
+!**/.env.example
+
+# Chaves privadas, certificados e dumps locais
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.db
+*.dump
+*.bak
 
 # Dependências Node.js e artefatos gerados pelo Prisma
 node_modules/

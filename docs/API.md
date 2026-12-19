@@ -1,5 +1,7 @@
 # API & Contratos de Dados — PvP Livre
 
+> Navegação: [Índice Docs](README.md) · [Regras Invioláveis](REGRAS.md) · [Combate/Rig/VFX/Sangue](COMBAT_VFX_RIG.md) · [Arquitetura](ARCHITECTURE.md) · [PRD](PRD.md) · [Design](DESIGN.md) · [Database](DATABASE.md)
+
 O **PvP Livre** possui quatro frentes de comunicação:
 1. **API REST Express (`backend/src/`)**: servidor Node.js + Express conectado **100% ao Supabase PostgreSQL** via **Prisma ORM** e **`@supabase/supabase-js`**, protegido por **express-rate-limit**, **JWT**, **bcrypt** e moderação anti-evasão.
 2. **Autenticação Firebase (`frontend/scripts/firebase-auth.js` → `window.PvpFirebaseAuth`)**: login com e-mail/senha, cadastro, recuperação de senha (*forgot password*), login social (Google e GitHub), Firebase Analytics e persistência da sessão do usuário em `localStorage` (`pvp_livre_usuario_v1`).
@@ -78,6 +80,16 @@ Inicialização padrão: `npm --prefix backend start` (ou `npm start` na raiz; p
 | `POST` | `/api/suporte/consumir` | `limitadorGeral` + `moderarEntradaSuporte` | Valida moderação na entrada, calcula tokens no servidor (`pergunta` + `resposta`), executa RPC transacional `suporte_ia_consumir_tokens` (`FOR UPDATE`), registra em `suporte_ia_logs` e retorna `429` ao atingir o limite |
 | `POST` | `/api/suporte/moderar` | `limitadorGeral` | Valida textos de entrada/saída contra ofensas, evasão (*leetspeak*) e *prompt injection* |
 | `GET` | `/api/suporte/moderacao/metricas` | `limitadorGeral` | Retorna métricas agregadas de moderação (sem expor texto bruto) |
+| `GET` | `/api/suporte/comunitario` | `limitadorGeral` | Consulta conhecimentos comunitários anônimos **exclusivamente com `status = 'aprovado'`** (`?topico=&busca=&limite=`), acompanhados de `avisoObrigatorio` |
+| `POST` | `/api/suporte/comunitario/ingerir` | `limitadorComunitario` | Ingestão 100% anônima (lê **apenas** `texto` e `nomesConhecidos`, ignorando UID/userId/IP/headers). Executa o funil em 3 etapas (**Sanitização/PII** → **Respeito** → **Relevância PVP Livre**) e grava/incrementa `confirmacoes` por `hash_conteudo` em `suporte_conhecimento_comunitario` (`status = 'pendente'`) |
+| `GET` | `/api/maestria-patentes/escada` | `limitadorGeral` | Retorna a escada piramidal de 15 degraus (`Recruta` 5, `Soldado` 4, `Veterano` 3, `Campeão` 2, `Soberano` 1), meta base `100` e `regrasPontuacao` (vitória `+25`, derrota com luta real `+10`, bônus `+5..+15`, teto `+40`, anti-farm `0 pts`) |
+| `GET` | `/api/maestria-patentes/:userId/historico-mensal` | `limitadorGeral` + `exigirAuth` | Exige titularidade (`sub`/`perfilId === userId`, `403` caso contrário). Lista o histórico mensal de temporadas (`YYYY-MM`) de maestria com pico, pontos e reset parcial `-5` |
+| `GET` | `/api/maestria-patentes/:userId` | `limitadorGeral` + `exigirAuth` | Exige titularidade (`403` caso contrário). Consulta o progresso individual em `maestria_patentes` + `historico_mensal` (sem tocar em `perfis.pontuacao`) |
+| `PUT` | `/api/maestria-patentes/:userId` | `limitadorGeral` + `exigirAuth` | Exige titularidade (`403` caso contrário). Valida e faz `upsert` em `maestria_patentes` e `maestria_patentes_historico_mensal` (isolado do Ranking Global) |
+| `GET` | `/api/privacidade/:userId` | `limitadorGeral` + `exigirAuth` | Exige titularidade (`403` caso contrário). Retorna `privacidade_perfil` e `estatisticas_arena_jogador` do jogador |
+| `PUT` | `/api/privacidade/:userId` | `limitadorGeral` + `exigirAuth` | Exige titularidade (`403` caso contrário). Atualiza as preferências de privacidade (`tudo_privado`, 9 flags individuais e `ocultar_amigos_dos_amigos`) |
+| `PUT` | `/api/privacidade/:userId/estatisticas` | `limitadorGeral` + `exigirAuth` | Exige titularidade (`403` caso contrário). Atualiza estatísticas detalhadas de arena |
+| `GET` | `/api/privacidade/detalhes/:alvoId` | `limitadorGeral` + `exigirAuth` | Executa a RPC `obter_detalhes_jogador_publico` derivando `solicitanteId` exclusivamente do JWT autenticado (ignora query/header forjados), sem vazar números privados e filtrando amigos com `ocultar_amigos_dos_amigos = true` |
 
 ---
 
@@ -143,6 +155,8 @@ sequenceDiagram
 - **`pvp_livre_progressao_v1`** (`frontend/scripts/progressao-economia.js`): bots comprados/alugados, equipamentos alugados 24h (`expiresAt` UTC), `botsDerrotados`, `tutorialCompleto`, `missoesDesbloqueadas` e `suporteCompletoDesbloqueado`.
 - **`pvp_livre_reliquias_v1`** (`frontend/scripts/reliquias.js`): `slotsDesbloqueados` (`1..5`), relíquias compradas e equipadas por slot.
 - **`pvp_livre_missoes_v1`** (`frontend/scripts/missoes.js`): progresso dos desafios fixos e sincronização de `perfis.missoes`.
+- **`pvp_livre_maestria_patentes_v1`** (`frontend/scripts/patentes.js`): fallback offline de `maestria_patentes` (incluindo temporada ativa e `historico_mensal`).
+- **`pvp_livre_privacidade_v1`** e **`pvp_livre_estatisticas_arena_v1`** e **`pvp_livre_ranking_tampar_v1`** (`frontend/scripts/privacidade.js`): fallback offline das configurações de privacidade, estatísticas acumuladas de arena e ocultação local de emotes/dados no Ranking (`Tampar específico` e `Tampar tudo`).
 - **`pvp_livre_missoes_dinamicas_v1`** (`frontend/scripts/missoes-dinamicas.js`): 5 missões dinâmicas ativas (3 diárias + 2 recicláveis), `streakAtual`, `melhorStreak` e cooldowns.
 - **`pvp_livre_bot_perfil_v1_<uid>`** (`frontend/scripts/bot-humano.js`): perfil de adaptação local do Bot Humano (deltas e EMAs clampadas).
 - **`pvp_device_id`** (`frontend/scripts/supabase-client.js`): identificador aleatório do dispositivo usado em punições e cotas.

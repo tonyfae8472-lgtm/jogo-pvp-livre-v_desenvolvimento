@@ -442,12 +442,25 @@
 
   /* ------------------------------ Ranking ------------------------------ */
   async function carregarRanking(limite) {
-    var r = await sb.from('perfis')
-      .select('id, identificador, nome, avatar_url, pontuacao, moedas, vitorias_multiplayer, missoes_concluidas')
-      .order('pontuacao', { ascending: false }).order('criado_em', { ascending: true })
-      .limit(limite || 50);
-    if (r.error) return falha(msgErro(r.error));
-    var lista = r.data.map(function (p, i) { p.posicao = i + 1; return p; });
+    var lim = limite || 50;
+    var lista = null;
+    if (estado.usuario) {
+      var rpc = await sb.rpc('listar_ranking_publico', { p_limite: lim });
+      if (!rpc.error && Array.isArray(rpc.data)) {
+        lista = rpc.data.map(function (p, i) {
+          p.posicao = Number(p.posicao) || (i + 1);
+          return p;
+        });
+      }
+    }
+    if (!lista) {
+      var r = await sb.from('perfis')
+        .select('id, identificador, nome, avatar_url, pontuacao, moedas, vitorias_multiplayer, missoes_concluidas')
+        .order('pontuacao', { ascending: false }).order('criado_em', { ascending: true })
+        .limit(lim);
+      if (r.error) return falha(msgErro(r.error));
+      lista = r.data.map(function (p, i) { p.posicao = i + 1; return p; });
+    }
     var rec = await sb.from('recompensas_ranking').select('posicao, moedas').order('posicao');
     var recompensas = {};
     (rec.data || []).forEach(function (x) { recompensas[x.posicao] = x.moedas; });
@@ -528,7 +541,22 @@
     var v = validarTextoChat(texto);
     if (v.erro) return falha(v.erro);
     var r = await sb.from('mensagens').insert({ de: estado.usuario.id, para: idAmigo, tipo: 'texto', conteudo: v.texto }).select().single();
-    return r.error ? falha(msgErro(r.error)) : ok(r.data);
+    if (r.error) return falha(msgErro(r.error));
+    // Contribuição comunitária 100% anônima (best-effort): envia APENAS o texto puro, sem headers de conta
+    try {
+      var env = (typeof window !== 'undefined' && window.__PVP_ENV__) || {};
+      var apiBase = String(env.API_BASE_URL || '').trim().replace(/\/+$/, '');
+      if (apiBase && typeof fetch === 'function') {
+        fetch(apiBase + '/suporte/comunitario/ingerir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texto: v.texto })
+        }).catch(function () {});
+      }
+    } catch (_err) {
+      // Silencioso para nunca interromper o chat entre amigos
+    }
+    return ok(r.data);
   }
 
   async function enviarConvitePartida(idAmigo, sala) {
@@ -816,6 +844,248 @@
     return ok(r.data);
   }
 
+  /* -------- Patentes de Maestria Individual (isolado do Ranking Global) ---- */
+  function sanitizarMaestriaPatentesPayload(dados) {
+    var limites = { recruta: 5, soldado: 4, veterano: 3, campeao: 2, soberano: 1 };
+    var d = dados && typeof dados === 'object' ? dados : {};
+    var patente = String(d.patente_atual || d.patenteAtual || 'recruta').trim().toLowerCase();
+    if (!limites[patente]) patente = 'recruta';
+
+    var sub = parseInt(d.subnivel_atual !== undefined ? d.subnivel_atual : d.subnivelAtual, 10);
+    if (!Number.isFinite(sub) || sub < 1) sub = 1;
+    if (sub > limites[patente]) sub = limites[patente];
+
+    var pontos = parseInt(d.pontos_patente !== undefined ? d.pontos_patente : d.pontosPatente, 10);
+    if (!Number.isFinite(pontos) || pontos < 0) pontos = 0;
+    if (pontos > 1000000) pontos = 1000000;
+
+    var rawHist = Array.isArray(d.historico_desbloqueios) ? d.historico_desbloqueios
+      : (Array.isArray(d.historicoDesbloqueios) ? d.historicoDesbloqueios : []);
+    var hist = [];
+    var vistos = {};
+    rawHist.forEach(function (item) {
+      if (!item || typeof item !== 'object') return;
+      var patItem = String(item.patente || item.patente_atual || '').trim().toLowerCase();
+      var subItem = parseInt(item.subnivel !== undefined ? item.subnivel : item.subnivel_atual, 10);
+      if (!limites[patItem] || !Number.isFinite(subItem) || subItem < 1 || subItem > limites[patItem]) return;
+      var chave = patItem + ':' + subItem;
+      if (vistos[chave]) return;
+      vistos[chave] = true;
+      hist.push({
+        codigo: typeof item.codigo === 'string' ? item.codigo.slice(0, 6) : '',
+        patente: patItem,
+        subnivel: subItem,
+        nome: typeof item.nome === 'string' ? item.nome.slice(0, 40) : '',
+        desbloqueado_em: typeof item.desbloqueado_em === 'string' ? item.desbloqueado_em.slice(0, 40) : new Date().toISOString(),
+        origem: typeof item.origem === 'string' ? item.origem.slice(0, 60) : 'progressao'
+      });
+    });
+
+    var reTemp = /^\d{4}-(0[1-9]|1[0-2])$/;
+    var nowTemp = new Date();
+    var tempDefault = nowTemp.getUTCFullYear() + '-' + String(nowTemp.getUTCMonth() + 1).padStart(2, '0');
+    var temporadaAtual = reTemp.test(String(d.temporada_atual || d.temporadaAtual || ''))
+      ? String(d.temporada_atual || d.temporadaAtual)
+      : tempDefault;
+    var picoPat = String(d.pico_patente_temporada || d.picoPatenteTemporada || patente).trim().toLowerCase();
+    if (!limites[picoPat]) picoPat = patente;
+    var picoSub = parseInt(d.pico_subnivel_temporada !== undefined ? d.pico_subnivel_temporada : d.picoSubnivelTemporada, 10);
+    if (!Number.isFinite(picoSub) || picoSub < 1) picoSub = sub;
+    if (picoSub > limites[picoPat]) picoSub = limites[picoPat];
+    var pontosTemp = parseInt(d.pontos_temporada_atual !== undefined ? d.pontos_temporada_atual : d.pontosTemporadaAtual, 10);
+    if (!Number.isFinite(pontosTemp) || pontosTemp < 0) pontosTemp = 0;
+    if (pontosTemp > 1000000) pontosTemp = 1000000;
+
+    return {
+      patente_atual: patente,
+      subnivel_atual: sub,
+      pontos_patente: pontos,
+      temporada_atual: temporadaAtual,
+      pico_patente_temporada: picoPat,
+      pico_subnivel_temporada: picoSub,
+      pontos_temporada_atual: pontosTemp,
+      historico_desbloqueios: hist.slice(0, 15)
+    };
+  }
+
+  async function carregarHistoricoMensalPatentes() {
+    if (!estado.usuario || !estado.perfil) return ok([]);
+    var r = await sb
+      .from('maestria_patentes_historico_mensal')
+      .select('temporada_id, patente_alcancada, subnivel_alcancado, codigo_alcancado, pico_patente, pico_subnivel, pico_codigo, pontos_obtidos_temporada, reset_aplicado_subniveis, patente_pos_reset, subnivel_pos_reset, codigo_pos_reset, encerrado_em')
+      .eq('user_id', estado.usuario.id)
+      .order('temporada_id', { ascending: false });
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || []);
+  }
+
+  async function salvarHistoricoMensalPatentes(lista) {
+    if (!estado.usuario || !estado.perfil || !Array.isArray(lista) || !lista.length) return ok([]);
+    var reTemp = /^\d{4}-(0[1-9]|1[0-2])$/;
+    var linhas = [];
+    lista.forEach(function (h) {
+      if (!h || typeof h !== 'object') return;
+      var tid = String(h.temporada_id || '').trim();
+      if (!reTemp.test(tid)) return;
+      linhas.push({
+        user_id: estado.usuario.id,
+        temporada_id: tid,
+        patente_alcancada: String(h.patente_alcancada || 'recruta'),
+        subnivel_alcancado: Math.max(1, parseInt(h.subnivel_alcancado, 10) || 1),
+        codigo_alcancado: String(h.codigo_alcancado || 'R1').slice(0, 6),
+        pico_patente: String(h.pico_patente || 'recruta'),
+        pico_subnivel: Math.max(1, parseInt(h.pico_subnivel, 10) || 1),
+        pico_codigo: String(h.pico_codigo || 'R1').slice(0, 6),
+        pontos_obtidos_temporada: Math.max(0, parseInt(h.pontos_obtidos_temporada, 10) || 0),
+        reset_aplicado_subniveis: Math.max(0, Math.min(5, parseInt(h.reset_aplicado_subniveis, 10) || 0)),
+        patente_pos_reset: String(h.patente_pos_reset || 'recruta'),
+        subnivel_pos_reset: Math.max(1, parseInt(h.subnivel_pos_reset, 10) || 1),
+        codigo_pos_reset: String(h.codigo_pos_reset || 'R1').slice(0, 6),
+        encerrado_em: typeof h.encerrado_em === 'string' && h.encerrado_em ? h.encerrado_em : new Date().toISOString()
+      });
+    });
+    if (!linhas.length) return ok([]);
+    var r = await sb
+      .from('maestria_patentes_historico_mensal')
+      .upsert(linhas, { onConflict: 'user_id,temporada_id' });
+    if (r.error) return falha(msgErro(r.error));
+    return ok(linhas);
+  }
+
+  async function carregarMaestriaPatentes() {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var r = await sb
+      .from('maestria_patentes')
+      .select('user_id, patente_atual, subnivel_atual, pontos_patente, temporada_atual, pico_patente_temporada, pico_subnivel_temporada, pontos_temporada_atual, historico_desbloqueios, atualizado_em')
+      .eq('user_id', estado.usuario.id)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+    var h = await carregarHistoricoMensalPatentes();
+    if (!r.data && (!h.ok || !h.dados || !h.dados.length)) return ok(null);
+    var saida = r.data ? Object.assign({}, r.data) : {};
+    saida.historico_mensal = (h.ok && Array.isArray(h.dados)) ? h.dados : [];
+    return ok(saida);
+  }
+
+  async function salvarMaestriaPatentes(dados) {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var limpo = sanitizarMaestriaPatentesPayload(dados);
+    var payload = {
+      user_id: estado.usuario.id,
+      patente_atual: limpo.patente_atual,
+      subnivel_atual: limpo.subnivel_atual,
+      pontos_patente: limpo.pontos_patente,
+      temporada_atual: limpo.temporada_atual,
+      pico_patente_temporada: limpo.pico_patente_temporada,
+      pico_subnivel_temporada: limpo.pico_subnivel_temporada,
+      pontos_temporada_atual: limpo.pontos_temporada_atual,
+      historico_desbloqueios: limpo.historico_desbloqueios,
+      atualizado_em: new Date().toISOString()
+    };
+    var r = await sb
+      .from('maestria_patentes')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('user_id, patente_atual, subnivel_atual, pontos_patente, temporada_atual, pico_patente_temporada, pico_subnivel_temporada, pontos_temporada_atual, historico_desbloqueios, atualizado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    if (dados && Array.isArray(dados.historico_mensal) && dados.historico_mensal.length) {
+      await salvarHistoricoMensalPatentes(dados.historico_mensal);
+    }
+    return ok(r.data);
+  }
+
+  /* -------- Privacidade, Estatísticas de Arena e Inspeção Pública --------- */
+  async function carregarPrivacidadePerfil() {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var r = await sb
+      .from('privacidade_perfil')
+      .select('user_id, tudo_privado, mostrar_patente_atual, mostrar_historico_patentes, mostrar_ranking_global, mostrar_laminacoins, mostrar_partidas_totais, mostrar_partidas_online, mostrar_bots_detalhado, mostrar_total_amigos, mostrar_metricas_extras, ocultar_amigos_dos_amigos, atualizado_em')
+      .eq('user_id', estado.usuario.id)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || null);
+  }
+
+  async function salvarPrivacidadePerfil(dados) {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var d = dados && typeof dados === 'object' ? dados : {};
+    var payload = {
+      user_id: estado.usuario.id,
+      tudo_privado: !!d.tudo_privado,
+      mostrar_patente_atual: d.mostrar_patente_atual !== false,
+      mostrar_historico_patentes: d.mostrar_historico_patentes !== false,
+      mostrar_ranking_global: d.mostrar_ranking_global !== false,
+      mostrar_laminacoins: d.mostrar_laminacoins !== false,
+      mostrar_partidas_totais: d.mostrar_partidas_totais !== false,
+      mostrar_partidas_online: d.mostrar_partidas_online !== false,
+      mostrar_bots_detalhado: d.mostrar_bots_detalhado !== false,
+      mostrar_total_amigos: d.mostrar_total_amigos !== false,
+      mostrar_metricas_extras: d.mostrar_metricas_extras !== false,
+      ocultar_amigos_dos_amigos: !!d.ocultar_amigos_dos_amigos,
+      atualizado_em: new Date().toISOString()
+    };
+    var r = await sb
+      .from('privacidade_perfil')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('user_id, tudo_privado, mostrar_patente_atual, mostrar_historico_patentes, mostrar_ranking_global, mostrar_laminacoins, mostrar_partidas_totais, mostrar_partidas_online, mostrar_bots_detalhado, mostrar_total_amigos, mostrar_metricas_extras, ocultar_amigos_dos_amigos, atualizado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
+  async function carregarEstatisticasArena() {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var r = await sb
+      .from('estatisticas_arena_jogador')
+      .select('user_id, partidas_totais, vitorias_totais, derrotas_totais, vitorias_online, derrotas_online, bot_facil_vitorias, bot_facil_derrotas, bot_medio_vitorias, bot_medio_derrotas, bot_dificil_vitorias, bot_dificil_derrotas, bot_impossivel_vitorias, bot_impossivel_derrotas, sequencia_atual_vitorias, sequencia_max_vitorias, dano_total_causado, tempo_total_duelo_seg, atualizado_em')
+      .eq('user_id', estado.usuario.id)
+      .maybeSingle();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data || null);
+  }
+
+  async function salvarEstatisticasArena(dados) {
+    if (!estado.usuario || !estado.perfil) return ok(null);
+    var d = dados && typeof dados === 'object' ? dados : {};
+    var nInt = function (v) { var n = parseInt(v, 10); return (Number.isFinite(n) && n >= 0) ? Math.min(100000000, n) : 0; };
+    var payload = {
+      user_id: estado.usuario.id,
+      partidas_totais: nInt(d.partidas_totais),
+      vitorias_totais: nInt(d.vitorias_totais),
+      derrotas_totais: nInt(d.derrotas_totais),
+      vitorias_online: nInt(d.vitorias_online),
+      derrotas_online: nInt(d.derrotas_online),
+      bot_facil_vitorias: nInt(d.bot_facil_vitorias),
+      bot_facil_derrotas: nInt(d.bot_facil_derrotas),
+      bot_medio_vitorias: nInt(d.bot_medio_vitorias),
+      bot_medio_derrotas: nInt(d.bot_medio_derrotas),
+      bot_dificil_vitorias: nInt(d.bot_dificil_vitorias),
+      bot_dificil_derrotas: nInt(d.bot_dificil_derrotas),
+      bot_impossivel_vitorias: nInt(d.bot_impossivel_vitorias),
+      bot_impossivel_derrotas: nInt(d.bot_impossivel_derrotas),
+      sequencia_atual_vitorias: nInt(d.sequencia_atual_vitorias),
+      sequencia_max_vitorias: nInt(d.sequencia_max_vitorias),
+      dano_total_causado: nInt(d.dano_total_causado),
+      tempo_total_duelo_seg: Math.max(0, Number(d.tempo_total_duelo_seg) || 0),
+      atualizado_em: new Date().toISOString()
+    };
+    var r = await sb
+      .from('estatisticas_arena_jogador')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('user_id, partidas_totais, vitorias_totais, derrotas_totais, vitorias_online, derrotas_online, bot_facil_vitorias, bot_facil_derrotas, bot_medio_vitorias, bot_medio_derrotas, bot_dificil_vitorias, bot_dificil_derrotas, bot_impossivel_vitorias, bot_impossivel_derrotas, sequencia_atual_vitorias, sequencia_max_vitorias, dano_total_causado, tempo_total_duelo_seg, atualizado_em')
+      .single();
+    if (r.error) return falha(msgErro(r.error));
+    return ok(r.data);
+  }
+
+  async function obterDetalhesJogadorPublico(alvoId) {
+    if (!estado.usuario) return falha('Entre na sua conta para ver detalhes de outros jogadores.');
+    var r = await sb.rpc('obter_detalhes_jogador_publico', { p_alvo_id: alvoId });
+    if (r.error) return falha(msgErro(r.error));
+    if (!r.data || r.data.ok === false) return falha((r.data && r.data.erro) || 'Jogador não encontrado.');
+    return ok(r.data);
+  }
+
   /* -------- Matchmaking Global, Desafio no Ranking e Replays Voluntários --- */
   function chaveMatchmakingAtual() {
     if (estado.usuario && estado.usuario.id) return 'usr_' + estado.usuario.id;
@@ -963,6 +1233,15 @@
     salvarProgressaoEconomia: salvarProgressaoEconomia,
     carregarReliquiasControles: carregarReliquiasControles,
     salvarReliquiasControles: salvarReliquiasControles,
+    carregarMaestriaPatentes: carregarMaestriaPatentes,
+    salvarMaestriaPatentes: salvarMaestriaPatentes,
+    carregarHistoricoMensalPatentes: carregarHistoricoMensalPatentes,
+    salvarHistoricoMensalPatentes: salvarHistoricoMensalPatentes,
+    carregarPrivacidadePerfil: carregarPrivacidadePerfil,
+    salvarPrivacidadePerfil: salvarPrivacidadePerfil,
+    carregarEstatisticasArena: carregarEstatisticasArena,
+    salvarEstatisticasArena: salvarEstatisticasArena,
+    obterDetalhesJogadorPublico: obterDetalhesJogadorPublico,
     salvarProgresso: salvarProgresso, descarregarProgresso: descarregarProgresso,
     adicionarMoedas: adicionarMoedas, registrarVitoria: registrarVitoria, concluirMissao: concluirMissao,
     comprarItem: comprarItem, calcularPontuacao: calcularPontuacao,
