@@ -27,3 +27,14 @@ export const limitadorAuth = rateLimit({
     codigo: 'AUTH_RATE_LIMIT'
   }
 });
+
+export const limitadorComunitario = rateLimit({
+  windowMs: env.rateLimitWindowMs,
+  limit: Math.max(30, Math.min(120, env.rateLimitMax)),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    erro: 'Limite de envios comunitários atingido. Tente novamente em instantes.',
+    codigo: 'COMUNITARIO_RATE_LIMIT'
+  }
+});

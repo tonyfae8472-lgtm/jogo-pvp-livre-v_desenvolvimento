@@ -66,8 +66,8 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
 
   const fragmentos = [
     'hud.html', 'controles-mobile.html', 'caixa-de-texto.html', 'botoes.html',
-    'personagem.html', 'espada.html', 'escudo.html', 'reliquias.html', 'configuracoes.html',
-    'telas-info.html', 'moeda.html', 'missoes.html', 'nuvem.html'
+    'personagem.html', 'espada.html', 'escudo.html', 'emote.html', 'reliquias.html', 'configuracoes.html',
+    'telas-info.html', 'moeda.html', 'missoes.html', 'patentes.html', 'nuvem.html'
   ];
   for (const arq of fragmentos) {
     const resp = await fetch(`${baseUrl}/pages/${arq}`);
@@ -75,10 +75,10 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
   }
 
   for (const rota of [
-    '/css/style.css', '/css/reliquias.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
+    '/css/style.css', '/css/reliquias.css', '/css/emotes.css', '/css/patentes.css', '/css/nuvem.css', '/css/efeitos.css', '/css/responsivo-mobile.css',
     '/scripts/config-nuvem.js', '/scripts/firebase-auth.js', '/scripts/supabase-client.js',
-    '/scripts/moeda.js', '/scripts/progressao-economia.js', '/scripts/missoes-dinamicas.js', '/scripts/missoes.js',
-    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/reliquias.js', '/scripts/controles.js', '/scripts/efeitos.js', '/scripts/vfx-arena.js', '/scripts/fighterRigV2.js', '/scripts/camera-dinamica.js', '/scripts/replays-locais.js', '/scripts/bot-humano.js', '/scripts/denuncia.js', '/scripts/ia-acoes-ui.js', '/scripts/script.js',
+    '/scripts/moeda.js', '/scripts/progressao-economia.js', '/scripts/missoes-dinamicas.js', '/scripts/missoes.js', '/scripts/patentes.js', '/scripts/privacidade.js',
+    '/scripts/espada.js', '/scripts/escudo.js', '/scripts/emotes.js', '/scripts/reliquias.js', '/scripts/controles.js', '/scripts/efeitos.js', '/scripts/vfx-arena.js', '/scripts/bloodSystem.js', '/scripts/fighterRigV2.js', '/scripts/camera-dinamica.js', '/scripts/replays-locais.js', '/scripts/bot-humano.js', '/scripts/denuncia.js', '/scripts/ia-acoes-ui.js', '/scripts/creator-badge.js', '/scripts/script.js',
     '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'
   ]) {
     const resp = await fetch(`${baseUrl}${rota}`);
@@ -90,6 +90,11 @@ test('frontend entrega HTML principal, fragmentos, CSS, scripts, manifesto PWA e
   assert.match(manifest.headers.get('content-type'), /manifest\+json/);
   const manifestJson = await manifest.json();
   assert.equal(manifestJson.display, 'standalone');
+
+  for (const bloqueada of ['/.env', '/.env.example', '/.gitignore', '/package.json', '/package-lock.json', '/tests/frontend.test.js']) {
+    const respBloq = await fetch(`${baseUrl}${bloqueada}`);
+    assert.equal(respBloq.status, 403, `Rota sensível deveria retornar 403: ${bloqueada}`);
+  }
 });
 
 test('contratos críticos do motor estável e HTML permanecem íntegros', async () => {

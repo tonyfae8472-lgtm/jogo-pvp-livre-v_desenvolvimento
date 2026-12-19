@@ -11,6 +11,7 @@ import {
   obterMetricasModeracao
 } from '../lib/moderacao.js';
 import * as suporteService from '../services/suporte.service.js';
+import * as suporteComunitarioService from '../services/suporte-comunitario.service.js';
 
 function extrairIp(req) {
   const encaminhado = req.headers?.['x-forwarded-for'];
@@ -70,4 +71,31 @@ export const obterMetricas = asyncHandler(async (_req, res) => {
     metricas: obterMetricasModeracao(),
     logsRecentes: obterLogsModeracao(25)
   });
+});
+
+/**
+ * Ingestão anônima de mensagens do chat para a base secundária comunitária.
+ * Extrai APENAS `texto` e `nomesConhecidos` — jamais repassa IP, UID, userId ou headers.
+ */
+export const ingerirComunitario = asyncHandler(async (req, res) => {
+  const resultado = await suporteComunitarioService.ingerirMensagemComunitaria({
+    texto: req.body?.texto,
+    nomesConhecidos: req.body?.nomesConhecidos
+  });
+  if (!resultado.aceito) {
+    return res.status(202).json(resultado);
+  }
+  return res.status(resultado.duplicado ? 200 : 201).json(resultado);
+});
+
+/**
+ * Consulta pública com rate limit apenas de registros comunitários com `status = 'aprovado'`.
+ */
+export const listarComunitarioAprovado = asyncHandler(async (req, res) => {
+  const dados = await suporteComunitarioService.listarConhecimentosComunitariosAprovados({
+    topico: req.query?.topico,
+    busca: req.query?.busca,
+    limite: req.query?.limite
+  });
+  return res.status(200).json(dados);
 });

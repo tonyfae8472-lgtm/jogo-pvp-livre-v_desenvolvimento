@@ -143,7 +143,42 @@ html, body { height: 100%; overflow: hidden; background-color: var(--bg-deep); c
 .chat-input:focus { border-color: rgba(240, 200, 105, 0.65); box-shadow: 0 0 0 2px rgba(240, 200, 105, 0.16); }
 .chat-input:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-send { padding: 12px 22px; font-size: 0.82rem; flex-shrink: 0; }
-.footer-note { margin-top: 8px; font-size: 0.71rem; color: var(--text-muted); text-align: center; letter-spacing: 0.2px; }
+.footer-meta {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.footer-note { margin-top: 0; font-size: 0.71rem; color: var(--text-muted); text-align: center; letter-spacing: 0.2px; }
+.creator-badge-suporte {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 205, 105, 0.3);
+  background: linear-gradient(180deg, rgba(14, 19, 30, 0.88), rgba(7, 10, 16, 0.94));
+  color: #f4e2b8;
+  font-family: inherit;
+  font-size: 0.69rem;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.creator-badge-suporte:hover,
+.creator-badge-suporte:focus-visible {
+  transform: translateY(-1px);
+  border-color: rgba(255, 207, 116, 0.78);
+  outline: none;
+}
+.creator-badge-suporte .sigil { color: #ffcf74; }
+.creator-badge-suporte .prefix { color: rgba(205, 214, 228, 0.72); }
+.creator-badge-suporte .handle { font-weight: 700; color: #f4e2b8; }
 
 @media (pointer: coarse), (max-width: 640px) {
   .chat-input { font-size: 16px; min-height: 44px; }
@@ -163,6 +198,7 @@ html, body { height: 100%; overflow: hidden; background-color: var(--bg-deep); c
   .msg-row { max-width: 94%; }
   .chat-footer { padding: 10px 12px; }
   .btn-send { padding: 10px 14px; }
+  .footer-meta { margin-top: 6px; justify-content: flex-start; }
   .footer-note { display: none; }
 }
 
@@ -171,6 +207,7 @@ html, body { height: 100%; overflow: hidden; background-color: var(--bg-deep); c
   .chat-container { max-height: none; border-radius: 0; }
   .chat-header { padding: 8px 12px; }
   .game-subtitle, .memory-pill, .footer-note { display: none; }
+  .footer-meta { margin-top: 6px; justify-content: flex-start; }
   .chat-messages { padding: 10px 14px; }
   .chat-footer { padding: 8px 12px; }
 }

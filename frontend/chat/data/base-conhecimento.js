@@ -14,7 +14,7 @@ const BASE = {
       "**Calculadora Integrada do Assistente**\n" +
       "• **Loja e Tickets com preços oficiais:** pergunte o preço de qualquer item (ou do **Ticket** de **10 LâminaCoins**), some itens (ex.: *\"Mago + Lâmina Solar\"*) ou diga quantas moedas já tem (ex.: *\"tenho 5 moedas, quanto falta para o Mago?\"*) que eu calculo o saldo restante e as vitórias necessárias nos bots.\n" +
       "• **Contas gerais:** soma, subtração, multiplicação, divisão, parênteses, potências (`^`), raiz quadrada e porcentagem. Também aceita continuação com o último resultado (ex.: `mais 10`, `divide por 2`).\n" +
-      "• **Combate, Bots e Missões:** calcula dano da **Espada (8)** e **Escudo (2)**, recompensas base dos bots (**Fácil `+4`**, **Médio `+6`**, **Difícil `+8`**, **Impossível `+10`** + bônus de `+2` com vida `>= 70`, teto `10`), soma das **7 Missões permanentes (`250` LâminaCoins)** e recompensa da **Missão Reciclada (`+10` Tickets)**."
+      "• **Combate, Bots e Missões:** calcula dano da **Espada (8 básico / 14 forte / 16 aéreo)** e **Escudo (0 — apenas defesa frontal)**, recompensas base dos bots (**Fácil `+4`**, **Médio `+6`**, **Difícil `+8`**, **Impossível `+10`** + bônus de `+2` com vida `>= 70`, teto `10`), soma das **7 Missões permanentes (`250` LâminaCoins)** e recompensa da **Missão Reciclada (`+10` Tickets)**."
     ]
   },
   loja_precos: {
@@ -284,22 +284,22 @@ const BASE = {
       "• **Onde fica:** **JOGAR** → **JOGAR COM O ROBÔ** → **IMPOSSÍVEL**.\n" +
       "• **Comportamento:** parte para cima saltando desde o início, persegue colado com resposta quase imediata e tende a encurralar no muro sob sequências rápidas de `-8`.\n" +
       "• **Recompensa:** **+10 LâminaCoins** (teto máximo por partida).\n" +
-      "• **Dica:** evite o canto da arena e use bem o **Escudo** (`Q`), pois equipado você não leva dano.\n" +
+      "• **Dica:** evite o canto da arena e use bem o **Escudo** (`Q`) para bloquear 100% dos golpes **pela frente** (cuidado: ataques **por trás/costas** furam o escudo).\n" +
       "• **Missões e Ranking:** **Desafio Impossível** (1 vitória, `+60`), **Escada Gradual** (`+45`) e **Bot 4** do **Ranking Global**."
     ]
   },
   combate_controles: {
     titulo: "Como Jogar e Combate",
     resumos: [
-      "Cada lutador começa com **100 HP**. No **PC**: `A`/`D` andam, `ESPAÇO` pula, clique/`J` ataque básico, `K` ataque forte, `Q` troca espada/escudo, `Shift` dá dash, `1`–`5` ativam Relíquias e `ESC` pausa. No **Celular**: botões `◀`/`▶`, `▲`, `🔄` e toque na arena ou `⚔️`. **Espada:** 8 de dano. **Escudo:** 2 de dano e proteção total equipado.",
-      "Na arena (**100 HP**): no PC use `A`/`D` (andar), `ESPAÇO` (pular), clique/`J` (atacar), `K` (ataque forte), `Q` (espada/escudo), `Shift` (dash), `1`–`5` (Relíquias) e `ESC` (pausa); no celular use `◀`/`▶`, `▲`, `🔄` e `⚔️`. **Espada = 8**, **Escudo = 2** com bloqueio total."
+      "Cada lutador começa com **100 HP**. No **PC**: `A`/`D` andam, `ESPAÇO` pula, clique/`J` ataque básico, `K` ataque forte, `Q` troca espada/escudo, `Shift` dá dash, `1`–`5` ativam Relíquias e `ESC` pausa. No **Celular**: botões `◀`/`▶`, `▲`, `🔄` e toque na arena ou `⚔️`. **Espada:** 8 de dano (14 forte / 16 aéreo). **Escudo:** exclusivamente defensivo (0 de dano, bloqueia 100% pela frente; vulnerável pelas costas).",
+      "Na arena (**100 HP**): no PC use `A`/`D` (andar), `ESPAÇO` (pular), clique/`J` (atacar), `K` (ataque forte), `Q` (espada/escudo), `Shift` (dash), `1`–`5` (Relíquias) e `ESC` (pausa); no celular use `◀`/`▶`, `▲`, `🔄` e `⚔️`. **Espada = 8/14/16**, **Escudo = apenas defesa frontal (0 de dano; atacando por trás fura a guarda)**."
     ],
     detalhados: [
       "**Como Jogar e Combate (PC e Celular)**\n" +
       "• **Vida:** cada jogador tem **100 HP**.\n" +
       "• **No PC:** **Andar** (`A` e `D`) | **Pular** (`ESPAÇO`) | **Ataque Básico** (mouse ou `J`) | **Ataque Forte** (`K`) | **Trocar/Bloquear com Escudo** (`Q`) | **Dash** (`Shift`) | **Relíquias** (`1`–`5`) | **Pausar** (`ESC`). *(Todas as teclas podem ser remapeadas com slot primário e secundário em **Configurações → Controles**.)*\n" +
       "• **No Celular (Touch):** D-pad deslizante `◀` e `▶`, pulo `▲`, troca `🔄`, toque em qualquer área da arena (ou `⚔️`) para atacar e barra inferior tátil para ativar suas **Relíquias**.\n" +
-      "• **Dano e Defesa:** **Espada** causa **8 de dano**; **Escudo** causa **2 de dano**, mas com ele equipado você tem **bloqueio total (`100%`)** contra golpes."
+      "• **Dano e Defesa:** **Espada** causa **8 de dano** (básico), **14** (forte) e **16** (choque aéreo). O **Escudo** serve **apenas para defender** (não ataca, **0 de dano**), cobre o corpo inteiro na vertical com **bloqueio `100%` pela frente** — para furar o escudo, é preciso atacar **por trás (costas)**."
     ]
   },
   reliquias_combate: {

@@ -12,11 +12,13 @@
     base: 'chat_base_conhecimento',
     variaveis: 'chat_respostas_variaveis',
     indefinidos: 'chat_topicos_indefinidos',
-    dataset: 'chat_dataset_treino'
+    dataset: 'chat_dataset_treino',
+    comunitario: 'suporte_conhecimento_comunitario'
   };
 
   let clienteSupabase = null;
   let promessaSync = null;
+  let baseComunitariaAprovada = [];
   const statusAtual = {
     sincronizado: false,
     fonte: 'local_fallback',
@@ -24,7 +26,8 @@
       chat_base_conhecimento: 0,
       chat_respostas_variaveis: 0,
       chat_topicos_indefinidos: 0,
-      chat_dataset_treino: 0
+      chat_dataset_treino: 0,
+      suporte_conhecimento_comunitario: 0
     },
     erro: null,
     atualizadoEm: null
@@ -258,6 +261,120 @@
     }
   }
 
+  function normalizarRegistrosComunitarios(lista) {
+    if (!Array.isArray(lista)) return [];
+    const saida = [];
+    for (let i = 0; i < lista.length; i++) {
+      const item = lista[i];
+      if (!item || typeof item !== 'object') continue;
+      // Bloqueio defensivo: somente registros aprovados podem entrar na memória de Nível 2
+      if (item.status !== 'aprovado') continue;
+      const textoRefinado = String(item.texto_refinado ?? item.textoRefinado ?? '').trim();
+      if (!textoRefinado) continue;
+      saida.push({
+        id: item.id || null,
+        texto_refinado: textoRefinado,
+        topico: item.topico ? String(item.topico).trim().toLowerCase() : null,
+        confirmacoes: Math.max(1, Number(item.confirmacoes) || 1),
+        status: 'aprovado'
+      });
+    }
+    return saida;
+  }
+
+  async function buscarComunitarioViaSdk(sb) {
+    const { data, error } = await sb
+      .from(TABELAS.comunitario)
+      .select('id,texto_refinado,topico,confirmacoes,status')
+      .eq('status', 'aprovado')
+      .order('confirmacoes', { ascending: false })
+      .limit(80);
+    if (error) throw new Error(error.message || 'Erro ao consultar conhecimento comunitário.');
+    return normalizarRegistrosComunitarios(data);
+  }
+
+  async function buscarComunitarioViaRest(timeoutMs) {
+    if (typeof fetch !== 'function') {
+      throw new Error('Fetch indisponível para consultar conhecimento comunitário.');
+    }
+    const { url, anonKey } = obterCredenciaisSupabase();
+    const env = obterEnv();
+    const apiBase = String(env.API_BASE_URL || '').trim().replace(/\/+$/, '');
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timerId = ctrl
+      ? setTimeout(function () {
+          ctrl.abort();
+        }, timeoutMs)
+      : null;
+
+    try {
+      if (url && anonKey) {
+        const endpointSupa =
+          url +
+          '/rest/v1/' +
+          TABELAS.comunitario +
+          '?select=' +
+          encodeURIComponent('id,texto_refinado,topico,confirmacoes,status') +
+          '&status=eq.aprovado&order=confirmacoes.desc&limit=80';
+        const resp = await fetch(endpointSupa, {
+          method: 'GET',
+          headers: {
+            apikey: anonKey,
+            Authorization: 'Bearer ' + anonKey,
+            Accept: 'application/json'
+          },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (resp.ok) {
+          return normalizarRegistrosComunitarios(await resp.json());
+        }
+      }
+
+      if (apiBase) {
+        const respApi = await fetch(apiBase + '/suporte/comunitario?limite=80', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (respApi.ok) {
+          const payload = await respApi.json();
+          return normalizarRegistrosComunitarios(payload && payload.itens);
+        }
+      }
+      return [];
+    } finally {
+      if (timerId !== null) clearTimeout(timerId);
+    }
+  }
+
+  async function buscarComunitarioAprovado(timeoutMs) {
+    const limite = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : 4000;
+    try {
+      const sb = obterSupabase();
+      const itens = sb
+        ? await comTimeout(buscarComunitarioViaSdk(sb), limite)
+        : await buscarComunitarioViaRest(limite);
+      baseComunitariaAprovada = itens;
+      statusAtual.contagens.suporte_conhecimento_comunitario = itens.length;
+      return obterConhecimentoComunitario();
+    } catch (_err) {
+      return obterConhecimentoComunitario();
+    }
+  }
+
+  function obterConhecimentoComunitario() {
+    return baseComunitariaAprovada.map(function (item) {
+      return Object.assign({}, item);
+    });
+  }
+
+  function definirConhecimentoComunitarioLocal(lista) {
+    const filtrados = normalizarRegistrosComunitarios(lista);
+    baseComunitariaAprovada = filtrados;
+    statusAtual.contagens.suporte_conhecimento_comunitario = filtrados.length;
+    return obterConhecimentoComunitario();
+  }
+
   function registrarFallbackLocal(erro) {
     statusAtual.sincronizado = false;
     statusAtual.fonte = 'local_fallback';
@@ -270,7 +387,8 @@
       chat_dataset_treino:
         typeof DATASET_TREINO !== 'undefined' && Array.isArray(DATASET_TREINO)
           ? DATASET_TREINO.length
-          : 0
+          : 0,
+      suporte_conhecimento_comunitario: baseComunitariaAprovada.length
     };
     statusAtual.erro = erro ? String(erro.message || erro) : null;
     statusAtual.atualizadoEm = new Date().toISOString();
@@ -290,11 +408,12 @@
     const limite = typeof timeoutMs === 'number' && timeoutMs > 0 ? timeoutMs : 4500;
 
     try {
-      const [linhasBase, linhasVar, linhasIndef, linhasDataset] = await Promise.all([
+      const [linhasBase, linhasVar, linhasIndef, linhasDataset, itensComunitarios] = await Promise.all([
         buscarTabela(TABELAS.base, 'slug,titulo,resumos,detalhados,ordem', limite),
         buscarTabela(TABELAS.variaveis, 'chave,variacoes,ordem', limite),
         buscarTabela(TABELAS.indefinidos, 'slug,titulo,respostas,ordem', limite),
-        buscarTabela(TABELAS.dataset, 'intent,textos,ordem', limite)
+        buscarTabela(TABELAS.dataset, 'intent,textos,ordem', limite),
+        buscarComunitarioAprovado(limite)
       ]);
 
       aplicarDadosNoMotorLocal(linhasBase, linhasVar, linhasIndef, linhasDataset);
@@ -305,7 +424,8 @@
         chat_base_conhecimento: linhasBase.length,
         chat_respostas_variaveis: linhasVar.length,
         chat_topicos_indefinidos: linhasIndef.length,
-        chat_dataset_treino: linhasDataset.length
+        chat_dataset_treino: linhasDataset.length,
+        suporte_conhecimento_comunitario: itensComunitarios.length
       };
       statusAtual.erro = null;
       statusAtual.atualizadoEm = new Date().toISOString();
@@ -323,6 +443,11 @@
     return promessaSync;
   }
 
+  function sincronizarComunitario(opcoes) {
+    const timeoutMs = opcoes && opcoes.timeoutMs;
+    return buscarComunitarioAprovado(timeoutMs);
+  }
+
   function obterStatus() {
     return {
       sincronizado: statusAtual.sincronizado,
@@ -337,6 +462,9 @@
     window.PvpBaseConhecimentoSupabase = {
       TABELAS,
       sincronizarDoSupabase,
+      sincronizarComunitario,
+      obterConhecimentoComunitario,
+      definirConhecimentoComunitarioLocal,
       obterStatus
     };
   }

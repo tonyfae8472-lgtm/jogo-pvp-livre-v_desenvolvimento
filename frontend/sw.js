@@ -1,7 +1,7 @@
 /* =====================================================================
    PvP Livre — Service Worker (PWA instalável + cache offline do shell)
    ===================================================================== */
-const CACHE_NAME = 'pvp-livre-pwa-v19';
+const CACHE_NAME = 'pvp-livre-pwa-v24';
 
 const APP_SHELL = [
   './',
@@ -20,9 +20,11 @@ const APP_SHELL = [
   './css/personagem.css',
   './css/espada.css',
   './css/escudo.css',
+  './css/emotes.css',
   './css/reliquias.css',
   './css/moeda.css',
   './css/missoes.css',
+  './css/patentes.css',
   './css/diversos.css',
   './css/nuvem.css',
   './css/efeitos.css',
@@ -35,11 +37,13 @@ const APP_SHELL = [
   './pages/personagem.html',
   './pages/espada.html',
   './pages/escudo.html',
+  './pages/emote.html',
   './pages/reliquias.html',
   './pages/configuracoes.html',
   './pages/telas-info.html',
   './pages/moeda.html',
   './pages/missoes.html',
+  './pages/patentes.html',
   './pages/nuvem.html',
   './scripts/config-nuvem.js',
   './scripts/firebase-auth.js',
@@ -48,18 +52,23 @@ const APP_SHELL = [
   './scripts/progressao-economia.js',
   './scripts/missoes-dinamicas.js',
   './scripts/missoes.js',
+  './scripts/patentes.js',
+  './scripts/privacidade.js',
   './scripts/espada.js',
   './scripts/escudo.js',
+  './scripts/emotes.js',
   './scripts/reliquias.js',
   './scripts/controles.js',
   './scripts/efeitos.js',
   './scripts/vfx-arena.js',
+  './scripts/bloodSystem.js',
   './scripts/fighterRigV2.js',
   './scripts/camera-dinamica.js',
   './scripts/replays-locais.js',
   './scripts/bot-humano.js',
   './scripts/denuncia.js',
   './scripts/ia-acoes-ui.js',
+  './scripts/creator-badge.js',
   './scripts/script.js'
 ];
 

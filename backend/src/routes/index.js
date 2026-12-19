@@ -16,6 +16,8 @@ import punicoesRoutes from './punicoes.routes.js';
 import suporteRoutes from './suporte.routes.js';
 import configRoutes from './config.routes.js';
 import onlineRoutes from './online.routes.js';
+import maestriaPatentesRoutes from './maestria-patentes.routes.js';
+import privacidadeRoutes from './privacidade.routes.js';
 
 const router = Router();
 
@@ -31,5 +33,7 @@ router.use('/punicoes', punicoesRoutes);
 router.use('/suporte', suporteRoutes);
 router.use('/config', configRoutes);
 router.use('/online', onlineRoutes);
+router.use('/maestria-patentes', maestriaPatentesRoutes);
+router.use('/privacidade', privacidadeRoutes);
 
 export default router;

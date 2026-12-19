@@ -73,7 +73,7 @@ test('API Express aplica rate limit e lê saúde, catálogo e usuários do Supab
   const catalogo = await respostaCatalogo.json();
   assert.equal(catalogo.armas.find(item => item.id === 'espada_ferro').dano, 8);
   assert.equal(catalogo.armas.find(item => item.id === 'espada_ferro').alcance, 155);
-  assert.equal(catalogo.escudos.find(item => item.id === 'escudo_madeira').danoAtaque, 2);
+  assert.equal(catalogo.escudos.find(item => item.id === 'escudo_madeira').danoAtaque, 0);
   assert.equal(catalogo.escudos.find(item => item.id === 'escudo_madeira').reducaoDano, 1);
 
   const listaUsuarios = await fetch(`${baseUrl}/api/usuarios`);
