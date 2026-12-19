@@ -176,7 +176,10 @@ html, body { height: 100%; overflow: hidden; background-color: var(--bg-deep); c
   border-color: rgba(255, 207, 116, 0.78);
   outline: none;
 }
-.creator-badge-suporte .sigil { color: #ffcf74; }
+.creator-badge-suporte .sigil { color: #ffcf74; display: inline-flex; align-items: center; }
+.creator-badge-suporte .logo { display: none; width: 16px; height: 16px; object-fit: contain; border-radius: 50%; }
+.creator-badge-suporte[data-logo="1"] .logo { display: inline-block; }
+.creator-badge-suporte[data-logo="1"] .glifo { display: none; }
 .creator-badge-suporte .prefix { color: rgba(205, 214, 228, 0.72); }
 .creator-badge-suporte .handle { font-weight: 700; color: #f4e2b8; }
 

@@ -18,6 +18,9 @@
 
     const CREATOR_HANDLE = '@tony_game8472';
     const CREATOR_URL = 'https://tonyfae8472-lgtm.github.io/-tony_game8472/';
+    /* Logo das redes sociais do criador (opcional). Arquivo esperado: frontend/icons/creator-logo.png.
+       Caminho relativo a frontend/pages/jogo.html. Se o arquivo não existir, o selo ✦ é mantido. */
+    const CREATOR_LOGO_SRC = '../icons/creator-logo.png';
     const BADGE_ID = 'creator-badge-tony';
     const BADGE_ATTR = 'data-creator-badge';
     const BADGE_ATTR_VAL = 'tony';
@@ -153,7 +156,27 @@
         const sigil = doc.createElement('span');
         sigil.className = 'creator-badge-sigil';
         sigil.setAttribute('aria-hidden', 'true');
-        sigil.textContent = '✦';
+
+        const glifo = doc.createElement('span');
+        glifo.className = 'creator-badge-glifo';
+        glifo.textContent = '✦';
+
+        /* Logo opcional: só aparece se o arquivo carregar; senão permanece o ✦ */
+        const logo = doc.createElement('img');
+        logo.className = 'creator-badge-logo';
+        logo.setAttribute('alt', '');
+        logo.setAttribute('decoding', 'async');
+        logo.addEventListener('load', function () {
+            link.setAttribute('data-logo', '1');
+        });
+        logo.addEventListener('error', function () {
+            link.removeAttribute('data-logo');
+            if (logo.parentNode) logo.parentNode.removeChild(logo);
+        });
+        logo.setAttribute('src', opts.logoSrc || CREATOR_LOGO_SRC);
+
+        sigil.appendChild(glifo);
+        sigil.appendChild(logo);
 
         const prefix = doc.createElement('span');
         prefix.className = 'creator-badge-prefix';
@@ -259,6 +282,7 @@
     const api = {
         CREATOR_HANDLE: CREATOR_HANDLE,
         CREATOR_URL: CREATOR_URL,
+        CREATOR_LOGO_SRC: CREATOR_LOGO_SRC,
         BADGE_ID: BADGE_ID,
         resolverEstadoVisibilidade: resolverEstadoVisibilidade,
         montar: montar,

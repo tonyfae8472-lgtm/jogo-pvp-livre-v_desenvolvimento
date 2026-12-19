@@ -69,6 +69,11 @@
     font-size:.92em;
     line-height:1;
 }
+#creator-badge-tony .creator-badge-sigil{display:inline-flex;align-items:center}
+#creator-badge-tony .creator-badge-logo{display:none;width:calc(var(--ui)*1.05);height:calc(var(--ui)*1.05);
+    object-fit:contain;border-radius:50%}
+#creator-badge-tony[data-logo="1"] .creator-badge-logo{display:inline-block}
+#creator-badge-tony[data-logo="1"] .creator-badge-glifo{display:none}
 #creator-badge-tony .creator-badge-prefix{
     color:rgba(205,214,228,.72);
     font-weight:500;
